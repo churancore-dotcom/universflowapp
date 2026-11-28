@@ -35,7 +35,7 @@ import {
 } from '@/lib/songHistory';
 import { getArtistAffinity, artistAffinityBonus } from '@/lib/artistAffinity';
 import { buildOriginalIndex, isStudioRecording, originalAdjustment } from '@/lib/searchOriginals';
-import { allowProviderOnlyLyricMatch, collaborationBonus, isRequestedSearchLabel, lyricStuffingPenalty, normalizeSearchText } from '@/lib/searchQuery';
+import { allowProviderOnlyLyricMatch, collaborationBonus, isRequestedSearchLabel, isYouTubeMixSearch, lyricStuffingPenalty, normalizeSearchText } from '@/lib/searchQuery';
 import { verifyLyricSearchResults } from '@/lib/lyricSearch';
 
 type SearchSource = 'songs' | 'artists';

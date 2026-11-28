@@ -23,6 +23,24 @@ export function isRequestedSearchLabel(query: string, match: string): boolean {
   return wanted.length > 1 && normalizeSearchText(query).includes(wanted);
 }
 
+const MIX_SEARCH_LABEL = /\b(remix|mashup|bootleg|rework|flip)\b/;
+
+/** "A x B" is YouTube-style mashup/remix intent, not a catalogue-album query. */
+export function isCollaborationSearch(query: string): boolean {
+  return /\s+(?:x|×)\s+/i.test(query.trim());
+}
+
+/** These searches must never be replaced by JioSaavn album results. */
+export function isYouTubeMixSearch(query: string): boolean {
+  return isCollaborationSearch(query) || MIX_SEARCH_LABEL.test(normalizeSearchText(query));
+}
+
+/** Add a remix pass for an "A x B" query while preserving YouTube's own wording first. */
+export function youTubeMixSearchQueries(query: string): string[] {
+  const q = query.trim();
+  return isCollaborationSearch(q) && !MIX_SEARCH_LABEL.test(normalizeSearchText(q)) ? [q, `${q} remix`] : [q];
+}
+
 /** Reward a result that credits every side of an "A x B" / "A & B" search. */
 export function collaborationBonus(query: string, haystack: string): number {
   const groups = query.trim().split(/\s+(?:x|×|&|and)\s+/i)
@@ -30,7 +48,9 @@ export function collaborationBonus(query: string, haystack: string): number {
     .map((part) => part.split(' ').filter((word) => word.length > 2));
   if (groups.length < 2 || groups.some((words) => words.length === 0)) return 0;
   const result = normalizeSearchText(haystack);
-  return groups.every((words) => words.some((word) => result.includes(word))) ? 900 : 0;
+  // A both-artist remix must beat an unrelated one-artist studio remix. The
+  // latter otherwise wins just from YouTube's studio-recording kind bonus.
+  return groups.every((words) => words.some((word) => result.includes(word))) ? 2600 : 0;
 }
 
 /** Long lyric phrases pasted into a title are usually lyric-copy uploads. */

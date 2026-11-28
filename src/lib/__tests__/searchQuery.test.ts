@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { allowProviderOnlyLyricMatch, collaborationBonus, isRequestedSearchLabel, lyricMatchScore, lyricStuffingPenalty, normalizeSearchText } from '../searchQuery';
+import { allowProviderOnlyLyricMatch, collaborationBonus, isRequestedSearchLabel, isYouTubeMixSearch, lyricMatchScore, lyricStuffingPenalty, normalizeSearchText, youTubeMixSearchQueries } from '../searchQuery';
 
 describe('natural YouTube-style search', () => {
   it('keeps Hindi and Punjabi words instead of normalizing them to nothing', () => {

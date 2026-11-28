@@ -3,6 +3,7 @@ import { findSongStreamUrl } from '@/lib/jiosaavn';
 import { getCachedStream as getYtmCached, setCachedStream as setYtmCached, invalidateStream as invalidateYtmCached, invalidateStreamUrl as invalidateYtmCachedByUrl } from '@/lib/ytmStreamCache';
 import { withRequestLock, isInFailureCooldown, markRequestFailed, clearRequestFailure } from '@/lib/requestLock';
 import { recordPerfEvent } from '@/lib/perfMonitor';
+import { isYouTubeMixSearch, youTubeMixSearchQueries } from '@/lib/searchQuery';
 
 /**
  * Resolver health telemetry. Every stream-resolution racer reports its own
