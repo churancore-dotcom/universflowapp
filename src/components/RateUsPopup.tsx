@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Disc3 } from 'lucide-react';
 import { triggerHaptic } from '@/hooks/useHaptics';
+import { supabase } from '@/integrations/supabase/client';
 
 const STORAGE_KEY = 'uf_rate_popup_last';
 const REVIEWED_KEY = 'uf_reviewed';
@@ -28,8 +29,25 @@ const RateUsPopup = ({ onOpenReview }: Props) => {
     if (Date.now() - last < ONE_WEEK) return;
 
     // Wait until user has actually engaged with the app
-    const t = setTimeout(() => setShow(true), 30000);
-    return () => clearTimeout(t);
+    // The device flag is lost on reinstall, app data clear or a new phone, so
+    // also ask the server whether this account already left a review.
+    let cancelled = false;
+    const t = setTimeout(async () => {
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        const uid = session?.user?.id;
+        if (uid) {
+          const { data, error } = await supabase.from('app_reviews').select('id').eq('user_id', uid).limit(1);
+          if (error) return; // can't confirm: don't risk asking a reviewer again
+          if (data && data.length > 0) {
+            localStorage.setItem(REVIEWED_KEY, '1');
+            return;
+          }
+        }
+      } catch { /* offline: fall back to the device flag already checked */ }
+      if (!cancelled && !localStorage.getItem(REVIEWED_KEY)) setShow(true);
+    }, 30000);
+    return () => { cancelled = true; clearTimeout(t); };
   }, []);
 
   const dismiss = (mark = true) => {
