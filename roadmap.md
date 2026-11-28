@@ -2,6 +2,8 @@
 
 ## Current request — 28 November
 - [ ] Search: preserve explicit remixes/versions, lyric-only provider matches and Unicode queries; verify real searches
+- [ ] Connect GitHub API fresh in the new workspace
+- [ ] Connect Google Search Console fresh in the new workspace
 
 ## Current request — 22 November
 - [x] Connect GitHub API in the newest workspace (account read verified)

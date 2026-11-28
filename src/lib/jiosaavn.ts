@@ -269,7 +269,7 @@ function isConfidentMatch(song: SaavnSong, title: string, artist = ''): boolean 
 export async function searchSongsAsTracks(query: string, limit = 30, page = 1): Promise<IndexedTrack[]> {
   const results = await searchSongs(query, Math.min(40, limit), page);
   return (results || [])
-    .filter((song) => !looksSpammy(song))
+    .filter((song) => !looksSpammy(song, query))
     .map((song): IndexedTrack | null => {
       if (!song?.id) return null;
       const audio = bestAudio(song.downloadUrl);

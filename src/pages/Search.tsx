@@ -35,10 +35,11 @@ import {
 } from '@/lib/songHistory';
 import { getArtistAffinity, artistAffinityBonus } from '@/lib/artistAffinity';
 import { buildOriginalIndex, isStudioRecording, originalAdjustment } from '@/lib/searchOriginals';
+import { allowProviderOnlyLyricMatch, isRequestedSearchLabel, normalizeSearchText } from '@/lib/searchQuery';
 
 type SearchSource = 'songs' | 'artists';
 
-const normalizeText = (value = '') => value.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+const normalizeText = normalizeSearchText;
 const cleanIdentity = (value = '') => normalizeText(value).replace(/\b(official|lyrics?|video|audio|hd|4k|topic|vevo|records|music)\b/g, '').replace(/\s+/g, ' ').trim();
 const resultKey = (track: IndexedTrack) => `${cleanIdentity(track.artist)}::${cleanIdentity(track.title)}`;
 // Reuploads keep the real credit inside the title ("Ian Asher - Way Too Self Aware")
