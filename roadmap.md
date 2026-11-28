@@ -1,9 +1,9 @@
 # Roadmap
 
 ## Current request — 28 November
-- [ ] Search: preserve explicit remixes/versions, lyric-only provider matches and Unicode queries; verify real searches
-- [ ] Connect GitHub API fresh in the new workspace
-- [ ] Connect Google Search Console fresh in the new workspace
+- [x] Search: explicit remixes/versions, lyric-verified provider matches and Unicode queries (live provider ranking verified; fresh APK not tested)
+- [x] Connect GitHub API fresh in the new workspace (profile read verified)
+- [x] Connect Google Search Console fresh in the new workspace (verified sites listed)
 
 ## Current request — 22 November
 - [x] Connect GitHub API in the newest workspace (account read verified)

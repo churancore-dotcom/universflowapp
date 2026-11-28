@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { allowProviderOnlyLyricMatch, isRequestedSearchLabel, normalizeSearchText } from '../searchQuery';
+import { allowProviderOnlyLyricMatch, collaborationBonus, isRequestedSearchLabel, lyricMatchScore, lyricStuffingPenalty, normalizeSearchText } from '../searchQuery';
 
 describe('natural YouTube-style search', () => {
   it('keeps Hindi and Punjabi words instead of normalizing them to nothing', () => {
@@ -23,5 +23,21 @@ describe('natural YouTube-style search', () => {
   it('recognizes a remix the listener explicitly requested', () => {
     expect(isRequestedSearchLabel('sidhu x karan aujla remix', 'remix')).toBe(true);
     expect(isRequestedSearchLabel('sidhu x karan aujla', 'remix')).toBe(false);
+  });
+
+  it('lifts a song crediting both artists in a collaboration search', () => {
+    expect(collaborationBonus('sidhu x karan aujla remix', 'Gang Sign Sidhu x Karan Nick Singla')).toBe(900);
+    expect(collaborationBonus('sidhu x karan aujla remix', 'They Know Karan Aujla')).toBe(0);
+  });
+
+  it('pushes down a lyric-title copy but not the actual short song title', () => {
+    expect(lyricStuffingPenalty('clap along if you feel like a room without a roof', 'Clap Along', 0)).toBe(6000);
+    expect(lyricStuffingPenalty('I got my peaches out in Georgia', 'Peaches', 0)).toBe(0);
+  });
+
+  it('verifies the real lyric phrase and rejects unrelated keyword overlap', () => {
+    const query = 'clap along if you feel like a room without a roof';
+    expect(lyricMatchScore(query, 'Because I’m happy\nClap along if you feel like a room without a roof')).toBe(1);
+    expect(lyricMatchScore(query, 'A lonely room without any windows')).toBeLessThan(0.8);
   });
 });

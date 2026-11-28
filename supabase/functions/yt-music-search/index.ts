@@ -51,7 +51,7 @@ async function persistSearchResults(adminClient: any, results: SearchResult[]) {
   if (error) console.warn('Unable to cache search results:', error.message);
 }
 
-const normalize = (v = '') => v.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+const normalize = (v = '') => v.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}\p{M}]+/gu, ' ').trim();
 function decodeEntities(v = '') {
   return v.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#039;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>');
 }
@@ -913,8 +913,15 @@ serve(async (req) => {
 
     // Keep REAL songs (from YT Music SONGS shelf) strictly above generic videos,
     // then sort each bucket by relevance score.
+    const requestedVersion = cleanQuery.match(/\b(remix|cover|slowed|reverb|acoustic|live|karaoke)\b/i)?.[0]?.toLowerCase() || '';
+    const hasRequestedVersion = (track: SearchResult) => requestedVersion && normalize(track.title).includes(requestedVersion);
     let results = merged
       .sort((a, b) => {
+        // A songs-only catalogue cutoff can hide every requested remix behind
+        // unrelated original studio recordings. Explicit intent comes first.
+        if (requestedVersion && hasRequestedVersion(a) !== hasRequestedVersion(b)) {
+          return hasRequestedVersion(a) ? -1 : 1;
+        }
         if (a._kind !== b._kind) return a._kind === 'song' ? -1 : 1;
         return (b._score || 0) - (a._score || 0);
       })

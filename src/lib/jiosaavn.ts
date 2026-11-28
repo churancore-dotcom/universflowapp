@@ -189,7 +189,7 @@ function albumName(album: SaavnSong['album']): string {
   return typeof album === 'string' ? album : album.name || '';
 }
 
-const clean = (value = '') => decodeEntities(value).toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+const clean = (value = '') => decodeEntities(value).toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}\p{M}]+/gu, ' ').trim();
 
 const SPAM_TRACK_PATTERNS = [
   /\b(top|best)\s*\d+\b/i,

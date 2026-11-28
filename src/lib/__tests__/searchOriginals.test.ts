@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { baseTitle, buildOriginalIndex, isUnrequestedVersion, originalAdjustment, ORIGINAL_BONUS, SOUNDALIKE_PENALTY, VERSION_PENALTY } from '../searchOriginals';
+import { baseTitle, buildOriginalIndex, isUnrequestedVersion, originalAdjustment, ORIGINAL_BONUS, REQUESTED_VERSION_BONUS, SOUNDALIKE_PENALTY, VERSION_PENALTY } from '../searchOriginals';
 
 const song = (title: string, artist: string, id = `${title}-${artist}`) => ({ id, title, artist, kind: 'song' as const });
 
@@ -25,6 +25,21 @@ describe('search prefers original recordings', () => {
 
   it('keeps a version the listener asked for', () => {
     expect(isUnrequestedVersion('Blinding Lights (Afro Soul)', 'blinding lights afro')).toBe(false);
+  });
+
+  it('uses the plain recording, not the first remix, to identify the original artist', () => {
+    const ordered = [song('Blinding Lights (Remix)', 'Dance Hits! Remixed'), ...results];
+    const index = buildOriginalIndex(ordered, 'blinding lights remix');
+    expect(originalAdjustment(song('Blinding Lights (Remix)', 'The Weeknd, ROSALÍA'), 'blinding lights remix', index)).toBe(REQUESTED_VERSION_BONUS + ORIGINAL_BONUS);
+  });
+
+  it('lifts an explicitly requested remix instead of treating its remixer as a soundalike', () => {
+    const remix = song('Blinding Lights (Remix)', 'Another DJ');
+    const index = buildOriginalIndex(results, 'blinding lights remix');
+    expect(originalAdjustment(remix, 'blinding lights remix', index)).toBe(REQUESTED_VERSION_BONUS);
+    expect(originalAdjustment(song('Blinding Lights Remix', 'Another DJ'), 'blinding lights remix', index)).toBe(REQUESTED_VERSION_BONUS);
+    expect(originalAdjustment(song('Blinding Lights (Remix)', 'The Weeknd, ROSALÍA'), 'blinding lights remix', index)).toBe(REQUESTED_VERSION_BONUS + ORIGINAL_BONUS);
+    expect(REQUESTED_VERSION_BONUS).toBeGreaterThan(ORIGINAL_BONUS);
   });
 
   it('does not treat film credits or featuring as a version', () => {

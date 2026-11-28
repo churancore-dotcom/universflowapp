@@ -35,7 +35,8 @@ import {
 } from '@/lib/songHistory';
 import { getArtistAffinity, artistAffinityBonus } from '@/lib/artistAffinity';
 import { buildOriginalIndex, isStudioRecording, originalAdjustment } from '@/lib/searchOriginals';
-import { allowProviderOnlyLyricMatch, isRequestedSearchLabel, normalizeSearchText } from '@/lib/searchQuery';
+import { allowProviderOnlyLyricMatch, collaborationBonus, isRequestedSearchLabel, lyricStuffingPenalty, normalizeSearchText } from '@/lib/searchQuery';
+import { verifyLyricSearchResults } from '@/lib/lyricSearch';
 
 type SearchSource = 'songs' | 'artists';
 
@@ -135,7 +136,8 @@ function buildResilientSearchIntent(query: string) {
   const corrected = COMMON_QUERY_CORRECTIONS[normalized] || normalized.split(' ').map((token) => COMMON_QUERY_CORRECTIONS[token] || token).join(' ');
   const singular = corrected.split(' ').map(stripSimplePlural).join(' ');
   const genre = findKnownGenre(query);
-  const variants = [query.trim(), normalized, corrected, singular, ...(genre ? (GENRE_QUERY_ALIASES[genre] || [genre, `${genre} music`, `${genre} songs`]) : [])]
+  const collaborationVariant = query.trim().replace(/\s+(?:x|×|&)\s+/gi, ' ');
+  const variants = [query.trim(), collaborationVariant, normalized, corrected, singular, ...(genre ? (GENRE_QUERY_ALIASES[genre] || [genre, `${genre} music`, `${genre} songs`]) : [])]
     .map((variant) => variant.trim())
     .filter((variant, index, list) => variant.length > 1 && list.findIndex((item) => normalizeText(item) === normalizeText(variant)) === index);
   const tokens = [...new Set(variants.flatMap(queryTokens))];
@@ -143,7 +145,7 @@ function buildResilientSearchIntent(query: string) {
 }
 const isGenreSearchIntent = (query: string) => Boolean(buildResilientSearchIntent(query).genre);
 const HIDDEN_RESULTS_KEY = 'uf_hidden_search_results_v1';
-const SEARCH_CACHE_NAMESPACE = 'stable-search-v18-no-ai-slop';
+const SEARCH_CACHE_NAMESPACE = 'stable-search-v19-lyrics-remix-unicode';
 /** Titles the owner has banned app-wide — never surfaced anywhere. */
 const BANNED_TITLE_PATTERNS = [/\bbarba+d+i\b/i, /\bbarbaadi\b/i];
 const SPAM_RESULT_PATTERNS = [
@@ -421,7 +423,7 @@ async function searchUploadedArtistSongs(query: string): Promise<UploadedArtistT
     .filter(Boolean) as UploadedArtistTrack[];
 }
 
-function rankAndDedupeResults(query: string, youtube: IndexedTrack[], literal: IndexedTrack[], tagSets: IndexedTrack[][], allowDiscoveryFallback = false) {
+export function rankAndDedupeResults(query: string, youtube: IndexedTrack[], literal: IndexedTrack[], tagSets: IndexedTrack[][], allowDiscoveryFallback = false) {
   const intent = buildResilientSearchIntent(query);
   const tokens = intent.tokens.length ? intent.tokens : queryTokens(query);
   const qNorm = normalizeText(intent.genre || query);
@@ -497,8 +499,10 @@ function rankAndDedupeResults(query: string, youtube: IndexedTrack[], literal: I
     // Personal listening weight: artists this listener actually plays rise above
     // merely globally-popular results for the same query.
     const personalBonus = artistAffinityBonus(rawArtist, affinity);
-    const lyricProviderScore = providerOnlyLyricMatch ? Math.max(40, 320 - index * 18) : 0;
-    const score = base + relevance + lyricProviderScore + popularity + viralTier + officialBonus + kindBonus + originalBonus + authority + genreBonus + personalBonus - noisePenalty - index * 0.8;
+    const collaboration = collaborationBonus(query, `${rawTitle} ${rawArtist}`);
+    const lyricProviderScore = providerOnlyLyricMatch ? Math.max(40, 500 - index * 20) : 0;
+    const stuffingPenalty = lyricStuffingPenalty(query, rawTitle, artistTokenHits);
+    const score = base + relevance + lyricProviderScore + collaboration + popularity + viralTier + officialBonus + kindBonus + originalBonus + authority + genreBonus + personalBonus - noisePenalty - stuffingPenalty - index * 0.8;
     allTracks.push({ track, score, sourcePriority, index });
   };
 
@@ -535,15 +539,22 @@ const NATIVE_SEARCH = typeof window !== 'undefined' && !!(window as any).Capacit
 
 async function fetchResilientSearchTracks(query: string, limit: number) {
   const intent = buildResilientSearchIntent(query);
-  const [youtube, uploaded] = await Promise.all([
+  const requestedVersion = query.match(/\b(remix|cover|slowed|reverb|acoustic|live|karaoke)\b/i)?.[0]?.toLowerCase() || '';
+  const referenceQuery = requestedVersion
+    ? query.replace(new RegExp(`\\b${requestedVersion}\\b`, 'i'), ' ').replace(/\s+/g, ' ').trim()
+    : '';
+  const [youtube, uploaded, originalReferences] = await Promise.all([
     searchYouTubeMusicTracks(query, limit),
     searchUploadedArtistSongs(query),
+    referenceQuery.length > 1 ? searchYouTubeMusicTracks(referenceQuery, NATIVE_SEARCH ? 30 : 50, `original-reference-${referenceQuery}`) : Promise.resolve([]),
   ]);
 
   let expandedYoutube: IndexedTrack[] = [];
   let tagSets: IndexedTrack[][] = [];
-  const primary = rankAndDedupeResults(query, [...youtube, ...uploaded], [], [], false);
-  const shouldExpand = primary.length < 8 || isGenreSearchIntent(query);
+  const primary = rankAndDedupeResults(query, [...youtube, ...originalReferences, ...uploaded], [], [], false);
+  const hasRequestedVersion = requestedVersion && primary.some((track) => normalizeText(track.title).includes(requestedVersion));
+  const hasCollaborationIntent = /\s+(?:x|×|&)\s+/i.test(query.trim());
+  const shouldExpand = primary.length < 8 || isGenreSearchIntent(query) || (Boolean(requestedVersion) && !hasRequestedVersion) || hasCollaborationIntent;
 
   if (shouldExpand) {
     const normalizedOriginal = normalizeText(query);
@@ -559,7 +570,8 @@ async function fetchResilientSearchTracks(query: string, limit: number) {
     tagSets = genreSets;
   }
 
-  return rankAndDedupeResults(query, [...youtube, ...expandedYoutube, ...uploaded], [], tagSets, false);
+  const ranked = rankAndDedupeResults(query, [...youtube, ...originalReferences, ...expandedYoutube, ...uploaded], [], tagSets, false);
+  return verifyLyricSearchResults(query, ranked);
 }
 
 const Search = () => {

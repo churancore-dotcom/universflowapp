@@ -136,7 +136,7 @@ const VOLATILE_STREAM_CACHE_TTL = 20 * 60 * 1000; // public mirror URLs go stale
 const LS_KEY = 'uf_stream_cache_v3';
 const LS_MAX_ENTRIES = 200;
 const SEARCH_CACHE_TTL = 20 * 60 * 1000;
-const SEARCH_LS_KEY = 'uf_indexed_search_cache_v8_ytm_only_clean';
+const SEARCH_LS_KEY = 'uf_indexed_search_cache_v9_lyrics_remix_unicode';
 const searchCache = new Map<string, { data: IndexedTrack[]; expiresAt: number }>();
 
 function makeCacheKey(artist: string, title: string) {
@@ -573,7 +573,7 @@ export async function searchYouTubeMusicTracks(
 ): Promise<IndexedTrack[]> {
   const q = query.trim();
   if (q.length < 2) return [];
-  const key = searchKey('catalog', cacheBust ? `${q}#${cacheBust}` : q, limit);
+  const key = searchKey('catalog-v9', cacheBust ? `${q}#${cacheBust}` : q, limit);
   return cachedSearch(key, async () => {
     const saavnLimit = Math.min(240, limit);
     const [saavn, deepYt] = await Promise.all([

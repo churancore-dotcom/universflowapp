@@ -18,7 +18,7 @@ export interface RankableTrack {
 }
 
 const normalize = (value = '') =>
-  value.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  value.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}\p{M}]+/gu, ' ').trim();
 
 /** Version words that mark a re-recording/edit when the listener didn't ask for one. */
 const VERSION_WORD = /\b(version|edit|mix|remix|cover|afro|techno|house|salsa|violin|piano|guitar|acoustic|unplugged|reprise|vocal|female|male|edition|instrumental|karaoke|lofi|lo fi|slowed|sped|reverb|8d|bass|flip|rework|bootleg|tribute|dance|lullaby|orchestral)\b/;
@@ -70,7 +70,14 @@ function sameArtist(a = '', b = ''): boolean {
 export function buildOriginalIndex(tracks: RankableTrack[], query: string): Map<string, string[]> {
   const index = new Map<string, string[]>();
   const voted = new Set<string>();
-  for (const track of tracks) {
+  // Plain studio recordings identify the original artist. A remix that happens
+  // to be returned first must not claim that role for an explicit remix query.
+  const ordered = [...tracks].sort((a, b) => {
+    const aVersion = normalize(a.title || '').match(VERSION_WORD) ? 1 : 0;
+    const bVersion = normalize(b.title || '').match(VERSION_WORD) ? 1 : 0;
+    return aVersion - bVersion;
+  });
+  for (const track of ordered) {
     if (!isStudioRecording(track) || isUnrequestedVersion(track.title, query)) continue;
     const key = baseTitle(track.title || '');
     const catalogue = String(track.id || '').startsWith('saavn-') ? 'saavn' : 'youtube';
@@ -84,7 +91,7 @@ export function buildOriginalIndex(tracks: RankableTrack[], query: string): Map<
 export const ORIGINAL_BONUS = 1200;
 export const SOUNDALIKE_PENALTY = 1100;
 export const VERSION_PENALTY = 600;
-export const REQUESTED_VERSION_BONUS = 450;
+export const REQUESTED_VERSION_BONUS = 2400;
 /** Listening counts above this prove a recording is widely heard, not a soundalike. */
 export const PROVEN_LISTENERS = 100_000;
 
@@ -92,14 +99,14 @@ export const PROVEN_LISTENERS = 100_000;
 export function originalAdjustment(track: RankableTrack, query: string, originals: Map<string, string[]>): number {
   let score = 0;
   if (isUnrequestedVersion(track.title, query)) score -= VERSION_PENALTY;
-  const decorations = titleDecorations(track.title || '');
-  const requestedVersion = decorations.match(VERSION_WORD);
+  const requestedVersion = normalize(track.title || '').match(VERSION_WORD);
+  const artists = originals.get(baseTitle(track.title || ''));
   // When remix/cover/etc. is the explicit intent, do not let the original
   // recording outrank it or call its different remix artist a soundalike.
   if (requestedVersion && normalize(query).includes(requestedVersion[1])) {
-    return REQUESTED_VERSION_BONUS;
+    const officialArtist = artists?.some((original) => sameArtist(track.artist || '', original));
+    return REQUESTED_VERSION_BONUS + (officialArtist ? ORIGINAL_BONUS : 0);
   }
-  const artists = originals.get(baseTitle(track.title || ''));
   if (!artists) return score;
   if (artists.some((original) => sameArtist(track.artist || '', original))) return score + ORIGINAL_BONUS;
   if (Number(track.listeners || 0) >= PROVEN_LISTENERS) return score;
