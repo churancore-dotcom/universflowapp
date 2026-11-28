@@ -1,5 +1,8 @@
 # Roadmap
 
+## Current request — 28 November
+- [ ] Search: preserve explicit remixes/versions, lyric-only provider matches and Unicode queries; verify real searches
+
 ## Current request — 22 November
 - [x] Connect GitHub API in the newest workspace (account read verified)
 - [x] Connect Google Search Console in the newest workspace (verified sites listed)

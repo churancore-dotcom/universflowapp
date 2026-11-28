@@ -51,7 +51,7 @@ async function persistSearchResults(adminClient: any, results: SearchResult[]) {
   if (error) console.warn('Unable to cache search results:', error.message);
 }
 
-const normalize = (v = '') => v.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+const normalize = (v = '') => v.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 function decodeEntities(v = '') {
   return v.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#039;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>');
 }
@@ -113,14 +113,20 @@ function relevanceScore(r: SearchResult, q: string, index: number, pass: 'songs'
   const titlePhrase = qNorm.length > 2 && title.includes(qNorm);
   const allTitle = tokens.length > 0 && tokens.every((t) => title.includes(t));
   const anyHit = tokens.length === 0 || tokens.some((t) => hay.includes(t));
-  if (!anyHit) return -9999;
+  if (!anyHit) {
+    // YouTube Music searches lyrics too. A studio-song match with no literal
+    // title/artist overlap is still provider-relevant for a natural phrase.
+    if (pass !== 'songs' || tokens.length < 3 || index >= 16) return -9999;
+    return 220 - index * 6;
+  }
   let score = pass === 'songs' ? 500 : 360;
   score += titlePhrase ? 900 : 0;
   score += title.startsWith(qNorm) ? 650 : 0;
   score += allTitle ? 420 : 0;
   score += titleHits * 150 + artistHits * 55;
   if (/\b(official\s*(music\s*)?(video|audio)|provided to youtube by|vevo|topic)\b/i.test(`${r.title} ${r.artist}`)) score += 140;
-  if (/\b(lyric|lyrics|status|shorts|reels|cover|remix|slowed|sped)\b/i.test(`${r.title} ${r.artist}`)) score -= 260;
+  const versionNoise = `${r.title} ${r.artist}`.match(/\b(lyrics?|status|shorts?|reels?|cover|remix|slowed|sped)\b/i)?.[0] || '';
+  if (versionNoise && !new RegExp(`\\b${versionNoise}\\b`, 'i').test(q)) score -= 260;
   if (r.duration && (r.duration < 45 || r.duration > 900)) score -= 600;
   return score - index * 1.5;
 }

@@ -84,6 +84,7 @@ export function buildOriginalIndex(tracks: RankableTrack[], query: string): Map<
 export const ORIGINAL_BONUS = 1200;
 export const SOUNDALIKE_PENALTY = 1100;
 export const VERSION_PENALTY = 600;
+export const REQUESTED_VERSION_BONUS = 450;
 /** Listening counts above this prove a recording is widely heard, not a soundalike. */
 export const PROVEN_LISTENERS = 100_000;
 
@@ -91,6 +92,13 @@ export const PROVEN_LISTENERS = 100_000;
 export function originalAdjustment(track: RankableTrack, query: string, originals: Map<string, string[]>): number {
   let score = 0;
   if (isUnrequestedVersion(track.title, query)) score -= VERSION_PENALTY;
+  const decorations = titleDecorations(track.title || '');
+  const requestedVersion = decorations.match(VERSION_WORD);
+  // When remix/cover/etc. is the explicit intent, do not let the original
+  // recording outrank it or call its different remix artist a soundalike.
+  if (requestedVersion && normalize(query).includes(requestedVersion[1])) {
+    return REQUESTED_VERSION_BONUS;
+  }
   const artists = originals.get(baseTitle(track.title || ''));
   if (!artists) return score;
   if (artists.some((original) => sameArtist(track.artist || '', original))) return score + ORIGINAL_BONUS;

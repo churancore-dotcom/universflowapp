@@ -270,7 +270,12 @@ function isSpamTrack(track: IndexedTrack, query: string) {
 
   if (!q.includes("lofi") && /\blo\s*fi\b|\blofi\b/.test(normalizedHaystack)) return true;
   if (SPAM_ARTIST_PATTERNS.some((pattern) => pattern.test(artist))) return true;
-  return SPAM_RESULT_PATTERNS.some((pattern) => pattern.test(haystack));
+  // AI/deceptive uploads and owner-banned titles stay blocked even if typed.
+  if (BANNED_TITLE_PATTERNS.some((pattern) => pattern.test(haystack))) return true;
+  if (AI_SLOP_TITLE_PATTERNS.some((pattern) => pattern.test(haystack))) return true;
+  // YouTube-style intent: an explicitly requested remix/cover/slowed version
+  // is the desired result, not noise. Unrequested versions remain filtered.
+  return SPAM_RESULT_PATTERNS.some((pattern) => pattern.test(haystack) && !pattern.test(query));
 }
 
 // Lightweight spam check for home rails (Trending/Fresh) — no query context.
@@ -436,7 +441,12 @@ function rankAndDedupeResults(query: string, youtube: IndexedTrack[], literal: I
     
     const tokenHits = tokens.reduce((sum, token) => sum + (haystack.includes(token) ? 1 : 0), 0);
     const phraseHit = phraseVariants.some((variant) => haystack.includes(variant));
-    if (!allowDiscoveryFallback && !genreIntent && tokens.length > 0 && tokenHits === 0 && !phraseHit) return;
+    // YT Music also searches inside lyrics. Those valid matches often share
+    // no words with the title/artist, so a literal-only gate throws away the
+    // exact song and leaves unrelated keyword matches instead.
+    const providerOnlyLyricMatch = tokenHits === 0 && !phraseHit
+      && allowProviderOnlyLyricMatch(query, index, isStudioRecording(track));
+    if (!allowDiscoveryFallback && !genreIntent && tokens.length > 0 && tokenHits === 0 && !phraseHit && !providerOnlyLyricMatch) return;
 
     // Relevance
     const titleStartsWith = qNorm.length > 1 && title.startsWith(qNorm);
@@ -478,14 +488,16 @@ function rankAndDedupeResults(query: string, youtube: IndexedTrack[], literal: I
     // Noise penalty (refined: don't penalize 'official')
     const actualNoise = /\b(slowed|reverb|8d|lofi|karaoke|instrumental|lyrics?|nightcore|mashup|remix|fan\s*made|unofficial|cover|tribute|ai\s*cover|ai\s*voice)\b/i;
     const parenNoise = (rawTitle.match(/\([^\)]{4,}\)|\[[^\]]{4,}\]/g) || []).length;
-    const noiseWords = actualNoise.test(rawTitle) ? 1 : 0;
+    const noiseMatch = rawTitle.match(actualNoise)?.[0] || '';
+    const noiseWords = noiseMatch && !isRequestedSearchLabel(query, noiseMatch) ? 1 : 0;
     const noisePenalty = parenNoise * 40 + noiseWords * 180 + (rawTitle.length > 70 ? 40 : 0);
 
     const genreBonus = genreIntent ? 420 : 0;
     // Personal listening weight: artists this listener actually plays rise above
     // merely globally-popular results for the same query.
     const personalBonus = artistAffinityBonus(rawArtist, affinity);
-    const score = base + relevance + popularity + viralTier + officialBonus + kindBonus + originalBonus + authority + genreBonus + personalBonus - noisePenalty - index * 0.8;
+    const lyricProviderScore = providerOnlyLyricMatch ? Math.max(40, 320 - index * 18) : 0;
+    const score = base + relevance + lyricProviderScore + popularity + viralTier + officialBonus + kindBonus + originalBonus + authority + genreBonus + personalBonus - noisePenalty - index * 0.8;
     allTracks.push({ track, score, sourcePriority, index });
   };
 

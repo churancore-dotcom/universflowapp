@@ -189,7 +189,7 @@ function albumName(album: SaavnSong['album']): string {
   return typeof album === 'string' ? album : album.name || '';
 }
 
-const clean = (value = '') => decodeEntities(value).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+const clean = (value = '') => decodeEntities(value).toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 
 const SPAM_TRACK_PATTERNS = [
   /\b(top|best)\s*\d+\b/i,
@@ -207,7 +207,7 @@ function numericPlayCount(value: SaavnSong['playCount']): number | undefined {
   return Number.isFinite(n) && n > 0 ? n : undefined;
 }
 
-function looksSpammy(song: SaavnSong): boolean {
+function looksSpammy(song: SaavnSong, query = ''): boolean {
   const name = song.name || song.title || '';
   const artist = primaryArtists(song);
   const haystack = `${name} ${artist} ${albumName(song.album)}`;
@@ -220,7 +220,10 @@ function looksSpammy(song: SaavnSong): boolean {
   const artistNorm = artist.toLowerCase().trim();
   if (artistNorm === 'original' || artistNorm === 'originals') return true;
   
-  return SPAM_TRACK_PATTERNS.some((pattern) => pattern.test(haystack));
+  // Never surface synthetic voice/copycat uploads, even when requested.
+  if (/\b(ai\s*cover|ai\s*voice|deepfake)\b/i.test(haystack)) return true;
+  // A deliberately searched remix/cover/version is a valid destination.
+  return SPAM_TRACK_PATTERNS.some((pattern) => pattern.test(haystack) && !pattern.test(query));
 }
 
 function scoreSong(song: SaavnSong, title: string, artist = ''): number {
