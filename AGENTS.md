@@ -13,7 +13,7 @@
 - Keep native launch covered only until the shell paints; never stack a web logo reveal or fixed plugin-initialization delays over it, to avoid startup stalls.
 
 - Keep India-specific JioSaavn editorial fallbacks gated to the IN market; other markets degrade to fresh global sources to avoid geographic feed bias.
-- Smart queue expansion may return fewer tracks but must never use unrelated global popularity as filler; recommendation relevance beats queue length.
+- Smart queue expansion never pads with unrelated global popularity; "A x B"/remix searches use YouTube only, never JioSaavn albums.
 - Playback trend events include the silently detected two-letter market so country charts reflect local listening.
 - Chart reads reject data older than 48 hours and exclude Last.fm all-time rows from the viral fallback because evergreen popularity is not current virality.
 - Trending follows official external chart order only: YouTube Music regional Top Songs chart first, then its Trending chart (teasers/festival uploads dominate it), then fresh Apple Music most-played fallback; never use app listeners, AI, taste, Audius, JioSaavn, or keyword search to rank it.
@@ -54,4 +54,3 @@
 - googlevideo loads in bounded ranges; reopens reuse the playing URL until expiry/rejection (background re-lookups failed).
 - Native 9D is `BinauralOrbit.kt` (spherical-head binaural cues, centred bass), replacing crossfeed; UI keeps Live Stage/9D exclusive; Live Stage never pans.
 
-- "A x B" and remix searches use YouTube results only (never JioSaavn) because JioSaavn returns plain album songs for mashup intent.
