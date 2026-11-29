@@ -89,7 +89,9 @@ export const loadAdCampaign = async (force = false): Promise<AdCampaign | null> 
  * an already-visible ad.
  */
 export const getScheduledAdCampaign = (): AdCampaign | null => {
-  if (Date.now() - cachedAt >= CACHE_TTL) return null;
+  // A stale cache still holds a verified campaign; its schedule is rechecked
+  // below and a refresh is primed by callers. Returning null here silently
+  // skipped every ad break that came more than 5 minutes after the last load.
   const campaign = cached;
   return campaign && isLive(campaign) ? campaign : null;
 };

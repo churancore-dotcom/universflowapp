@@ -248,9 +248,17 @@ export default function AdsManager() {
                     checked={row.is_active}
                     onCheckedChange={(v) => patch(row.id, { is_active: v })}
                   />
-                  <span className="text-xs font-medium text-muted-foreground">
-                    {row.is_active ? 'Live' : 'Paused'}
-                  </span>
+                  {(() => {
+                    const now = Date.now();
+                    const ended = row.ends_at && new Date(row.ends_at).getTime() < now;
+                    const upcoming = row.starts_at && new Date(row.starts_at).getTime() > now;
+                    const label = !row.is_active ? 'Paused' : ended ? 'Ended — not showing (change end date)' : upcoming ? 'Scheduled — not started' : 'Live';
+                    return (
+                      <span className={`text-xs font-medium ${row.is_active && (ended || upcoming) ? 'text-rose-400' : 'text-muted-foreground'}`}>
+                        {label}
+                      </span>
+                    );
+                  })()}
                 </div>
                 <Button size="sm" variant="ghost" onClick={() => remove(row)}>
                   <Trash2 className="h-4 w-4 text-rose-400" />
