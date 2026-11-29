@@ -30,6 +30,13 @@ describe('natural YouTube-style search', () => {
     expect(collaborationBonus('sidhu x karan aujla remix', 'They Know Karan Aujla')).toBe(0);
   });
 
+  it('treats "A x B" and remix searches as YouTube-only mix searches', () => {
+    expect(isYouTubeMixSearch('sidhu x karan aujla')).toBe(true);
+    expect(isYouTubeMixSearch('daytona remix')).toBe(true);
+    expect(isYouTubeMixSearch('karan aujla')).toBe(false);
+    expect(youTubeMixSearchQueries('sidhu x karan aujla')).toEqual(['sidhu x karan aujla', 'sidhu x karan aujla remix']);
+  });
+
   it('pushes down a lyric-title copy but not the actual short song title', () => {
     expect(lyricStuffingPenalty('clap along if you feel like a room without a roof', 'Clap Along', 0)).toBe(6000);
     expect(lyricStuffingPenalty('I got my peaches out in Georgia', 'Peaches', 0)).toBe(0);

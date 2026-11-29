@@ -92,3 +92,4 @@
 - [x] Reconnect GitHub API + Search Console (new workspace)
 
 - [x] Reconnect GitHub API + Search Console (workspace move 2)
+- Connect GitHub API and Google Search Console in the new workspace

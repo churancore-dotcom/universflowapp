@@ -492,7 +492,8 @@ export function rankAndDedupeResults(query: string, youtube: IndexedTrack[], lit
     const actualNoise = /\b(slowed|reverb|8d|lofi|karaoke|instrumental|lyrics?|nightcore|mashup|remix|fan\s*made|unofficial|cover|tribute|ai\s*cover|ai\s*voice)\b/i;
     const parenNoise = (rawTitle.match(/\([^\)]{4,}\)|\[[^\]]{4,}\]/g) || []).length;
     const noiseMatch = rawTitle.match(actualNoise)?.[0] || '';
-    const noiseWords = noiseMatch && !isRequestedSearchLabel(query, noiseMatch) ? 1 : 0;
+    const mixIntent = isYouTubeMixSearch(query) && /remix|mashup/i.test(noiseMatch);
+    const noiseWords = noiseMatch && !mixIntent && !isRequestedSearchLabel(query, noiseMatch) ? 1 : 0;
     const noisePenalty = parenNoise * 40 + noiseWords * 180 + (rawTitle.length > 70 ? 40 : 0);
 
     const genreBonus = genreIntent ? 420 : 0;
