@@ -574,18 +574,17 @@ export async function searchYouTubeMusicTracks(
 ): Promise<IndexedTrack[]> {
   const q = query.trim();
   if (q.length < 2) return [];
-  const key = searchKey('catalog-v9', cacheBust ? `${q}#${cacheBust}` : q, limit);
+  const key = searchKey('catalog-v10', cacheBust ? `${q}#${cacheBust}` : q, limit);
   return cachedSearch(key, async () => {
     const saavnLimit = Math.min(240, limit);
     // "A x B" / remix searches are YouTube-only: JioSaavn answers them with an
     // unrelated album of plain originals, which buried the real remixes.
     if (isYouTubeMixSearch(q)) {
       const sets = await Promise.all(youTubeMixSearchQueries(q).map((v) => searchYouTubeDeepTracks(v, Math.min(40, limit))));
-      const yt = sets.flat();
-      if (yt.length) {
-        const { isAiOrSpamTrack } = await import('./railQuality');
-        return mergeTrackSources(...sets.map((s) => s.filter((t) => !isAiOrSpamTrack(t)))).slice(0, limit);
-      }
+      // Never fall back to JioSaavn here: its answer is an unrelated album of
+      // plain originals, which is worse than an empty list.
+      const { isAiOrSpamTrack } = await import('./railQuality');
+      return mergeTrackSources(...sets.map((s) => s.filter((t) => !isAiOrSpamTrack(t)))).slice(0, limit);
     }
     const [saavn, deepYt] = await Promise.all([
       import('./jiosaavn').then((m) => (
