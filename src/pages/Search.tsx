@@ -145,7 +145,7 @@ function buildResilientSearchIntent(query: string) {
 }
 const isGenreSearchIntent = (query: string) => Boolean(buildResilientSearchIntent(query).genre);
 const HIDDEN_RESULTS_KEY = 'uf_hidden_search_results_v1';
-const SEARCH_CACHE_NAMESPACE = 'stable-search-v20-yt-mixes';
+const SEARCH_CACHE_NAMESPACE = 'stable-search-v21-yt-mixes';
 /** Titles the owner has banned app-wide — never surfaced anywhere. */
 const BANNED_TITLE_PATTERNS = [/\bbarba+d+i\b/i, /\bbarbaadi\b/i];
 const SPAM_RESULT_PATTERNS = [
@@ -447,7 +447,11 @@ export function rankAndDedupeResults(query: string, youtube: IndexedTrack[], lit
   const originals = buildOriginalIndex([...youtube, ...literal], query);
   const allTracks: { track: IndexedTrack; score: number; sourcePriority: number; index: number }[] = [];
 
+  // Remix / "A x B" searches are YouTube-only on every pass (fast, expanded,
+  // load-more): a de-"x"-ed expansion query used to pull JioSaavn albums back in.
+  const youtubeOnly = isYouTubeMixSearch(query);
   const processTrack = (track: IndexedTrack, base: number, index: number, sourcePriority: number) => {
+    if (youtubeOnly && String(track.id || '').startsWith('saavn-')) return;
     if (isSpamTrack(track, query)) return;
     const rawTitle = String(track.title || "");
     const rawArtist = String(track.artist || "");
