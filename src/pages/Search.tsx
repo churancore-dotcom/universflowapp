@@ -145,7 +145,7 @@ function buildResilientSearchIntent(query: string) {
 }
 const isGenreSearchIntent = (query: string) => Boolean(buildResilientSearchIntent(query).genre);
 const HIDDEN_RESULTS_KEY = 'uf_hidden_search_results_v1';
-const SEARCH_CACHE_NAMESPACE = 'stable-search-v19-lyrics-remix-unicode';
+const SEARCH_CACHE_NAMESPACE = 'stable-search-v20-yt-mixes';
 /** Titles the owner has banned app-wide — never surfaced anywhere. */
 const BANNED_TITLE_PATTERNS = [/\bbarba+d+i\b/i, /\bbarbaadi\b/i];
 const SPAM_RESULT_PATTERNS = [
@@ -164,6 +164,8 @@ const SPAM_RESULT_PATTERNS = [
   /\b\d+\s*(hour|hours|hr|hrs|minute|minutes|min)\b/i,
   /\b(dj\s*remix|remix\s*by|club\s*mix|extended\s*mix|edm\s*remix|trap\s*remix|phonk\s*remix)\b/i,
 ];
+// Patterns whose mashup/remix matches are the point of an "A x B" search.
+const MIX_RELEASABLE = new Set<RegExp>(SPAM_RESULT_PATTERNS.filter((p) => /mashup|remix/.test(p.source)));
 const SPAM_ARTIST_PATTERNS = [
   ...AI_SLOP_ARTIST_PATTERNS,
   /\b(speed\s*songs?|slowed\s*songs?|reverb\s*nation|nightcore|lofi\s*girl|ai\s*cover|topic\s*music|music\s*lover\s*\d+)\b/i,
@@ -253,7 +255,8 @@ function isSpamTrack(track: IndexedTrack, query: string) {
   const haystack = `${title} ${artist} ${track.album || ""}`;
   const normalizedHaystack = normalizeText(haystack);
   const duration = Number(track.duration || 0);
-  const allowLongForm = /\b(lofi|mix|playlist|jukebox|medley|concert|live|full album)\b/.test(q);
+  const mixIntent = isYouTubeMixSearch(query);
+  const allowLongForm = mixIntent || /\b(lofi|mix|playlist|jukebox|medley|concert|live|full album)\b/.test(q);
   
   if (!title || !artist) return true;
   // Excessive duration check (too short or too long unless asked)
@@ -278,7 +281,17 @@ function isSpamTrack(track: IndexedTrack, query: string) {
   if (AI_SLOP_TITLE_PATTERNS.some((pattern) => pattern.test(haystack))) return true;
   // YouTube-style intent: an explicitly requested remix/cover/slowed version
   // is the desired result, not noise. Unrequested versions remain filtered.
-  return SPAM_RESULT_PATTERNS.some((pattern) => pattern.test(haystack) && !pattern.test(query));
+  // "A x B" / remix searches want fan remixes and mashups (DJ remixes, "remix
+  // by", mashups); only those mix labels are released, everything else stays.
+  const mixLabel = /\b(remix|mashup|bootleg|rework|flip|dj)\b/i;
+  return SPAM_RESULT_PATTERNS.some((pattern) => {
+    if (!pattern.test(haystack) || pattern.test(query)) return false;
+    if (mixIntent && MIX_RELEASABLE.has(pattern)) {
+      const hit = haystack.match(pattern)?.[0] || '';
+      if (mixLabel.test(hit)) return false;
+    }
+    return true;
+  });
 }
 
 // Lightweight spam check for home rails (Trending/Fresh) — no query context.
@@ -503,7 +516,10 @@ export function rankAndDedupeResults(query: string, youtube: IndexedTrack[], lit
     const collaboration = collaborationBonus(query, `${rawTitle} ${rawArtist}`);
     const lyricProviderScore = providerOnlyLyricMatch ? Math.max(40, 500 - index * 20) : 0;
     const stuffingPenalty = lyricStuffingPenalty(query, rawTitle, artistTokenHits);
-    const score = base + relevance + lyricProviderScore + collaboration + popularity + viralTier + officialBonus + kindBonus + originalBonus + authority + genreBonus + personalBonus - noisePenalty - stuffingPenalty - index * 0.8;
+    // An "A x B" mix crediting both sides is the requested upload: studio-song
+    // and channel-authority weights would otherwise bury every fan mashup.
+    const crossMix = collaboration > 0 && isYouTubeMixSearch(query);
+    const score = base + relevance + lyricProviderScore + collaboration + (crossMix ? 1600 : 0) + popularity + viralTier + officialBonus + (crossMix ? Math.max(0, kindBonus) : kindBonus) + originalBonus + (crossMix ? 0 : authority) + genreBonus + personalBonus - noisePenalty - stuffingPenalty - index * 0.8;
     allTracks.push({ track, score, sourcePriority, index });
   };
 

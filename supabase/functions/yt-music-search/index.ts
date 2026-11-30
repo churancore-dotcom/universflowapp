@@ -70,11 +70,20 @@ const HARD_SPAM = [
 const SPAM_AUTHORS = [
   /\b(7clouds|cloudx|wave\s*music|unique\s*vibes|lyrics?|lyrical|lyric\s*zone|status|ringtone|karaoke|nightcore|cover\s*world|remix\s*(king|world))\b/i,
 ];
+// "A x B" or an explicit remix/mashup search: fan remixes and mashups are the
+// requested result, not compilation spam.
+const MIX_QUERY = /\s(?:x|×)\s|\b(remix|mashup|bootleg|rework)\b/i;
 function looksHardSpam(title: string, author: string, q: string) {
   const hay = `${title} ${author}`;
-  if (HARD_SPAM.some((p) => p.test(hay))) return true;
+  const mixIntent = MIX_QUERY.test(q);
+  if (HARD_SPAM.some((p) => {
+    if (!p.test(hay)) return false;
+    if (mixIntent && /mashup/.test(p.source) && /\bmashup\b/i.test(hay)
+      && !/\b(non\s*stop|jukebox|medley|full album|all songs|playlist|compilation|collection)\b/i.test(hay)) return false;
+    return true;
+  })) return true;
   if (SPAM_AUTHORS.some((p) => p.test(author))) return true;
-  if (!/remix/i.test(q) && /\bremix\b/i.test(title)) return true;
+  if (!MIX_QUERY.test(q) && /\bremix\b/i.test(title)) return true;
   return false;
 }
 
@@ -126,7 +135,8 @@ function relevanceScore(r: SearchResult, q: string, index: number, pass: 'songs'
   score += titleHits * 150 + artistHits * 55;
   if (/\b(official\s*(music\s*)?(video|audio)|provided to youtube by|vevo|topic)\b/i.test(`${r.title} ${r.artist}`)) score += 140;
   const versionNoise = `${r.title} ${r.artist}`.match(/\b(lyrics?|status|shorts?|reels?|cover|remix|slowed|sped)\b/i)?.[0] || '';
-  if (versionNoise && !new RegExp(`\\b${versionNoise}\\b`, 'i').test(q)) score -= 260;
+  const mixAsked = /remix/i.test(versionNoise) && MIX_QUERY.test(q);
+  if (versionNoise && !mixAsked && !new RegExp(`\\b${versionNoise}\\b`, 'i').test(q)) score -= 260;
   if (r.duration && (r.duration < 45 || r.duration > 900)) score -= 600;
   return score - index * 1.5;
 }
@@ -915,8 +925,20 @@ serve(async (req) => {
     // then sort each bucket by relevance score.
     const requestedVersion = cleanQuery.match(/\b(remix|cover|slowed|reverb|acoustic|live|karaoke)\b/i)?.[0]?.toLowerCase() || '';
     const hasRequestedVersion = (track: SearchResult) => requestedVersion && normalize(track.title).includes(requestedVersion);
+    // "A x B" searches want the uploads that cross both artists (remixes and
+    // mashups), which are videos; without this they sat behind every solo song.
+    const mixSides = MIX_QUERY.test(cleanQuery)
+      ? cleanQuery.split(/\s+(?:x|×)\s+/i).map((side) => normalize(side.replace(/\b(remix|mashup)\b/gi, '')).split(' ').filter((w) => w.length > 2)).filter((w) => w.length)
+      : [];
+    const isMix = (t: SearchResult) => {
+      if (!mixSides.length) return false;
+      const hay = normalize(`${t.title} ${t.artist}`);
+      const crossesAll = mixSides.length > 1 && mixSides.every((words) => words.some((w) => hay.includes(w)));
+      return crossesAll || (/\b(remix|mashup)\b/i.test(t.title) && mixSides.some((words) => words.some((w) => hay.includes(w))));
+    };
     let results = merged
       .sort((a, b) => {
+        if (mixSides.length && isMix(a) !== isMix(b)) return isMix(a) ? -1 : 1;
         // A songs-only catalogue cutoff can hide every requested remix behind
         // unrelated original studio recordings. Explicit intent comes first.
         if (requestedVersion && hasRequestedVersion(a) !== hasRequestedVersion(b)) {
