@@ -108,7 +108,12 @@ export default function AdsManager() {
       return;
     }
     invalidateAdCampaign();
-    toast.success('Campaign saved — live for listeners now');
+    const now = Date.now();
+    if (!normalized.is_active) toast.success('Saved — switched off, not showing');
+    else if (normalized.ends_at && new Date(normalized.ends_at).getTime() < now) toast.warning('Saved, but the end date has passed — not showing');
+    else if (normalized.starts_at && new Date(normalized.starts_at).getTime() > now) toast.success(`Saved — starts ${new Date(normalized.starts_at).toLocaleString()}`);
+    else if (!normalized.video_url && !normalized.image_url) toast.warning('Saved and live, but no video yet — listeners will hear no sound');
+    else toast.success('Saved — live for free listeners now');
   };
 
   const create = async () => {
