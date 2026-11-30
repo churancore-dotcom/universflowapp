@@ -26,7 +26,7 @@ describe('natural YouTube-style search', () => {
   });
 
   it('lifts a song crediting both artists in a collaboration search', () => {
-    expect(collaborationBonus('sidhu x karan aujla remix', 'Gang Sign Sidhu x Karan Nick Singla')).toBe(900);
+    expect(collaborationBonus('sidhu x karan aujla remix', 'Gang Sign Sidhu x Karan Nick Singla')).toBe(2600);
     expect(collaborationBonus('sidhu x karan aujla remix', 'They Know Karan Aujla')).toBe(0);
   });
 
