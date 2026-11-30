@@ -9,6 +9,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { invalidateAdCampaign } from '@/lib/adEngine';
+import AdAudienceDashboard from '@/components/admin/AdAudienceDashboard';
 
 type Campaign = {
   id: string;
@@ -225,6 +226,8 @@ export default function AdsManager() {
           <Plus className="h-4 w-4" /> New
         </Button>
       </div>
+
+      <AdAudienceDashboard campaignNames={Object.fromEntries(rows.map((r) => [r.id, r.name]))} />
 
       {rows.length === 0 && (
         <p className="rounded-2xl border border-border/60 bg-card/60 p-6 text-center text-sm text-muted-foreground">
