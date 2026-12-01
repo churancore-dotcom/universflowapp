@@ -1,10 +1,11 @@
 # Roadmap
 
 ## Current request — 30 November: APK audio quality
-- [ ] Reconnect GitHub API and Google Search Console after the 1 December workspace move.
-- [ ] Fix and measure the top EQ band on lower-rate audio.
-- [ ] Preserve neutral PCM peaks and prevent room gain from overdriving the limiter.
-- [ ] Run native audio regressions; full APK/physical-phone listening remains required.
+- [x] Reconnect GitHub API and Google Search Console after the 1 December workspace move (both live reads verified).
+- [x] Fix and measure the top EQ band on lower-rate audio (+6 dB verified at supported centres on 32/44.1/48 kHz sources).
+- [x] Preserve neutral PCM peaks and normalize the complete room mix instead of attenuating only the dry track.
+- [x] Run native audio regressions (22 JVM tests, actual Media3 1.4.1 PCM classes; Android identity/priority calls substituted locally) and 203 app tests.
+- [ ] Full APK compilation and physical-phone listening: requires Android CI and a phone; local JVM tests do not verify the Android service, speaker/headphones, or hardware output.
 
 ## Current request — 28 November
 - [x] Search: explicit remixes/versions, lyric-verified provider matches and Unicode queries (live provider ranking verified; fresh APK not tested)

@@ -232,5 +232,33 @@ class AudioTransitionsTest {
         }
         assertEquals(1f, RoomMix.normalization(0f), 0f)
     }
+
+    @Test fun selectedRoomProducesStereoReflectionsAfterDirectSoundStops() {
+        val room = RoomReverb()
+        room.configure(48000)
+        room.setSpace(30, 40, 100, 70, 6, 75, "studio")
+        val deadline = System.nanoTime() + 10_000_000_000L
+        while (room.activeId != "studio" && System.nanoTime() < deadline) {
+            room.tickBlock()
+            Thread.sleep(5)
+        }
+        assertEquals("selected room must finish loading", "studio", room.activeId)
+        val out = FloatArray(2)
+        // Let wet level settle on silence, then excite the actual convolution.
+        repeat(24000) { i -> if (i % 64 == 0) room.tickBlock(); room.process(0f, 0f, out) }
+        var tailEnergy = 0.0
+        var stereoDifference = 0.0
+        repeat(48000) { i ->
+            if (i % 64 == 0) room.tickBlock()
+            room.process(if (i == 0) 12000f else 0f, if (i == 0) 12000f else 0f, out)
+            assertTrue("room output must remain finite", out.all { it.isFinite() })
+            if (i > 480) {
+                tailEnergy += out[0].toDouble() * out[0] + out[1].toDouble() * out[1]
+                stereoDifference += kotlin.math.abs(out[0] - out[1])
+            }
+        }
+        assertTrue("a real convolution must answer after the dry impulse is gone", tailEnergy > 10000.0)
+        assertTrue("room reflections must not collapse to identical mono channels", stereoDifference > 100.0)
+    }
 }
 
