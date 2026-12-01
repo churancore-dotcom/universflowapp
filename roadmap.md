@@ -1,5 +1,9 @@
 # Roadmap
 
+## Current request — 1 December: ad screen
+- [ ] Replace the oversized ad/loading presentation with a restrained full-screen layout and uncropped media.
+- [ ] Verify loading and media states at phone/desktop sizes; installed APK verification requires a new build and phone.
+
 ## Current request — 30 November: APK audio quality
 - [x] Reconnect GitHub API and Google Search Console after the 1 December workspace move (both live reads verified).
 - [x] Fix and measure the top EQ band on lower-rate audio (+6 dB verified at supported centres on 32/44.1/48 kHz sources).
