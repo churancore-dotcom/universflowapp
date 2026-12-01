@@ -1918,14 +1918,3 @@ html.ios-glass-lite .bg-secondary {
 @utility recap-surface {
   background-color: hsl(var(--background));
 }
-
-/* Ads are opaque full-screen media, not glass dialogs or transparent pages. */
-.uf-ad-screen[role="dialog"] {
-  position: fixed;
-  background: hsl(var(--background));
-  backdrop-filter: none;
-  box-shadow: none;
-}
-.uf-ad-screen[role="dialog"]::after {
-  content: none;
-}
