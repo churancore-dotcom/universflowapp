@@ -1,9 +1,10 @@
 # Roadmap
 
 ## Current request — 1 December: ad screen
-- [ ] Connect GitHub API and Google Search Console fresh after the latest workspace move.
-- [ ] Replace the oversized ad/loading presentation with a restrained full-screen layout and uncropped media.
-- [ ] Verify loading and media states at phone/desktop sizes; installed APK verification requires a new build and phone.
+- [x] Connect GitHub API and Google Search Console fresh after the latest workspace move (both live reads returned 200).
+- [x] Replace the oversized ad/loading presentation with a restrained opaque full-screen layout and uncropped media.
+- [x] Browser checks with isolated test media: loading, mute/unmute, skip callback, phone/desktop screenshots and no overflow; ad stats tests passed and build log clean.
+- [ ] Verify the real campaign on an installed APK: requires a new APK build and physical phone; browser test media does not establish live campaign delivery.
 
 ## Current request — 30 November: APK audio quality
 - [x] Reconnect GitHub API and Google Search Console after the 1 December workspace move (both live reads verified).

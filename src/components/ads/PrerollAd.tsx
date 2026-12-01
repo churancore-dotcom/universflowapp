@@ -176,7 +176,7 @@ const PrerollAd = memo(function PrerollAd({ isOpen, onComplete, onSkip }: Prerol
           role="dialog"
           aria-modal="true"
           aria-label="Advertisement"
-          className="fixed inset-0 z-[100] flex justify-center overflow-y-auto bg-background"
+          className="uf-ad-screen fixed inset-0 z-[100] flex justify-center overflow-y-auto recap-surface"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -241,7 +241,7 @@ const PrerollAd = memo(function PrerollAd({ isOpen, onComplete, onSkip }: Prerol
                 ) : null}
 
                 {visualLoading && (
-                  <div role="status" className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-background">
+                  <div role="status" className="absolute inset-0 flex flex-col items-center justify-center gap-3 recap-surface">
                     <LoaderCircle className="h-6 w-6 animate-spin text-primary motion-reduce:animate-none" aria-hidden="true" />
                     <span className="text-xs text-muted-foreground">Loading ad…</span>
                   </div>
