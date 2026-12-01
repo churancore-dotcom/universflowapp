@@ -1,5 +1,10 @@
 # Roadmap
 
+## Current request — 30 November: APK audio quality
+- [ ] Fix and measure the top EQ band on lower-rate audio.
+- [ ] Preserve neutral PCM peaks and prevent room gain from overdriving the limiter.
+- [ ] Run native audio regressions; full APK/physical-phone listening remains required.
+
 ## Current request — 28 November
 - [x] Search: explicit remixes/versions, lyric-verified provider matches and Unicode queries (live provider ranking verified; fresh APK not tested)
 - [x] Connect GitHub API fresh in the new workspace (profile read verified)

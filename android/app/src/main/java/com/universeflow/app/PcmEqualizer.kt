@@ -150,11 +150,12 @@ class PcmEqualizer {
 
     /** RBJ peaking-EQ coefficients for one band at its current gain. */
     private fun recompute(index: Int) {
-        val freq = if (index == BAND_COUNT) 120.0 else CENTER_FREQS_HZ[index].toDouble()
-        if (freq >= sampleRate * 0.45) {
-            b0[index] = 1.0; b1[index] = 0.0; b2[index] = 0.0; a1[index] = 0.0; a2[index] = 0.0
-            return
-        }
+        // A 32 kHz source has no 16 kHz content (Nyquist). The old guard
+        // silently bypassed the top slider completely on these songs. Move
+        // unsupported centres below Nyquist instead; never claim to recreate
+        // treble missing from the source. 44.1/48 kHz keep their exact centres.
+        val nominal = if (index == BAND_COUNT) 120.0 else CENTER_FREQS_HZ[index].toDouble()
+        val freq = minOf(nominal, sampleRate * 0.4)
         val a = 10.0.pow(currentDb[index] / 40.0)
         val w0 = 2.0 * Math.PI * freq / sampleRate
         val cosW0 = cos(w0)

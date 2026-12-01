@@ -182,5 +182,55 @@ class AudioTransitionsTest {
         assertTrue(magDb(c, 20000.0, 48000.0) > 3.5)
         assertEquals(0.0, magDb(c, 20.0, 48000.0), 0.05)
     }
+
+    @Test fun topSliderDoesNotBypassLowerRateSongs() {
+        for (rate in intArrayOf(32000, 44100, 48000)) {
+            val eq = PcmEqualizer()
+            eq.setEnabled(true)
+            eq.setBandMillibels(9, 600)
+            eq.configure(rate)
+            eq.tickBlock()
+            val frequency = minOf(16000.0, rate * 0.4)
+            var inputEnergy = 0.0
+            var outputEnergy = 0.0
+            repeat(rate) { i ->
+                val input = (sin(i * 2.0 * Math.PI * frequency / rate) * 1000).toFloat()
+                val output = eq.process(0, input)
+                if (i > rate / 2) {
+                    inputEnergy += input.toDouble() * input
+                    outputEnergy += output.toDouble() * output
+                }
+            }
+            val gainDb = 10 * kotlin.math.log10(outputEnergy / inputEnergy)
+            assertEquals("top band must give +6 dB at its supported centre ($rate Hz source)", 6.0, gainDb, 0.1)
+        }
+    }
+
+    @Test fun flatPlaybackKeepsFullScaleMasterPeaks() {
+        val processor = configured()
+        val input = ByteBuffer.allocateDirect(4800 * 4).order(ByteOrder.nativeOrder())
+        repeat(4800) { i ->
+            input.putShort(if (i % 2 == 0) Short.MAX_VALUE else Short.MIN_VALUE)
+            input.putShort(24000)
+        }
+        input.flip()
+        processor.queueInput(input)
+        val output = processor.output.order(ByteOrder.nativeOrder())
+        output.position(100 * 4)
+        var i = 100 - 72 // 1.5 ms look-ahead at 48 kHz
+        while (output.remaining() >= 4) {
+            val expected = if (i++ % 2 == 0) 32767.0 else -32768.0
+            assertEquals("flat mastered peak must not trigger effects limiting", expected, output.short.toDouble(), 1.0)
+            assertEquals("stereo-linked limiter must not duck the other channel", 24000.0, output.short.toDouble(), 1.0)
+        }
+    }
+
+    @Test fun roomMixNormalizesWetAndDryTogether() {
+        for (power in floatArrayOf(0f, 0.25f, 1f, 4f)) {
+            val gain = RoomMix.normalization(power)
+            assertEquals("direct + uncorrelated room energy must remain unity", 1.0, (gain * gain * (1f + power)).toDouble(), 0.00001)
+        }
+        assertEquals(1f, RoomMix.normalization(0f), 0f)
+    }
 }
 

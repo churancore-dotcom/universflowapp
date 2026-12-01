@@ -53,6 +53,11 @@ import kotlin.math.sqrt
 /** +6 dB room energy over the measured reference so spaces are clearly audible. */
 private const val ROOM_BOOST = 2f
 
+/** Shared dry/wet attenuation: unit energy without changing the room ratio. */
+internal object RoomMix {
+    fun normalization(roomPower: Float): Float = 1f / sqrt(1f + roomPower.coerceAtLeast(0f))
+}
+
 class RoomReverb {
 
     /** Physical description of one Studio Space. */
@@ -221,9 +226,13 @@ class RoomReverb {
         // Keep total loudness constant: the louder the room, the more the
         // direct sound steps back (pure gain, never EQ).
         val roomPower = amp * amp * k.roomPower
-        val dry = 1f / sqrt(1f + roomPower)
-        out[0] = inL * dry + tmp[0] * g
-        out[1] = inR * dry + tmp[1] * g
+        val dry = RoomMix.normalization(roomPower)
+        // Normalize the complete mix, not only the direct sound. Previously
+        // turning up a room reduced the lead but left the boosted wet signal
+        // untrimmed, driving the limiter and making big spaces muddy/pumpy.
+        // Wet/dry ratio and each recorded room's character remain unchanged.
+        out[0] = (inL + tmp[0] * g) * dry
+        out[1] = (inR + tmp[1] * g) * dry
     }
 
     private fun resetSend() {

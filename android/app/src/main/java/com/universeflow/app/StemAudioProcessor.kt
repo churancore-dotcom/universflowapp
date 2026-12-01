@@ -263,8 +263,18 @@ class StemAudioProcessor : BaseAudioProcessor() {
             // Here the gain glides down over ~1.5 ms BEFORE the peak reaches
             // the output (the signal is delayed by the same amount), so loud
             // drums and room swells stay clean instead of distorting.
+            // Flat playback must not compress an already mastered track just
+            // because its normal peaks exceed the effects safety ceiling.
+            // Keep the same delay path so toggling effects cannot click.
+            val neutral = !eqActive && !reverb.isActive &&
+                kotlin.math.abs(currentVocalMix - 1f) < 0.00001f &&
+                kotlin.math.abs(currentInstrumentalMix - 1f) < 0.00001f &&
+                kotlin.math.abs(currentWidth - 1f) < 0.00001f &&
+                currentShine < 0.00001f && currentSpatialDepth < 0.00001f &&
+                currentSurround < 0.00001f && currentLateNight < 0.00001f
+            limitCeiling = if (neutral) 32768f else LIMIT_CEILING
             val peak = max(kotlin.math.abs(rawLeft), kotlin.math.abs(rawRight))
-            val needed = if (peak > LIMIT_CEILING) LIMIT_CEILING / peak else 1f
+            val needed = if (peak > limitCeiling) limitCeiling / peak else 1f
             if (needed <= limiterHeld) {
                 limiterHeld = needed
                 limiterHoldLeft = limiterHoldLen
@@ -310,7 +320,7 @@ class StemAudioProcessor : BaseAudioProcessor() {
         // The smoothed attack is not a hard bound. Catch any residual overshoot
         // with one linked gain so extreme boosts cannot clip or shift stereo.
         val peak = max(kotlin.math.abs(left), kotlin.math.abs(right))
-        if (peak > 0f) limiterGain = min(limiterGain, LIMIT_CEILING / peak)
+        if (peak > 0f) limiterGain = min(limiterGain, limitCeiling / peak)
         output.putShort(toPcm16(left * limiterGain))
         output.putShort(toPcm16(right * limiterGain))
     }
@@ -345,6 +355,7 @@ class StemAudioProcessor : BaseAudioProcessor() {
     private var pendingLookaheadFrames = 0
     // Small safety margin: the look-ahead glide can land a hair late.
     private val LIMIT_CEILING = 31500f
+    private var limitCeiling = LIMIT_CEILING
 
     @Suppress("unused")
     private fun softLimit(value: Float, amount: Float): Float {
