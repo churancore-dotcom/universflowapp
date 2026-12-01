@@ -1,6 +1,7 @@
 # Roadmap
 
 ## Current request — 1 December: ad screen
+- [ ] Connect GitHub API and Google Search Console fresh after the latest workspace move.
 - [ ] Replace the oversized ad/loading presentation with a restrained full-screen layout and uncropped media.
 - [ ] Verify loading and media states at phone/desktop sizes; installed APK verification requires a new build and phone.
 
