@@ -1,5 +1,11 @@
 # Roadmap
 
+## Current request — 2 December
+- [ ] Connect GitHub API and Google Search Console fresh after the latest workspace move.
+- [x] Remix/mashup search ranks by YouTube views (live order verified; YouTube search listings do not include likes).
+- [ ] Honest 320 kbps switch: prefer JioSaavn 320 kbps when a matching original exists (YouTube tops out near 160 kbps).
+- [ ] Treble and reverb as fixed choices instead of free sliders.
+
 ## Current request — 1 December: ad screen
 - [x] Connect GitHub API and Google Search Console fresh after the latest workspace move (both live reads returned 200).
 - [x] Replace the oversized ad/loading presentation with a restrained opaque full-screen layout and uncropped media.
