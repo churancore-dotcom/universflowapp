@@ -454,14 +454,21 @@ const EqualizerModal = ({ isOpen, onClose }: EqualizerModalProps) => {
                   display={`${settings.bassBoost}%`}
                   onChange={(value) => setEQSettings({ bassBoost: value, activePreset: 'custom' })}
                 />
-                <ControlSlider
+                <ChoiceRow
+                  icon={Mic2}
+                  label="Treble"
+                  options={TREBLE_LEVELS}
+                  value={trebleLevel(settings.bands)}
+                  onChange={(db) => setEQSettings({
+                    bands: settings.bands.map((gain, i) => (i === TREBLE_8K ? Math.round(db * 0.6) : i === TREBLE_16K ? db : gain)),
+                    activePreset: 'custom',
+                  })}
+                />
+                <ChoiceRow
                   icon={Waves}
                   label="Reverb"
-                  value={settings.reverb}
-                  min={0}
-                  max={45}
-                  step={1}
-                  display={`${settings.reverb}%`}
+                  options={REVERB_LEVELS}
+                  value={nearestLevel(REVERB_LEVELS, settings.reverb)}
                   onChange={(value) => setEQSettings({ reverb: value, studioSpace: 'off', activePreset: 'custom' })}
                 />
                 <ControlSlider
@@ -676,6 +683,62 @@ const SectionLabel = memo(({ title, value }: { title: string; value: string }) =
   </div>
 ));
 SectionLabel.displayName = 'SectionLabel';
+
+// Fixed steps instead of free sliders: each choice is a clearly audible change.
+const TREBLE_8K = 8;
+const TREBLE_16K = 9;
+const TREBLE_LEVELS = [
+  { value: 0, label: 'Off' },
+  { value: 2, label: '+2 dB' },
+  { value: 4, label: '+4 dB' },
+  { value: 6, label: '+6 dB' },
+];
+const REVERB_LEVELS = [
+  { value: 0, label: 'Off' },
+  { value: 12, label: 'Light' },
+  { value: 25, label: 'Medium' },
+  { value: 40, label: 'Large' },
+];
+const nearestLevel = (levels: Array<{ value: number }>, v: number) =>
+  levels.reduce((best, l) => (Math.abs(l.value - v) < Math.abs(best - v) ? l.value : best), levels[0].value);
+const trebleLevel = (bands: number[]) => nearestLevel(TREBLE_LEVELS, bands[TREBLE_16K] ?? 0);
+
+interface ChoiceRowProps {
+  icon: ComponentType<{ className?: string }>;
+  label: string;
+  options: Array<{ value: number; label: string }>;
+  value: number;
+  onChange: (value: number) => void;
+}
+
+const ChoiceRow = memo(({ icon: Icon, label, options, value, onChange }: ChoiceRowProps) => (
+  <div className="space-y-2">
+    <div className="flex items-center gap-2 text-sm font-medium text-foreground">
+      <Icon className="h-4 w-4 text-primary" />
+      {label}
+    </div>
+    <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-label={label}>
+      {options.map((o) => (
+        <button
+          key={o.value}
+          type="button"
+          role="radio"
+          aria-checked={value === o.value}
+          onClick={() => onChange(o.value)}
+          className={cn(
+            'h-10 rounded-xl border text-xs font-semibold transition active:scale-95',
+            value === o.value
+              ? 'border-primary bg-primary text-primary-foreground'
+              : 'border-border/60 bg-secondary/50 text-foreground',
+          )}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  </div>
+));
+ChoiceRow.displayName = 'ChoiceRow';
 
 interface ControlSliderProps {
   icon: ComponentType<{ className?: string }>;

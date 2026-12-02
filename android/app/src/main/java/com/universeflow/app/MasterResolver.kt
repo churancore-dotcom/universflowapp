@@ -23,7 +23,10 @@ object MasterResolver {
 
     private const val TAG = "MasterResolver"
 
-    data class Resolved(val url: String, val source: String, val expiresAt: Long)
+    data class Resolved(val url: String, val source: String, val expiresAt: Long, val bitrateKbps: Int = 0)
+
+    /** Settings → Streaming Quality "320 kbps" (cap ≥ 320 kbps). */
+    @Volatile var prefer320: Boolean = false
 
     /**
      * CompletableFuture.cancel(true) never interrupts its worker thread, so
@@ -135,11 +138,11 @@ object MasterResolver {
         // ── YouTube (deep): already-cached stream first, then a full resolve.
         val direct = videoId?.takeIf { it.length == 11 }
         val cachedYt = direct?.let { runCatching { NativeYouTubeResolver.peek(it) }.getOrNull() }
-        if (cachedYt != null) {
+        if (cachedYt != null && !prefer320) {
             record(direct, label, "youtube:${cachedYt.client}", System.currentTimeMillis() - startedAt, null)
             return Resolved(cachedYt.url, "youtube", 0L)
         }
-        direct?.let { NewPipeResolver.peek(it) }?.let { np ->
+        if (!prefer320) direct?.let { NewPipeResolver.peek(it) }?.let { np ->
             record(direct, label, "youtube:newpipe", System.currentTimeMillis() - startedAt, null)
             return Resolved(np.url, "youtube", np.expiresAt)
         }
@@ -211,7 +214,7 @@ object MasterResolver {
                     try {
                         JioSaavnClient.searchAndResolve(title, artist)?.let { saavn ->
                             Log.d(TAG, "JioSaavn hit for $title / $artist -> ${saavn.bitrateKbps}kbps")
-                            Resolved(saavn.url, "jiosaavn", saavn.expiresAt)
+                            Resolved(saavn.url, "jiosaavn", saavn.expiresAt, saavn.bitrateKbps)
                         }
                     } catch (t: Throwable) {
                         Log.w(TAG, "JioSaavn lookup error: ${t.message}")
@@ -230,7 +233,20 @@ object MasterResolver {
         var winner: Resolved? = null
         val deadline = startedAt + timeoutMs.coerceIn(1_000L, 6_500L)
         while (winner == null && System.currentTimeMillis() < deadline) {
-            winner = peekDone(ytFuture) ?: peekDone(saavnFuture)
+            val yt = peekDone(ytFuture)
+            val sv = peekDone(saavnFuture)
+            winner = when (HighQualityPick.choose(
+                prefer320 = prefer320,
+                ytReady = yt != null,
+                saavnReady = sv != null,
+                saavnKbps = sv?.bitrateKbps ?: 0,
+                saavnPending = saavnFuture != null && !saavnFuture.isDone,
+                elapsedMs = System.currentTimeMillis() - startedAt,
+            )) {
+                HighQualityPick.Choice.SAAVN -> sv
+                HighQualityPick.Choice.YOUTUBE -> yt
+                else -> if (ytFuture?.isDone != false && saavnFuture?.isDone != false) break else null
+            }
             if (winner == null) {
                 try { Thread.sleep(20L) } catch (_: InterruptedException) {
                     Thread.currentThread().interrupt()
@@ -239,7 +255,10 @@ object MasterResolver {
             }
         }
         // A racer that completed right at the deadline is still a valid answer.
-        if (winner == null) winner = peekDone(ytFuture) ?: peekDone(saavnFuture)
+        if (winner == null) {
+            val sv = peekDone(saavnFuture)
+            winner = if (prefer320 && (sv?.bitrateKbps ?: 0) >= 320) sv else peekDone(ytFuture) ?: sv
+        }
         finished.set(true)
         ytFuture?.cancel(true)
         saavnFuture?.cancel(true)
@@ -248,7 +267,7 @@ object MasterResolver {
             videoId, label, winner?.source ?: "miss",
             System.currentTimeMillis() - startedAt, ytFailure.get(),
         )
-        return winner?.let { Resolved(it.url, if (it.source.startsWith("youtube")) "youtube" else it.source, it.expiresAt) }
+        return winner?.let { Resolved(it.url, if (it.source.startsWith("youtube")) "youtube" else it.source, it.expiresAt, it.bitrateKbps) }
     }
 
     /**

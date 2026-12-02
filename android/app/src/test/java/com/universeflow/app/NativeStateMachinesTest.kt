@@ -127,4 +127,17 @@ class NativeStateMachinesTest {
         assertTrue(limiter.allow("rebuffer", 16_000))
         assertFalse(limiter.allow("load_error", 40_000))
     }
+
+    @Test fun real320WinsWhenSwitchOn() {
+        val H = HighQualityPick
+        assertEquals(HighQualityPick.Choice.SAAVN, H.choose(true, ytReady = true, saavnReady = true, saavnKbps = 320, saavnPending = false, elapsedMs = 300))
+        assertEquals(HighQualityPick.Choice.WAIT, H.choose(true, ytReady = true, saavnReady = false, saavnKbps = 0, saavnPending = true, elapsedMs = 500))
+        assertEquals(HighQualityPick.Choice.YOUTUBE, H.choose(true, ytReady = true, saavnReady = false, saavnKbps = 0, saavnPending = true, elapsedMs = 2_000))
+        assertEquals(HighQualityPick.Choice.YOUTUBE, H.choose(true, ytReady = true, saavnReady = true, saavnKbps = 160, saavnPending = false, elapsedMs = 300))
+    }
+
+    @Test fun switchOffKeepsFastestSource() {
+        val H = HighQualityPick
+        assertEquals(HighQualityPick.Choice.YOUTUBE, H.choose(false, ytReady = true, saavnReady = false, saavnKbps = 0, saavnPending = true, elapsedMs = 100))
+    }
 }

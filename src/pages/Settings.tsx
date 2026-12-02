@@ -63,8 +63,8 @@ type QualityTier = 'saver' | 'normal' | 'high' | 'very_high';
 const QUALITY_OPTIONS: { id: QualityTier; label: string; hint: string }[] = [
   { id: 'saver',     label: 'Saver',  hint: '~96 kbps' },
   { id: 'normal',    label: 'Normal', hint: '~160 kbps' },
-  { id: 'high',      label: 'High',   hint: '~256 kbps' },
-  { id: 'very_high', label: 'Ultra',  hint: '320 kbps+' },
+  { id: 'high',      label: 'High',   hint: 'Best YouTube audio (~160 kbps)' },
+  { id: 'very_high', label: '320 kbps', hint: 'Real 320 kbps when the original has it' },
 ];
 const readQuality = (key: string, fallback: QualityTier): QualityTier => {
   try {
@@ -170,7 +170,7 @@ const Settings = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [showDelete, setShowDelete] = useState(false);
   const [profileCreated, setProfileCreated] = useState<string | null>(null);
-  const [streamQuality, setStreamQuality] = useState<QualityTier>(() => readQuality('uf_stream_quality', 'high'));
+  const [streamQuality, setStreamQuality] = useState<QualityTier>(() => readQuality('uf_stream_quality', 'very_high'));
   const [downloadQuality, setDownloadQuality] = useState<QualityTier>(() => readQuality('uf_download_quality', 'very_high'));
   const [wifiOnlyDownload, setWifiOnlyDownload] = useState<boolean>(() => localStorage.getItem('uf_download_wifi_only') === 'true');
   type DeviceRow = { id: string; platform: string | null; device_info: Record<string, unknown> | null; updated_at: string | null };

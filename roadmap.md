@@ -1,10 +1,10 @@
 # Roadmap
 
 ## Current request — 2 December
-- [ ] Connect GitHub API and Google Search Console fresh after the latest workspace move.
+- [x] Connect GitHub API and Google Search Console fresh after the latest workspace move (both live reads returned 200).
 - [x] Remix/mashup search ranks by YouTube views (live order verified; YouTube search listings do not include likes).
-- [ ] Honest 320 kbps switch: prefer JioSaavn 320 kbps when a matching original exists (YouTube tops out near 160 kbps).
-- [ ] Treble and reverb as fixed choices instead of free sliders.
+- [x] Honest 320 kbps switch: APK waits up to 1.8 s for a strictly matched JioSaavn 320 kbps original (decision tests pass; full APK build and phone listening still needed).
+- [x] Treble (Off/+2/+4/+6 dB) and reverb (Off/Light/Medium/Large) as fixed choices.
 
 ## Current request — 1 December: ad screen
 - [x] Connect GitHub API and Google Search Console fresh after the latest workspace move (both live reads returned 200).

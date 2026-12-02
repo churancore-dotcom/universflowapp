@@ -23,6 +23,33 @@ object PlaybackPhase {
         startingUp && (name == "stopped" || name == "paused" || name == "ended")
 }
 
+/**
+ * "320 kbps" streaming: YouTube audio tops out near 160 kbps, so a real 320 kbps
+ * stream only comes from a strictly matched JioSaavn original. With the switch
+ * on, a YouTube answer waits briefly for that lookup; a 320 hit replaces it.
+ */
+object HighQualityPick {
+    enum class Choice { YOUTUBE, SAAVN, WAIT, NONE }
+    const val GRACE_MS = 1_800L
+
+    fun choose(
+        prefer320: Boolean,
+        ytReady: Boolean,
+        saavnReady: Boolean,
+        saavnKbps: Int,
+        saavnPending: Boolean,
+        elapsedMs: Long,
+    ): Choice {
+        if (prefer320 && saavnReady && saavnKbps >= 320) return Choice.SAAVN
+        if (ytReady) {
+            val keepWaiting = prefer320 && saavnPending && elapsedMs < GRACE_MS
+            return if (keepWaiting) Choice.WAIT else Choice.YOUTUBE
+        }
+        if (saavnReady) return Choice.SAAVN
+        return if (saavnPending) Choice.WAIT else Choice.NONE
+    }
+}
+
 /** Explicit phases of the Android crossfade/overlap before the swap. */
 enum class OverlapPhase { IDLE, PREPARING, PRIMING, FADING }
 

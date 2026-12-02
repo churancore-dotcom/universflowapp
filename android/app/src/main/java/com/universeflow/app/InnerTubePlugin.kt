@@ -94,6 +94,7 @@ class InnerTubePlugin : Plugin() {
     fun setQualityCap(call: PluginCall) {
         val bps = call.getInt("bitrateCap") ?: 0
         NativeYouTubeResolver.setBitrateCap(bps)
+        MasterResolver.prefer320 = bps >= 320_000
         call.resolve(JSObject().apply { put("bitrateCap", bps) })
     }
 
