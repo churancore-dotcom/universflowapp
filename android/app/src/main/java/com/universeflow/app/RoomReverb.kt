@@ -467,7 +467,8 @@ class RoomReverb {
             Thread({
                 // Kernel builds are heavy maths; never let them compete with the
                 // playback thread when another app is taking the CPU.
-                android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND)
+                // Unit tests run on a plain JVM where this Android call throws.
+                try { android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND) } catch (_: Throwable) {}
                 r.run()
             }, "RoomReverbBuild").apply { isDaemon = true }
         }
