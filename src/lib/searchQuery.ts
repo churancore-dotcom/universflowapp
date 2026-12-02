@@ -35,6 +35,16 @@ export function isYouTubeMixSearch(query: string): boolean {
   return isCollaborationSearch(query) || MIX_SEARCH_LABEL.test(normalizeSearchText(query));
 }
 
+/**
+ * Popularity weight for remix/mashup results, from YouTube's public view count.
+ * Log scale so a 100M-view remix beats a 10K re-upload, but relevance still
+ * matters: 1K ≈ 900, 1M ≈ 1800, 100M ≈ 2400, unknown = 0.
+ */
+export function mixPopularityBonus(views: number | undefined): number {
+  const n = Number(views) || 0;
+  return n > 0 ? Math.round(Math.log10(n + 1) * 300) : 0;
+}
+
 /** Add a remix pass for an "A x B" query while preserving YouTube's own wording first. */
 export function youTubeMixSearchQueries(query: string): string[] {
   const q = query.trim();

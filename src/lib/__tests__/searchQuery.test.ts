@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { allowProviderOnlyLyricMatch, collaborationBonus, isRequestedSearchLabel, isYouTubeMixSearch, lyricMatchScore, lyricStuffingPenalty, normalizeSearchText, youTubeMixSearchQueries } from '../searchQuery';
+import { allowProviderOnlyLyricMatch, collaborationBonus, isRequestedSearchLabel, isYouTubeMixSearch, lyricMatchScore, mixPopularityBonus, lyricStuffingPenalty, normalizeSearchText, youTubeMixSearchQueries } from '../searchQuery';
 
 describe('natural YouTube-style search', () => {
   it('keeps Hindi and Punjabi words instead of normalizing them to nothing', () => {
@@ -46,5 +46,10 @@ describe('natural YouTube-style search', () => {
     const query = 'clap along if you feel like a room without a roof';
     expect(lyricMatchScore(query, 'Because I’m happy\nClap along if you feel like a room without a roof')).toBe(1);
     expect(lyricMatchScore(query, 'A lonely room without any windows')).toBeLessThan(0.8);
+  });
+
+  it('ranks a heavily watched remix above a barely watched one', () => {
+    expect(mixPopularityBonus(100_000_000)).toBeGreaterThan(mixPopularityBonus(10_000) + 500);
+    expect(mixPopularityBonus(undefined)).toBe(0);
   });
 });

@@ -35,7 +35,7 @@ import {
 } from '@/lib/songHistory';
 import { getArtistAffinity, artistAffinityBonus } from '@/lib/artistAffinity';
 import { buildOriginalIndex, isStudioRecording, originalAdjustment } from '@/lib/searchOriginals';
-import { allowProviderOnlyLyricMatch, collaborationBonus, isRequestedSearchLabel, isYouTubeMixSearch, lyricStuffingPenalty, normalizeSearchText } from '@/lib/searchQuery';
+import { allowProviderOnlyLyricMatch, collaborationBonus, isRequestedSearchLabel, isYouTubeMixSearch, mixPopularityBonus, lyricStuffingPenalty, normalizeSearchText } from '@/lib/searchQuery';
 import { verifyLyricSearchResults } from '@/lib/lyricSearch';
 
 type SearchSource = 'songs' | 'artists';
@@ -523,7 +523,9 @@ export function rankAndDedupeResults(query: string, youtube: IndexedTrack[], lit
     // An "A x B" mix crediting both sides is the requested upload: studio-song
     // and channel-authority weights would otherwise bury every fan mashup.
     const crossMix = collaboration > 0 && isYouTubeMixSearch(query);
-    const score = base + relevance + lyricProviderScore + collaboration + (crossMix ? 1600 : 0) + popularity + viralTier + officialBonus + (crossMix ? Math.max(0, kindBonus) : kindBonus) + originalBonus + (crossMix ? 0 : authority) + genreBonus + personalBonus - noisePenalty - stuffingPenalty - index * 0.8;
+    // Mix searches: real views decide which remix is on top, not title wording.
+    const mixViews = youtubeOnly && (crossMix || mixIntent) ? mixPopularityBonus(listeners) * 2 : 0;
+    const score = base + relevance + lyricProviderScore + collaboration + (crossMix ? 1600 : 0) + popularity + viralTier + officialBonus + (crossMix ? Math.max(0, kindBonus) : kindBonus) + originalBonus + (crossMix ? 0 : authority) + genreBonus + personalBonus + mixViews - noisePenalty - stuffingPenalty - index * 0.8;
     allTracks.push({ track, score, sourcePriority, index });
   };
 

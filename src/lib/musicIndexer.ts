@@ -574,7 +574,7 @@ export async function searchYouTubeMusicTracks(
 ): Promise<IndexedTrack[]> {
   const q = query.trim();
   if (q.length < 2) return [];
-  const key = searchKey('catalog-v10', cacheBust ? `${q}#${cacheBust}` : q, limit);
+  const key = searchKey('catalog-v11', cacheBust ? `${q}#${cacheBust}` : q, limit);
   return cachedSearch(key, async () => {
     const saavnLimit = Math.min(240, limit);
     // "A x B" / remix searches are YouTube-only: JioSaavn answers them with an

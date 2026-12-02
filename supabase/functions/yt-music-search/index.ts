@@ -18,6 +18,8 @@ interface SearchResult {
   kind?: 'song' | 'video';
   /** YouTube's own type tag; MUSIC_VIDEO_TYPE_ATV = original studio audio. */
   musicVideoType?: string;
+  /** YouTube's public view/play count from the search listing (0 = unknown). */
+  listeners?: number;
 
 }
 
@@ -73,6 +75,19 @@ const SPAM_AUTHORS = [
 // "A x B" or an explicit remix/mashup search: fan remixes and mashups are the
 // requested result, not compilation spam.
 const MIX_QUERY = /\s(?:x|×)\s|\b(remix|mashup|bootleg|rework)\b/i;
+/** "1.2M views" / "3.4B plays" / "12K views" -> number; null when not a count. */
+function parseViewCount(text: string): number | null {
+  const m = String(text).replace(/,/g, '').match(/^\s*([\d.]+)\s*([KMB])?\s*(views?|plays?)\s*$/i);
+  if (!m) return null;
+  const n = Number(m[1]);
+  if (!Number.isFinite(n)) return null;
+  const mult = { K: 1e3, M: 1e6, B: 1e9 }[(m[2] || '').toUpperCase() as 'K' | 'M' | 'B'] || 1;
+  return Math.round(n * mult);
+}
+
+/** Same curve as the app's mixPopularityBonus: 1K≈900, 1M≈1800, 100M≈2400. */
+const mixPopularityBonus = (views = 0) => (views > 0 ? Math.round(Math.log10(views + 1) * 300) : 0);
+
 function looksHardSpam(title: string, author: string, q: string) {
   const hay = `${title} ${author}`;
   const mixIntent = MIX_QUERY.test(q);
@@ -648,12 +663,15 @@ function extractFromItem(item: any): { videoId?: string; title: string; artist: 
   const artistParts: string[] = [];
   const plainParts: string[] = [];
   let durationText = '';
+  let views = 0;
   for (const r of subRuns) {
     const t = r?.text || '';
     if (t === ' • ') continue;
     const clean = normalize(t);
     if (!clean || SUBTITLE_BADGES.has(clean)) continue;
     if (/^\d+:\d+/.test(t)) { durationText = t; continue; }
+    const count = parseViewCount(t);
+    if (count !== null) { views = count; continue; }
     const browseId = r?.navigationEndpoint?.browseEndpoint?.browseId || '';
     const isArtist = !!browseId && !browseId.startsWith('MPRE') && !browseId.startsWith('VL');
     if (isArtist) artistParts.push(t);
@@ -663,7 +681,7 @@ function extractFromItem(item: any): { videoId?: string; title: string; artist: 
     ? artistParts.join(', ')
     : (plainParts[0] || 'Unknown Artist');
   const cover = pickThumb(item?.thumbnail?.musicThumbnailRenderer?.thumbnail?.thumbnails);
-  return { videoId, title: decodeEntities(title), artist: decodeEntities(artist), duration: parseDuration(durationText), cover, musicVideoType };
+  return { videoId, title: decodeEntities(title), artist: decodeEntities(artist), duration: parseDuration(durationText), cover, musicVideoType, views };
 }
 
 
@@ -700,6 +718,7 @@ function parseSearchPage(json: any, query: string, out: SearchResult[], seen: Se
       cover_url: parsed.cover,
       duration: parsed.duration || undefined,
       musicVideoType: parsed.musicVideoType,
+      listeners: parsed.views || undefined,
     });
   }
 }
@@ -939,6 +958,13 @@ serve(async (req) => {
     let results = merged
       .sort((a, b) => {
         if (mixSides.length && isMix(a) !== isMix(b)) return isMix(a) ? -1 : 1;
+        // Among real remixes/mashups, the ones people actually watch go first.
+        if (mixSides.length && isMix(a)) {
+          // Every mix here already credits the searched artists, so exact title
+          // wording only breaks near-ties; views carry the order.
+          const mixRank = (t: typeof a) => (t._score || 0) * 0.25 + mixPopularityBonus(t.listeners);
+          return mixRank(b) - mixRank(a);
+        }
         // A songs-only catalogue cutoff can hide every requested remix behind
         // unrelated original studio recordings. Explicit intent comes first.
         if (requestedVersion && hasRequestedVersion(a) !== hasRequestedVersion(b)) {
