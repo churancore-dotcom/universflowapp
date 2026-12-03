@@ -45,13 +45,12 @@
 - Regional opt-in scenes (Bhojpuri, Haryanvi, devotional) are hidden from every feed rail via the shared rail cleaner until the listener's own plays/likes/follows make them a real share of their taste; this hides songs without reordering official charts.
 - Home personal rails (stage, bento, all songs, flow core, artists) are reranked per account from plays, likes, skips, follows and language/style affinity; Trending only receives cleaned, unranked songs. Scene preferences are stored per account id.
 - Native EQ uses octave-wide bands and caps the summed boost reaching the limiter (EqHeadroom, +6 dB); overlap players are scaled so their summed gain never exceeds unity (OverlapMix), because two limited full-scale players clip in the Android mixer.
-- Every Studio Space ships a real OpenAIR recording in `assets/rooms/<id>.wav` (48 kHz 24-bit, full tails, credited on About); the synthesized model is only a fallback. Resampling is windowed-sinc so room tails never alias.
-- Native 9D at 48 kHz renders measured KEMAR HRIRs (`assets/hrtf/kemar48.bin`, min-phase, ITD applied separately by BinauralOrbit's fractional delays); other rates and JVM tests keep the spherical-head model.
+- Every Studio Space ships a real OpenAIR IR in `assets/rooms/<id>.wav` (48 kHz 24-bit, credited on About); synthesis is fallback only; resampling is windowed-sinc.
+- Native 9D (`BinauralOrbit.kt`, centred bass) uses measured KEMAR HRIRs at 48 kHz (ITD via fractional delays), else the spherical-head model; Live Stage/9D stay exclusive and Live Stage never pans.
 - Favorites and followed-artist reads must verify account/request ownership before committing; typing suggestions use bounded market-scoped caches and clear on query changes to prevent stale results.
 - Native transient retries replenish only after sustained playback or explicit item/retry selection, never on a brief playing event; APK CI runs native unit tests before packaging to catch recovery regressions.
 - Home personal rails are seeded from the listener's own top taste artists (round-robin) with chart songs only when the own pool has <12 songs; explicit "Not interested" songs are always removed per account.
 - EQ sliders map 1:1 to native bands using analog-matched (Vicanek) peaking; RBJ near Nyquist made treble inert.
 - APK server-function calls go through `nativeServerFetch` (start.ts serverFns.fetch) to the live site with its own origin header, because the bundled https://localhost shell has no server and returns HTML; client code must still validate server-function reply shapes before rendering.
 - googlevideo loads in bounded ranges; reopens reuse the playing URL until expiry/rejection (background re-lookups failed).
-- Native 9D is `BinauralOrbit.kt` (spherical-head binaural cues, centred bass), replacing crossfeed; UI keeps Live Stage/9D exclusive; Live Stage never pans.
 
