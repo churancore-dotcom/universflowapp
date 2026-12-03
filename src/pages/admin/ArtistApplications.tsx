@@ -64,7 +64,7 @@ type PreviewMap = {
 
 async function signed(path: string | null): Promise<string | null> {
   if (!path) return null;
-  const { data } = await supabase.storage.from('artist-kyc').createSignedUrl(path, 60 * 10);
+  const { data } = await supabase.storage.from('artist-kyc').createSignedUrl(path, 60);
   return data?.signedUrl ?? null;
 }
 
