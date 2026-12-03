@@ -96,6 +96,31 @@ class BinauralOrbit {
     private var blockLeft = 0
     private var primed = false
 
+    // Measured-head path (KEMAR HRIRs). Null = spherical-head model only.
+    private var hrtf: MeasuredHrtf? = null
+    private var taps = 0
+    private var coefCur = Array(4) { FloatArray(0) }
+    private var coefNext = Array(4) { FloatArray(0) }
+    private var hist = Array(4) { FloatArray(0) }
+    private var histPos = 0
+    private var hrtfFade = 0f
+    private val hrtfFadeStep = 1f / BLOCK
+
+    /** True when the measured dummy-head responses are rendering. */
+    val usingMeasuredHead: Boolean get() = hrtf != null
+
+    /** Selects the measured-head responses (null returns to the spherical model). */
+    fun useMeasuredHead(set: MeasuredHrtf?) {
+        hrtf = set
+        taps = set?.taps ?: 0
+        coefCur = Array(4) { FloatArray(taps) }
+        coefNext = Array(4) { FloatArray(taps) }
+        hist = Array(4) { FloatArray(taps * 2) }
+        histPos = 0
+        primed = false
+        blockLeft = 0
+    }
+
     /** Current orbit azimuth in radians (0 front, +PI/2 right). */
     val azimuth: Double get() = if (fixedAzimuth.isNaN()) orbitPhase else fixedAzimuth
 
@@ -113,6 +138,9 @@ class BinauralOrbit {
         shBeta = 2.0 * SPEED_OF_SOUND / HEAD_RADIUS
         shK = 2.0 * fs
         shA1 = ((shBeta - shK) / (shBeta + shK)).toFloat()
+        // The measured set is sampled at 48 kHz; other rates keep the head model.
+        val measured = MeasuredHrtf.shared
+        if (measured != null && sampleRate == 48000) useMeasuredHead(measured) else if (hrtf != null && sampleRate != 48000) useMeasuredHead(null)
         reset()
     }
 
@@ -121,6 +149,8 @@ class BinauralOrbit {
         ringL.fill(0f); ringR.fill(0f); cursor = 0
         bassL = 0f; bassR = 0f; reflectLpL = 0f; reflectLpR = 0f
         shX1.fill(0f); shY1.fill(0f)
+        for (h in hist) h.fill(0f)
+        histPos = 0
         for (b in shelf) b.clear()
         for (b in notch) b.clear()
         primed = false
@@ -156,6 +186,18 @@ class BinauralOrbit {
             val d = delayNow[idx]
             delayNow[idx] = d + delayStep[idx]
             val x = tap(if (idx < 2) ringL else ringR, d)
+            if (hrtf != null) {
+                val h = hist[idx]
+                h[histPos] = x; h[histPos + taps] = x
+                val cur = coefCur[idx]; val nxt = coefNext[idx]
+                var ya = 0f; var yb = 0f
+                // h[histPos + taps - k] is x[n - k] once both copies are written.
+                var j = histPos + taps
+                for (k in 0 until taps) { val v = h[j - k]; ya += cur[k] * v; yb += nxt[k] * v }
+                val y = ya + (yb - ya) * hrtfFade
+                if (idx and 1 == 0) earL += y else earR += y
+                continue
+            }
             val b0 = shB0[idx]
             val b1 = shB1[idx]
             shB0[idx] = b0 + shB0Step[idx]
@@ -165,8 +207,13 @@ class BinauralOrbit {
             shY1[idx] = y
             if (idx and 1 == 0) earL += y else earR += y
         }
-        earL = notch[0].process(shelf[0].process(earL))
-        earR = notch[1].process(shelf[1].process(earR))
+        if (hrtf != null) {
+            histPos = (histPos + 1) % taps
+            hrtfFade = (hrtfFade + hrtfFadeStep).coerceAtMost(1f)
+        } else {
+            earL = notch[0].process(shelf[0].process(earL))
+            earR = notch[1].process(shelf[1].process(earR))
+        }
 
         var reflL = 0f
         var reflR = 0f
@@ -237,6 +284,11 @@ class BinauralOrbit {
                 if (!primed) {
                     delayNow[idx] = targetDelay; shB0[idx] = b0; shB1[idx] = b1
                 }
+                hrtf?.let { set ->
+                    val tmp = coefCur[idx]; coefCur[idx] = coefNext[idx]; coefNext[idx] = tmp
+                    set.interpolate(Math.toDegrees(srcAz), Math.toDegrees(el), e, coefNext[idx])
+                    if (!primed) coefNext[idx].copyInto(coefCur[idx])
+                }
                 delayStep[idx] = (targetDelay - delayNow[idx]) / BLOCK
                 shB0Step[idx] = (b0 - shB0[idx]) / BLOCK
                 shB1Step[idx] = (b1 - shB1[idx]) / BLOCK
@@ -250,6 +302,7 @@ class BinauralOrbit {
             shelf[e].highShelf(fs, 3000.0, shelfDb)
             notch[e].peaking(fs, notchHz, -9.0, 2.5)
         }
+        hrtfFade = 0f
         primed = true
     }
 
