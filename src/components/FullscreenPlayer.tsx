@@ -8,6 +8,7 @@ import MomentCaptureSheet from './MomentCaptureSheet';
 import { useMoments } from '@/hooks/useMoments';
 import { useNavigate } from '@/lib/router-compat';
 import { Slider } from '@/components/ui/slider';
+import { WaveSeekBar } from '@/components/WaveSeekBar';
 import LikeButton from './LikeButton';
 
 import DownloadButton from './DownloadButton';
@@ -464,13 +465,12 @@ const FullscreenPlayer = memo(function FullscreenPlayer() {
 
               {/* Progress bar */}
               <div className="py-0.5">
-                <Slider 
-                  value={[safeProgress]} 
-                  max={safeDuration} 
-                  step={0.1} 
-                  onValueChange={([value]) => setDragProgress(value)}
-                  onValueCommit={([value]) => { seek(value); setDragProgress(null); }}
-                  className="[&_[role=slider]]:w-[18px] [&_[role=slider]]:h-[18px] [&_[role=slider]]:bg-foreground [&_[role=slider]]:border-0 [&_[data-radix-slider-track]]:h-[5px] [&_[data-radix-slider-track]]:bg-foreground/15 [&_[data-radix-slider-range]]:bg-primary" 
+                <WaveSeekBar
+                  seed={currentSong.id}
+                  progress={safeProgress}
+                  duration={isFinite(duration) && duration > 0 ? duration : 0}
+                  onScrub={setDragProgress}
+                  onSeek={(t) => { seek(t); }}
                 />
                 <div className="flex justify-between mt-1.5 text-[11px] font-semibold text-muted-foreground tabular-nums">
                   <span>{formatTime(safeProgress)}</span>

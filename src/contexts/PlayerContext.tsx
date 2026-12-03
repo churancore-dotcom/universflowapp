@@ -564,6 +564,7 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     playerProgressStore.setProgress(next);
   };
   const setDuration = (v: number) => playerProgressStore.setDuration(v);
+  const pendingSeekRef = useRef<{ time: number; at: number } | null>(null);
   const [volume, setVolumeState] = useState(0.8);
   const [queue, setQueueState] = useState<Song[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -2547,6 +2548,16 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             // paused state from a stale native event, correct it now.
             if (!isPlayingRef.current) setIsPlaying(true);
           }
+          // Ignore stale ticks from before a seek landed, so the bar
+          // doesn't jump back to the old spot after the user moves it.
+          const pending = pendingSeekRef.current;
+          if (pending) {
+            if (Math.abs(posSec - pending.time) > 1.5 && Date.now() - pending.at < 2500) {
+              if (durSec > 0) setDuration(durSec);
+              return;
+            }
+            pendingSeekRef.current = null;
+          }
           setProgress(posSec);
           if (durSec > 0) setDuration(durSec);
 
@@ -3526,7 +3537,9 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   prevSongRef.current = prevSong;
 
   const seek = useCallback((time: number) => {
+    if (!isFinite(time) || time < 0) time = 0;
     if (isNativePlayerAvailable()) {
+      pendingSeekRef.current = { time, at: Date.now() };
       void ExoPlayerPlugin.seekTo({ positionMs: Math.max(0, Math.round(time * 1000)) }).catch(() => undefined);
       setProgress(time);
       return;
