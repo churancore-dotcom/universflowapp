@@ -52,5 +52,5 @@
 - Home personal rails are seeded from the listener's own top taste artists (round-robin) with chart songs only when the own pool has <12 songs; explicit "Not interested" songs are always removed per account.
 - EQ sliders map 1:1 to native bands using analog-matched (Vicanek) peaking; RBJ near Nyquist made treble inert.
 - APK server-function calls go through `nativeServerFetch` (start.ts serverFns.fetch) to the live site with its own origin header, because the bundled https://localhost shell has no server and returns HTML; client code must still validate server-function reply shapes before rendering.
-- googlevideo loads in bounded ranges; reopens reuse the playing URL until expiry/rejection (background re-lookups failed).
+- googlevideo loads in bounded ranges; reopens reuse the URL until expiry/rejection.
 
