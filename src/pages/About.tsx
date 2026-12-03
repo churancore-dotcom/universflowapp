@@ -63,8 +63,9 @@ export default function About() {
             Studio Spaces in the Android app use real acoustic recordings from the OpenAIR library,
             University of York (CC BY 4.0): Live Room and Dixon Studio Theatre (York), Lady Chapel of
             St Albans Cathedral, Usina del Arte Symphony Hall, Jack Lyons Concert Hall, Air Museum hangar,
-            R1 Nuclear Reactor Hall, York Minster and Koli National Park. Recordings were trimmed and
-            converted to stereo.
+            R1 Nuclear Reactor Hall, York Minster, Koli National Park and Terry's Typing Room. Recordings
+            were trimmed and converted to stereo. 9D uses the MIT Media Lab KEMAR dummy-head measurements
+            (Bill Gardner and Keith Martin).
           </p>
         </section>
 

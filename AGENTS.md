@@ -45,7 +45,8 @@
 - Regional opt-in scenes (Bhojpuri, Haryanvi, devotional) are hidden from every feed rail via the shared rail cleaner until the listener's own plays/likes/follows make them a real share of their taste; this hides songs without reordering official charts.
 - Home personal rails (stage, bento, all songs, flow core, artists) are reranked per account from plays, likes, skips, follows and language/style affinity; Trending only receives cleaned, unranked songs. Scene preferences are stored per account id.
 - Native EQ uses octave-wide bands and caps the summed boost reaching the limiter (EqHeadroom, +6 dB); overlap players are scaled so their summed gain never exceeds unity (OverlapMix), because two limited full-scale players clip in the Android mixer.
-- Studio Spaces with `assets/rooms/<id>.wav` (OpenAIR IRs, credited on About) convolve that real room; others use the synthesized model.
+- Every Studio Space ships a real OpenAIR recording in `assets/rooms/<id>.wav` (48 kHz 24-bit, full tails, credited on About); the synthesized model is only a fallback. Resampling is windowed-sinc so room tails never alias.
+- Native 9D at 48 kHz renders measured KEMAR HRIRs (`assets/hrtf/kemar48.bin`, min-phase, ITD applied separately by BinauralOrbit's fractional delays); other rates and JVM tests keep the spherical-head model.
 - Favorites and followed-artist reads must verify account/request ownership before committing; typing suggestions use bounded market-scoped caches and clear on query changes to prevent stale results.
 - Native transient retries replenish only after sustained playback or explicit item/retry selection, never on a brief playing event; APK CI runs native unit tests before packaging to catch recovery regressions.
 - Home personal rails are seeded from the listener's own top taste artists (round-robin) with chart songs only when the own pool has <12 songs; explicit "Not interested" songs are always removed per account.
