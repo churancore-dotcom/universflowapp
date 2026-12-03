@@ -471,6 +471,7 @@ const FullscreenPlayer = memo(function FullscreenPlayer() {
                   duration={isFinite(duration) && duration > 0 ? duration : 0}
                   onScrub={setDragProgress}
                   onSeek={(t) => { seek(t); }}
+                  playing={isPlaying}
                 />
                 <div className="flex justify-between mt-1.5 text-[11px] font-semibold text-muted-foreground tabular-nums">
                   <span>{formatTime(safeProgress)}</span>

@@ -1,4 +1,4 @@
-import { memo, useCallback, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useRef, useState } from 'react';
 
 interface Props {
   seed: string;
@@ -6,28 +6,12 @@ interface Props {
   duration: number;
   onSeek: (time: number) => void;
   onScrub?: (time: number | null) => void;
+  playing?: boolean;
 }
 
-const BAR_COUNT = 56;
-
-/** Stable decorative wave shape per song (not a measured waveform). */
-function buildBars(seed: string): number[] {
-  let h = 2166136261;
-  for (let i = 0; i < seed.length; i++) h = Math.imul(h ^ seed.charCodeAt(i), 16777619);
-  const out: number[] = [];
-  for (let i = 0; i < BAR_COUNT; i++) {
-    h = Math.imul(h ^ (h >>> 13), 1274126177);
-    const rnd = ((h >>> 0) % 1000) / 1000;
-    const shape = 0.55 + 0.45 * Math.sin((i / BAR_COUNT) * Math.PI);
-    out.push(Math.max(0.18, Math.min(1, shape * (0.45 + rnd * 0.6))));
-  }
-  return out;
-}
-
-export const WaveSeekBar = memo(function WaveSeekBar({ seed, progress, duration, onSeek, onScrub }: Props) {
+export const WaveSeekBar = memo(function WaveSeekBar({ seed: _seed, progress, duration, onSeek, onScrub, playing = true }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const [scrub, setScrub] = useState<number | null>(null);
-  const bars = useMemo(() => buildBars(seed), [seed]);
   const safeDur = duration > 0 ? duration : 0;
   const shown = scrub ?? progress;
   const ratio = safeDur > 0 ? Math.min(1, Math.max(0, shown / safeDur)) : 0;
@@ -51,7 +35,7 @@ export const WaveSeekBar = memo(function WaveSeekBar({ seed, progress, duration,
       aria-valuenow={Math.round(shown)}
       tabIndex={0}
       data-no-drag
-      className="relative h-12 w-full cursor-pointer touch-none select-none flex items-center gap-[2px]"
+      className="relative h-12 w-full cursor-pointer touch-none select-none "
       onPointerDown={(e) => {
         if (safeDur <= 0) return;
         e.currentTarget.setPointerCapture(e.pointerId);
@@ -74,20 +58,37 @@ export const WaveSeekBar = memo(function WaveSeekBar({ seed, progress, duration,
         if (e.key === 'ArrowLeft') onSeek(Math.max(0, progress - 5));
       }}
     >
-      {bars.map((h, i) => {
-        const played = (i + 0.5) / BAR_COUNT <= ratio;
-        return (
-          <span
-            key={i}
-            className={`flex-1 rounded-full transition-colors duration-150 ${played ? 'bg-primary' : 'bg-foreground/20'}`}
-            style={{ height: `${Math.round(h * (scrub !== null ? 100 : 80))}%` }}
-          />
-        );
-      })}
-      <span
-        className="pointer-events-none absolute top-1/2 h-9 w-[3px] -translate-y-1/2 rounded-full bg-foreground shadow"
-        style={{ left: `calc(${ratio * 100}% - 1.5px)` }}
+      {/* Played part: a moving water-style wave. Remaining part: flat line. */}
+      <div
+        className="pointer-events-none absolute left-0 top-1/2 h-4 -translate-y-1/2 overflow-hidden"
+        style={{ width: `${ratio * 100}%` }}
+      >
+        <svg
+          className="absolute left-0 top-0 h-4 text-primary"
+          style={{
+            width: 'calc(100vw + 24px)',
+            animation: playing && scrub === null ? 'wave-seek-flow 1.1s linear infinite' : 'none',
+          }}
+          preserveAspectRatio="none"
+          aria-hidden
+        >
+          <defs>
+            <pattern id="wave-seek-pattern" width="24" height="16" patternUnits="userSpaceOnUse">
+              <path d="M0 8 Q6 2.5 12 8 T24 8" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+            </pattern>
+          </defs>
+          <rect width="100%" height="16" fill="url(#wave-seek-pattern)" />
+        </svg>
+      </div>
+      <div
+        className="pointer-events-none absolute right-0 top-1/2 h-[3px] -translate-y-1/2 rounded-full bg-foreground/20"
+        style={{ width: `${(1 - ratio) * 100}%` }}
       />
+      <span
+        className={`pointer-events-none absolute top-1/2 -translate-y-1/2 rounded-full bg-foreground shadow transition-[height,width] ${scrub !== null ? 'h-7 w-[6px]' : 'h-5 w-1'}`}
+        style={{ left: `calc(${ratio * 100}% - 2px)` }}
+      />
+      <style>{`@keyframes wave-seek-flow { from { transform: translateX(-24px); } to { transform: translateX(0); } }`}</style>
     </div>
   );
 });
