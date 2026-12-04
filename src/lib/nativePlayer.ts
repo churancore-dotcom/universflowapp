@@ -27,6 +27,7 @@ interface InnerTubePluginShape {
   resolveAudio: (opts: { videoId: string }) => Promise<InnerTubeResult>;
   setQualityCap: (opts: { bitrateCap: number }) => Promise<{ bitrateCap: number }>;
   accountStatus: () => Promise<{ connected: boolean }>;
+  openNotificationSettings?: () => Promise<{ opened: boolean }>;
   startAccountAuth: () => Promise<YouTubeDeviceAuth>;
   pollAccountAuth: (opts: { deviceCode: string }) => Promise<{ status: YouTubeAuthPollStatus; error?: string }>;
   disconnectAccount: () => Promise<{ connected: boolean }>;

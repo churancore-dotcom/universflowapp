@@ -281,7 +281,14 @@ const Settings = () => {
       if (result !== 'granted') {
         setNotifications(false);
         localStorage.setItem('uf_notifications', 'false');
-        toast.error(result === 'denied' ? 'Notification permission was not granted' : 'Push notifications are not supported on this device');
+        if (result === 'denied') {
+          // Android stops prompting after two denials — send them to settings.
+          const { InnerTubePlugin } = await import('@/lib/nativePlayer');
+          await InnerTubePlugin.openNotificationSettings?.().catch(() => undefined);
+          toast.error('Allow notifications in the settings screen, then come back');
+        } else {
+          toast.error('Push notifications are not supported on this device');
+        }
       } else {
         toast.success('Device registered for notifications');
       }

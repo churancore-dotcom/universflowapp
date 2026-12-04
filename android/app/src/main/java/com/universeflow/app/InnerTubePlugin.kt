@@ -21,6 +21,30 @@ class InnerTubePlugin : Plugin() {
         NativeYouTubeResolver.warm()
     }
 
+    /** Opens this app's notification settings so a listener can re-allow alerts
+     *  after Android stopped showing the permission prompt (denied twice). */
+    @PluginMethod
+    fun openNotificationSettings(call: PluginCall) {
+        try {
+            val intent = android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)
+                addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(intent)
+            call.resolve(JSObject().apply { put("opened", true) })
+        } catch (t: Throwable) {
+            try {
+                val fallback = android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    android.net.Uri.fromParts("package", context.packageName, null))
+                fallback.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                context.startActivity(fallback)
+                call.resolve(JSObject().apply { put("opened", true) })
+            } catch (t2: Throwable) {
+                call.reject("could not open settings")
+            }
+        }
+    }
+
     // ── Optional YouTube account pairing (youtube.com/activate device flow) ──
     // A signed-in InnerTube request is not refused with LOGIN_REQUIRED, which
     // is the single biggest cause of "tap play, nothing happens" on age-gated

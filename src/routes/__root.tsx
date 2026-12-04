@@ -41,6 +41,7 @@ const RateUsPopup = lazy(() => import("@/components/RateUsPopup"));
 const ReviewModal = lazy(() => import("@/components/ReviewModal"));
 const GlobalPlayerLayer = lazy(() => import("@/components/GlobalPlayerLayer"));
 const AnnouncementBanner = lazy(() => import("@/components/AnnouncementBanner"));
+const NotificationNudge = lazy(() => import("@/components/NotificationNudge"));
 const Toaster = lazy(() => import("@/components/ui/sonner").then(m => ({ default: m.Toaster })));
 const DownloadQueuePanel = lazy(() => import("@/components/DownloadQueuePanel"));
 const PWAInstallBanner = lazy(() => import("@/components/PWAInstallBanner"));
@@ -301,6 +302,7 @@ const AppContent = () => {
         <div className="mx-auto max-w-md pointer-events-auto">
           <Suspense fallback={null}>
             <AnnouncementBanner />
+            <NotificationNudge />
           </Suspense>
         </div>
       </div>
