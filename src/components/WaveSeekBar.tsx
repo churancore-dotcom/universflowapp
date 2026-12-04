@@ -23,7 +23,16 @@ export const WaveSeekBar = memo(function WaveSeekBar({ seed: _seed, progress, du
     return Math.min(1, Math.max(0, (clientX - r.left) / r.width)) * safeDur;
   }, [safeDur]);
 
-  const update = (t: number | null) => { setScrub(t); onScrub?.(t); };
+  const scrubRef = useRef<number | null>(null);
+  const update = (t: number | null) => { scrubRef.current = t; setScrub(t); onScrub?.(t); };
+  // Commit the last dragged position even when Android cancels the touch
+  // (pointercancel / lost capture) instead of silently dropping the seek.
+  const commit = (t?: number) => {
+    const target = t ?? scrubRef.current;
+    if (target === null || target === undefined) return;
+    update(null);
+    onSeek(target);
+  };
 
   return (
     <div
@@ -42,16 +51,15 @@ export const WaveSeekBar = memo(function WaveSeekBar({ seed: _seed, progress, du
         update(timeAt(e.clientX));
       }}
       onPointerMove={(e) => {
-        if (scrub === null || !e.currentTarget.hasPointerCapture(e.pointerId)) return;
+        if (scrubRef.current === null) return;
         update(timeAt(e.clientX));
       }}
       onPointerUp={(e) => {
-        if (scrub === null) return;
-        const t = timeAt(e.clientX);
-        onSeek(t);
-        update(null);
+        if (scrubRef.current === null) return;
+        commit(timeAt(e.clientX));
       }}
-      onPointerCancel={() => update(null)}
+      onPointerCancel={() => commit()}
+      onLostPointerCapture={() => commit()}
       onKeyDown={(e) => {
         if (safeDur <= 0) return;
         if (e.key === 'ArrowRight') onSeek(Math.min(safeDur, progress + 5));
