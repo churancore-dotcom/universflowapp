@@ -262,6 +262,18 @@ const AppContent = () => {
   }, []);
   const { user } = useAuth();
   usePushRegistration();
+  // After a new deploy, old page code can ask for files that no longer exist.
+  // Reload once to pick up the new version instead of leaving a broken screen.
+  useEffect(() => {
+    const onPreloadError = (event: Event) => {
+      if (sessionStorage.getItem('uf_chunk_reload') === '1') return;
+      sessionStorage.setItem('uf_chunk_reload', '1');
+      event.preventDefault();
+      window.location.reload();
+    };
+    window.addEventListener('vite:preloadError', onPreloadError);
+    return () => window.removeEventListener('vite:preloadError', onPreloadError);
+  }, []);
   usePlaybackSync();
   useUserEQSettingsSync(user?.id);
   useAutoEQ();
