@@ -709,6 +709,25 @@ export type Database = {
         }
         Relationships: []
       }
+      artist_play_starts: {
+        Row: {
+          song_id: string
+          started_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          song_id: string
+          started_at?: string
+          user_id: string
+        }
+        Update: {
+          song_id?: string
+          started_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       artist_profiles: {
         Row: {
           accent_color: string | null
@@ -3007,6 +3026,7 @@ export type Database = {
       }
       show_limit: { Args: Record<PropertyKey, never>; Returns: number }
       show_trgm: { Args: { "": string }; Returns: string[] }
+      start_artist_song_play: { Args: { _song_id: string }; Returns: undefined }
       submit_artist_application: {
         Args: {
           p_artist_photo_path: string

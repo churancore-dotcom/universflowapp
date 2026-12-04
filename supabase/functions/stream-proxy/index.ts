@@ -108,13 +108,18 @@ const SUPABASE_PROJECT_HOST = (() => {
   try { return SUPABASE_URL ? new URL(SUPABASE_URL).hostname.toLowerCase() : ''; } catch { return ''; }
 })();
 
+// Rate-limit identity. Proxies APPEND the real peer address to
+// x-forwarded-for, so a caller can prepend someone else's IP but can never
+// make the full chain end like the victim's. Keying on the whole chain (not
+// just the spoofable first entry) stops one caller from exhausting another
+// listener's quota by forging headers.
 function clientIp(req: Request): string {
-  return (
-    (req.headers.get('x-forwarded-for') || '').split(',')[0].trim() ||
-    req.headers.get('cf-connecting-ip') ||
-    req.headers.get('x-real-ip') ||
-    'unknown'
-  );
+  const parts = [
+    (req.headers.get('x-forwarded-for') || '').replace(/\s+/g, ''),
+    req.headers.get('cf-connecting-ip') || '',
+    req.headers.get('x-real-ip') || '',
+  ].join('|');
+  return parts.replace(/\|/g, '') ? parts.slice(0, 500) : 'unknown';
 }
 
 async function hashIp(ip: string): Promise<string> {

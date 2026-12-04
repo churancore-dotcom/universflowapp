@@ -494,6 +494,12 @@ function schedulePlayRecord(song: Song, timerRef: React.MutableRefObject<number 
   const isCatalogUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(song.id);
   const trackIdForEvent = (song.id || `${song.artist}-${song.title}`).slice(0, 220);
   const sourceForEvent = isCatalogUuid ? 'catalog' : (song.id?.startsWith('yt-') ? 'youtube' : (song.id?.startsWith('audius-') ? 'audius' : 'external'));
+  // Record a server-side play start for artist uploads; the stream credit
+  // after 30s is only granted when this start is old enough.
+  if (isCatalogUuid) {
+    supabase.rpc('start_artist_song_play' as never, { _song_id: song.id } as never)
+      .then(() => {}, () => {});
+  }
   timerRef.current = window.setTimeout(() => {
     timerRef.current = null;
     // Device history is written for everyone (signed in or not) so the local

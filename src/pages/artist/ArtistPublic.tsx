@@ -198,7 +198,6 @@ export default function ArtistPublic() {
     if (!player || !profile) return;
     const queue = songs.map(toPlayerSong);
     player.playSong(toPlayerSong(s), null, queue);
-    supabase.rpc('increment_artist_song_play' as never, { _song_id: s.id } as never);
   };
 
   const playAll = (shuffle = false) => {
@@ -206,7 +205,6 @@ export default function ArtistPublic() {
     const ordered = shuffle ? [...songs].sort(() => Math.random() - 0.5) : songs;
     const queue = ordered.map(toPlayerSong);
     player.playSong(queue[0], null, queue);
-    supabase.rpc('increment_artist_song_play' as never, { _song_id: ordered[0].id } as never);
   };
 
   const popular = useMemo(

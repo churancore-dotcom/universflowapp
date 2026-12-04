@@ -181,33 +181,16 @@ export default function ArtistApply() {
 
   const [signupLocked, setSignupLocked] = useState(false);
   const [handlePreview, setHandlePreview] = useState<{ slug: string; taken: boolean } | null>(null);
-  const [phoneTaken, setPhoneTaken] = useState<boolean>(false);
-  const [phoneChecking, setPhoneChecking] = useState<boolean>(false);
+  const [phoneTaken] = useState<boolean>(false);
+  const [phoneChecking] = useState<boolean>(false);
   const [stageTaken, setStageTaken] = useState<boolean>(false);
   const [legalDoc, setLegalDoc] = useState<LegalDocKey | null>(null);
 
   const musicCheck = validateMusicPlatformUrl(musicPlatformUrl);
 
-  // Live duplicate check: phone number
-  useEffect(() => {
-    if (isLockedReapply) { setPhoneTaken(false); return; }
-    if (!country || !validatePhone(country, phone).ok) { setPhoneTaken(false); return; }
-    let cancelled = false;
-    setPhoneChecking(true);
-    const t = setTimeout(async () => {
-      try {
-        const e164 = `${getDialCode(country)}${phone.replace(/\D/g, '')}`;
-        const enc = new TextEncoder().encode(e164.toLowerCase());
-        const digest = await crypto.subtle.digest('SHA-256', enc);
-        const hash = Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, '0')).join('');
-        const { data, error } = await supabase.rpc('check_artist_phone_taken', { p_phone_hash: hash });
-        if (cancelled) return;
-        if (!error) setPhoneTaken(!!data);
-      } catch { /* ignore */ }
-      finally { if (!cancelled) setPhoneChecking(false); }
-    }, 350);
-    return () => { cancelled = true; clearTimeout(t); setPhoneChecking(false); };
-  }, [phone, country, isLockedReapply]);
+  // Phone duplicates are enforced by the database when the application is
+  // submitted; there is deliberately no live lookup, so other people's
+  // phone numbers can't be probed one by one.
 
   // Live duplicate check: stage name
   useEffect(() => {

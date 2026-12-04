@@ -121,6 +121,15 @@ Deno.serve(async (req) => {
       });
     }
 
+    // The address must be proven via the app's own email verification;
+    // the auth email claim alone is not proof of inbox ownership.
+    const verRes = await fetch(
+      `${SUPABASE_URL}/rest/v1/profiles?user_id=eq.${caller.user.id}&select=email_verified`,
+      { headers: { apikey: SERVICE_ROLE, Authorization: `Bearer ${SERVICE_ROLE}` } },
+    );
+    const verRows = verRes.ok ? await verRes.json().catch(() => []) : [];
+    if (verRows?.[0]?.email_verified !== true) return UNIFORM_OK;
+
     // Only a genuinely new caller receives this one-time welcome sequence.
     const createdAt = new Date(caller.user.created_at).getTime();
     if (!createdAt || Date.now() - createdAt > 10 * 60 * 1000) return UNIFORM_OK;

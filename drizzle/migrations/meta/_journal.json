@@ -204,6 +204,13 @@
       "when": 1796305681960,
       "tag": "0028_restrict_identity_lookups",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1796392246635,
+      "tag": "0029_harden_selected_security_functions",
+      "breakpoints": true
     }
   ]
 }

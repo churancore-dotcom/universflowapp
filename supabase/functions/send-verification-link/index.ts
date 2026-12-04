@@ -102,25 +102,17 @@ Deno.serve(async (req) => {
 
     if (!isEmail(email)) return UNIFORM_OK;
 
-    // Signed-out callers are allowed (stranded unverified signups must be able
-    // to resend). The link only ever goes to the account's own inbox, and the
-    // IP rate limit + per-user 60s cooldown below bound abuse. A signed-in
-    // caller may only request their own address.
+    // Only the signed-in owner of this address may request a link, so nobody
+    // can trigger verification mail to someone else's inbox. Sign-up and the
+    // unverified sign-in path both keep a session, so the owner always has one.
     const authHeader = req.headers.get('authorization') ?? '';
-    const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : '';
-    let callerIsOwner = false;
-    if (bearer && bearer.split('.').length === 3) {
-      const who = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
-        headers: { apikey: SERVICE_ROLE, Authorization: authHeader },
-      });
-      const caller = who.ok ? await who.json().catch(() => null) : null;
-      if (caller?.id && String(caller?.email ?? '').toLowerCase() !== email) {
-        return new Response(JSON.stringify({ error: 'unauthorized' }), {
-          status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        });
-      }
-      if (caller?.id) callerIsOwner = true;
-    }
+    if (!authHeader.startsWith('Bearer ')) return UNIFORM_OK;
+    const who = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+      headers: { apikey: SERVICE_ROLE, Authorization: authHeader },
+    });
+    const caller = who.ok ? await who.json().catch(() => null) : null;
+    if (!caller?.id || String(caller.email ?? '').trim().toLowerCase() !== email) return UNIFORM_OK;
+    const callerIsOwner = true;
 
     const lookup = await fetch(
       `${SUPABASE_URL}/auth/v1/admin/users?email=${encodeURIComponent(email)}`,
