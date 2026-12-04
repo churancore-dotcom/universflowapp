@@ -1,13 +1,11 @@
 # Roadmap
 
 ## Current request — 2 December
-- [x] Connect GitHub API and Google Search Console fresh after the latest workspace move (both live reads returned 200).
 - [x] Remix/mashup search ranks by YouTube views (live order verified; YouTube search listings do not include likes).
 - [x] Honest 320 kbps switch: APK waits up to 1.8 s for a strictly matched JioSaavn 320 kbps original (decision tests pass; full APK build and phone listening still needed).
 - [x] Treble (Off/+2/+4/+6 dB) and reverb (Off/Light/Medium/Large) as fixed choices.
 
 ## Current request — 1 December: ad screen
-- [x] Connect GitHub API and Google Search Console fresh after the latest workspace move (both live reads returned 200).
 - [x] Replace the oversized ad/loading presentation with a restrained opaque full-screen layout and uncropped media.
 - [x] Browser checks with isolated test media: loading, mute/unmute, skip callback, phone/desktop screenshots and no overflow; ad stats tests passed and build log clean.
 - [ ] Verify the real campaign on an installed APK: requires a new APK build and physical phone; browser test media does not establish live campaign delivery.
@@ -46,7 +44,6 @@
 - [ ] Verify this background fix in a freshly built APK while switching apps; blocked on full Android CI build and physical-phone testing (service/plugin not compiled locally, room-builder thread requires Android).
 - [ ] Restore delivery of current playback fixes to the APK build repository: checked 2026-11-14 17:18 UTC, GitHub main/latest successful APK still uses the 14:59 account/search commit and lacks PlaybackRetryBudget; requires Project settings → Git status/re-check (agent cannot operate sync settings). User confirms glitches affect streams, not downloads.
 
-- [x] Connect GitHub API and Google Search Console after the latest workspace move (17:08 request; both verified).
 
 - [x] Fix stale favorites, followed artists, and typing suggestions; 154 tests passed and signed-in search checked on mobile viewport.
 
@@ -111,4 +108,3 @@
 - [x] Reconnect GitHub API + Search Console (new workspace)
 
 - [x] Reconnect GitHub API + Search Console (workspace move 2)
-- Connect GitHub API and Google Search Console in new workspace
