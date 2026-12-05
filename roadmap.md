@@ -1,8 +1,8 @@
 # Roadmap
 
 ## Current request — 4 December
-- [ ] Connect GitHub API in the newly moved workspace.
-- [ ] Connect Google Search Console in the newly moved workspace.
+- [x] Connect GitHub API in the newly moved workspace; live account read succeeded.
+- [x] Connect Google Search Console in the newly moved workspace; verified Universflow properties read successfully.
 - [x] Speed up verified New Releases refreshes and phone fetching (aligned two-minute caches, bounded pipelined date checks).
 - [x] Capture APK Java/Kotlin and WebView crashes durably; deliver to admin error feed after restart.
 - [x] Regression tests and labeled test-report delivery verified through the live backend and temporary admin UI; test access and data removed.
