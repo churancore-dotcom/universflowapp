@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Button } from '@/components/ui/button';
+import { formatRevenue, parseRevenueRate, type RevenueCurrency, type RevenueRate } from '@/lib/revenueCurrency';
 import {
   IndianRupee, TrendingUp, CheckCircle2, Clock, XCircle, Crown,
   Users, Repeat, BarChart3, DollarSign,
@@ -13,9 +16,6 @@ type Row = {
   user_id: string;
 };
 
-const fmtINR = (paise: number) =>
-  new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(paise / 100);
-
 const compact = (n: number) =>
   new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(n);
 
@@ -27,6 +27,36 @@ const RevenueInsights = () => {
   const [totalUsers, setTotalUsers] = useState(0);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
+  const [currency, setCurrency] = useState<RevenueCurrency>('INR');
+  const [rate, setRate] = useState<RevenueRate | null>(null);
+  const [rateError, setRateError] = useState(false);
+  const [rateLoading, setRateLoading] = useState(false);
+  const [rateAttempt, setRateAttempt] = useState(0);
+  const fmt = (paise: number) => formatRevenue(paise, currency, rate);
+
+  useEffect(() => {
+    if (currency !== 'USD') return;
+    let active = true;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 10000);
+    setRateLoading(true);
+    setRateError(false);
+    setRate(null);
+    (async () => {
+      try {
+        const response = await fetch('https://open.er-api.com/v6/latest/INR', { signal: controller.signal });
+        if (!response.ok) throw new Error('Rate unavailable');
+        const quote = parseRevenueRate(await response.json());
+        if (active) setRate(quote);
+      } catch {
+        if (active) setRateError(true);
+      } finally {
+        clearTimeout(timeout);
+        if (active) setRateLoading(false);
+      }
+    })();
+    return () => { active = false; clearTimeout(timeout); controller.abort(); };
+  }, [currency, rateAttempt]);
 
   useEffect(() => {
     let active = true;
@@ -101,15 +131,15 @@ const RevenueInsights = () => {
   const maxDay = Math.max(1, ...m.days.map((d) => d.sum));
 
   const headline = [
-    { icon: DollarSign, label: 'MRR (normalized)', value: fmtINR(m.mrr), sub: 'Monthly run-rate', tone: 'from-emerald-500 to-teal-400' },
-    { icon: IndianRupee, label: 'Lifetime Revenue', value: fmtINR(m.total), sub: `${m.approved.length} payments`, tone: 'from-primary to-accent' },
-    { icon: TrendingUp, label: 'Last 30 days', value: fmtINR(m.r30), sub: fmtINR(m.r7) + ' last 7d', tone: 'from-blue-500 to-cyan-400' },
+    { icon: DollarSign, label: 'MRR (normalized)', value: fmt(m.mrr), sub: 'Monthly run-rate', tone: 'from-emerald-500 to-teal-400' },
+    { icon: currency === 'USD' ? DollarSign : IndianRupee, label: 'Lifetime Revenue', value: fmt(m.total), sub: `${m.approved.length} payments`, tone: 'from-primary to-accent' },
+    { icon: TrendingUp, label: 'Last 30 days', value: fmt(m.r30), sub: fmt(m.r7) + ' last 7d', tone: 'from-blue-500 to-cyan-400' },
     { icon: Users, label: 'Active Premium', value: compact(activeSubs), sub: `${m.conversion.toFixed(1)}% of ${compact(totalUsers)} users`, tone: 'from-fuchsia-500 to-pink-400' },
   ];
 
   const secondary = [
-    { icon: Repeat, label: 'ARPU', value: fmtINR(m.arpu), sub: `${m.uniqueBuyers} unique buyers` },
-    { icon: BarChart3, label: 'Today', value: fmtINR(m.r1), sub: 'Revenue today' },
+    { icon: Repeat, label: 'ARPU', value: fmt(m.arpu), sub: `${m.uniqueBuyers} unique buyers` },
+    { icon: BarChart3, label: 'Today', value: fmt(m.r1), sub: 'Revenue today' },
     { icon: CheckCircle2, label: 'Approval rate', value: `${m.successRate.toFixed(0)}%`, sub: `${m.approved.length} ok / ${m.rejected.length} rejected` },
     { icon: Clock, label: 'Pending review', value: compact(m.pending.length), sub: 'Awaiting admin' },
   ];
@@ -121,8 +151,24 @@ const RevenueInsights = () => {
           <h1 className="text-2xl md:text-3xl font-display font-bold">Revenue Insights</h1>
           <p className="text-muted-foreground mt-1 text-sm">Live from approved payments · last 12 months</p>
         </div>
-        {loading && <Clock className="w-4 h-4 animate-spin text-muted-foreground" />}
+        <div className="flex items-center gap-2">
+          {loading && <Clock className="w-4 h-4 animate-spin text-muted-foreground" />}
+          <Select value={currency} onValueChange={(value) => { if (value === 'INR' || value === 'USD') setCurrency(value); }}>
+            <SelectTrigger className="w-36" aria-label="Revenue currency"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="INR">₹ INR</SelectItem>
+              <SelectItem value="USD">$ USD</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
       </div>
+
+      {currency === 'USD' && <div className="mb-4 flex flex-wrap items-center gap-2 text-xs text-muted-foreground" aria-live="polite">
+        {rateLoading ? 'Fetching current exchange rate…' : rateError ? <>
+          USD rate unavailable. INR amounts are unchanged.
+          <Button variant="outline" size="sm" onClick={() => setRateAttempt(n => n + 1)}>Retry rate</Button>
+        </> : rate ? `Converted from INR · ₹1 = $${rate.usdPerInr.toFixed(6)} · Rate updated ${new Date(rate.updatedAt).toLocaleString()} · ExchangeRate-API` : null}
+      </div>}
 
       {err && <div className="mb-4 p-3 rounded-lg bg-destructive/10 text-destructive text-sm">{err}</div>}
 
@@ -168,7 +214,7 @@ const RevenueInsights = () => {
                 <div key={plan}>
                   <div className="flex items-center justify-between text-sm mb-1">
                     <span className="font-medium capitalize">{plan}</span>
-                    <span className="font-semibold">{fmtINR(v.sum)}</span>
+                    <span className="font-semibold">{fmt(v.sum)}</span>
                   </div>
                   <div className="h-1.5 rounded-full bg-muted/40 overflow-hidden">
                     <div className="h-full bg-gradient-to-r from-primary to-accent rounded-full" style={{ width: `${pct}%` }} />
@@ -184,7 +230,7 @@ const RevenueInsights = () => {
         <div className="glass-strong rounded-2xl p-5 lg:col-span-2">
           <div className="flex items-center justify-between mb-4">
             <h2 className="font-semibold flex items-center gap-2"><BarChart3 className="w-4 h-4 text-primary" /> Daily Revenue (30d)</h2>
-            <span className="text-xs text-muted-foreground">Peak: {fmtINR(maxDay)}</span>
+            <span className="text-xs text-muted-foreground">Peak: {fmt(maxDay)}</span>
           </div>
           <div className="flex items-end gap-1 h-44">
             {m.days.map((d) => (
@@ -192,7 +238,7 @@ const RevenueInsights = () => {
                 <div
                   className="w-full bg-gradient-to-t from-primary to-accent rounded-t opacity-70 group-hover:opacity-100 transition-opacity"
                   style={{ height: `${(d.sum / maxDay) * 100}%`, minHeight: d.sum > 0 ? 3 : 0 }}
-                  title={`${d.label}: ${fmtINR(d.sum)} (${d.count})`}
+                  title={`${d.label}: ${fmt(d.sum)} (${d.count})`}
                 />
               </div>
             ))}
