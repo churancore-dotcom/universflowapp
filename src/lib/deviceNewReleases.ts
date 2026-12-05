@@ -157,11 +157,12 @@ export async function getDeviceNewReleases(country: string, limit: number): Prom
   // Each worker dates its release immediately instead of waiting for every
   // album page (including slow ones) before starting any date verification.
   // Six workers bound radio/network pressure on phones.
-  const dated: (IndexedTrack & { published: number })[] = [];
+  const datedByCard: (IndexedTrack & { published: number })[][] = Array.from({ length: cards.length }, () => []);
   let next = 0;
   await Promise.all(Array.from({ length: Math.min(6, cards.length) }, async () => {
     while (next < cards.length) {
-      const card = cards[next++];
+      const index = next++;
+      const card = cards[index];
       if (!card) continue;
       const page = await post(BROWSE_URL, { context: context(gl), browseId: card.browseId });
       if (!page) continue;
@@ -169,13 +170,13 @@ export async function getDeviceNewReleases(country: string, limit: number): Prom
         const player = await post(PLAYER_URL, { context: context(gl), videoId: t.videoId });
         const mf = player?.microformat?.playerMicroformatRenderer;
         const uploaded = mf?.uploadDate || mf?.publishDate;
-        if (isFreshUpload(uploaded)) dated.push({ ...t, published: Math.floor(Date.parse(uploaded) / 1000) });
+        if (isFreshUpload(uploaded)) datedByCard[index]?.push({ ...t, published: Math.floor(Date.parse(uploaded) / 1000) });
       }
     }
   }));
   const seen = new Set<string>();
   const out: IndexedTrack[] = [];
-  for (const t of newestFirst(dated.filter((d): d is IndexedTrack & { published: number } => !!d))) {
+  for (const t of newestFirst(datedByCard.flat())) {
     if (!t?.videoId || seen.has(t.videoId)) continue;
     seen.add(t.videoId);
     out.push(t);

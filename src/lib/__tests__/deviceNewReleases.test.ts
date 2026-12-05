@@ -1,10 +1,31 @@
-import { describe, expect, it } from 'vitest';
-import { isFreshUpload, newestFirst, parseReleaseCards } from '@/lib/deviceNewReleases';
+import { describe, expect, it, vi } from 'vitest';
+const { post } = vi.hoisted(() => ({ post: vi.fn() }));
+vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => true }, CapacitorHttp: { post } }));
+import { getDeviceNewReleases, isFreshUpload, newestFirst, parseReleaseCards } from '@/lib/deviceNewReleases';
 
 const DAY = 86400000;
 const now = Date.parse('2026-11-05T10:00:00Z');
 
 describe('device new releases', () => {
+  it('pipelines date checks with at most six requests and preserves provider order on equal dates', async () => {
+    const calls: string[] = [];
+    let active = 0;
+    let peak = 0;
+    post.mockImplementation(async ({ data }: { data: { browseId?: string; videoId?: string } }) => {
+      const key = data.browseId ?? data.videoId ?? '';
+      calls.push(key);
+      active++; peak = Math.max(peak, active);
+      await new Promise(resolve => setTimeout(resolve, key === 'MPRE0' ? 30 : 1));
+      active--;
+      if (key === 'FEmusic_new_releases_albums') return { status: 200, data: { items: Array.from({ length: 8 }, (_, i) => ({ musicTwoRowItemRenderer: { title: { runs: [{ text: `Single ${i}` }] }, subtitle: { runs: [{ text: 'Single • Artist' }] }, navigationEndpoint: { browseEndpoint: { browseId: `MPRE${i}` } } } })) } };
+      if (key.startsWith('MPRE')) return { status: 200, data: { musicResponsiveListItemRenderer: { playlistItemData: { videoId: `v${key.slice(4)}` }, flexColumns: [{ musicResponsiveListItemFlexColumnRenderer: { text: { runs: [{ text: `Single ${key.slice(4)}` }] } } }] } } };
+      return { status: 200, data: { microformat: { playerMicroformatRenderer: { uploadDate: new Date().toISOString().slice(0, 10) } } } };
+    });
+    const tracks = await getDeviceNewReleases('US', 8);
+    expect(peak).toBe(6);
+    expect(calls.indexOf('v1')).toBeLessThan(calls.indexOf('v0'));
+    expect(tracks.map(t => t.videoId)).toEqual(['v0', 'v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7']);
+  });
   it('accepts an upload from 34 days ago', () => {
     expect(isFreshUpload(new Date(now - 34 * DAY).toISOString(), now)).toBe(true);
   });

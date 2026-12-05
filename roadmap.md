@@ -1,9 +1,10 @@
 # Roadmap
 
 ## Current request — 4 December
-- [ ] Speed up verified New Releases refreshes and phone fetching.
-- [ ] Capture APK Java/Kotlin and WebView crashes durably; deliver to admin error feed after restart.
-- [ ] Run regressions and verify report delivery; physical APK crash testing needs a fresh APK and phone.
+- [x] Speed up verified New Releases refreshes and phone fetching (aligned two-minute caches, bounded pipelined date checks).
+- [x] Capture APK Java/Kotlin and WebView crashes durably; deliver to admin error feed after restart.
+- [x] Regression tests and labeled test-report delivery verified through the live backend and temporary admin UI; test access and data removed.
+- [ ] Compile/install a fresh APK and trigger a real native crash: Android SDK/JVM and a physical phone are unavailable here; native signals and ANRs are not captured by this handler.
 
 ## Current request — 2 December
 - [x] Remix/mashup search ranks by YouTube views (live order verified; YouTube search listings do not include likes).
