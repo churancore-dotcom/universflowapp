@@ -1914,6 +1914,7 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     // Claim this play request — any earlier in-flight playback must abort.
     startPlayTrace(`${song.artist ?? ''} - ${song.title ?? ''}`);
     const mySeq = ++playRequestSeqRef.current;
+    pendingSeekRef.current = null;
     const intendedIdentity = getSongIdentity(song);
     activeSongIdentityRef.current = intendedIdentity;
     nativeRecoveryAttemptedRef.current.delete(intendedIdentity);
@@ -3545,8 +3546,17 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const seek = useCallback((time: number) => {
     if (!isFinite(time) || time < 0) time = 0;
     if (isNativePlayerAvailable()) {
-      pendingSeekRef.current = { time, at: Date.now() };
-      void ExoPlayerPlugin.seekTo({ positionMs: Math.max(0, Math.round(time * 1000)) }).catch(() => undefined);
+      const previous = playerProgressStore.getProgress();
+      const playRequest = playRequestSeqRef.current;
+      const pending = { time, at: Date.now() };
+      pendingSeekRef.current = pending;
+      void ExoPlayerPlugin.seekTo({ positionMs: Math.max(0, Math.round(time * 1000)) }).catch(() => {
+        if (playRequestSeqRef.current !== playRequest || pendingSeekRef.current !== pending) return;
+        pendingSeekRef.current = null;
+        setProgress(previous);
+        recordPerfEvent({ event_type: 'playback_seek_error', severity: 'error', source: 'android', message: 'Native seek rejected' });
+        toast.error('Could not move to that position. Try again.');
+      });
       setProgress(time);
       return;
     }
@@ -3755,18 +3765,8 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         playSongAtIndex(prevIdx, queue);
       }
     },
-    onSeek: (time: number) => {
-      if (isNativePlayerAvailable()) {
-        void ExoPlayerPlugin.seekTo({ positionMs: Math.max(0, Math.round(time * 1000)) }).catch(() => undefined);
-        setProgress(time);
-        return;
-      }
-      if (audioRef.current) {
-        audioRef.current.currentTime = time;
-        setProgress(time);
-      }
-    },
-  }), [currentSong, queue, currentIndex, shuffle, repeat, getNextIndex, playSongAtIndex, markIntentionalPause, clearNativeStartupTimer]);
+    onSeek: seek,
+  }), [currentSong, queue, currentIndex, shuffle, repeat, getNextIndex, playSongAtIndex, markIntentionalPause, clearNativeStartupTimer, seek]);
 
   useEffect(() => {
     initNativeBridge(mediaSessionCallbacks.onPause, mediaSessionCallbacks.onPlay);

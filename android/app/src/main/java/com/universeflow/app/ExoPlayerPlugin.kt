@@ -815,11 +815,27 @@ class ExoPlayerPlugin : Plugin() {
 
     @PluginMethod
     fun seekTo(call: PluginCall) {
-        val positionMs = call.getLong("positionMs") ?: run { call.reject("missing positionMs"); return }
+        val positionMs = BridgeSeekPosition.parse(call.data.opt("positionMs"))
+            ?: run { call.reject("invalid positionMs"); return }
+        val generation = playGeneration.get()
         runOnMain {
-            service()?.cancelOverlap()
-            service()?.player?.seekTo(positionMs)
-            call.resolve()
+            if (playGeneration.get() != generation) {
+                call.reject("track changed before seek")
+                return@runOnMain
+            }
+            val svc = service()
+            val player = svc?.player
+            if (svc == null || player == null || player.currentMediaItem == null) {
+                call.reject("no active player to seek")
+                return@runOnMain
+            }
+            try {
+                svc.cancelOverlap()
+                player.seekTo(positionMs)
+                call.resolve()
+            } catch (error: Exception) {
+                call.reject("seek failed", error)
+            }
         }
     }
 
