@@ -3,6 +3,7 @@ import { getYouTubeMusicCharts, getYouTubeMusicNewReleases, searchYouTubeMusicTr
 import type { Song } from '@/contexts/PlayerContext';
 import { cleanRail } from '@/lib/railQuality';
 import { newestFirst } from '@/lib/deviceNewReleases';
+import { RELEASE_REFRESH_MS, RELEASE_EMPTY_RETRY_MS } from '@/lib/releaseRefreshPolicy';
 
 
 /** Convert a YTM IndexedTrack to the app's Song shape. */
@@ -57,18 +58,15 @@ export function useYtmRail(key: string, query: string, limit = 20, enabled = tru
 
 export function useYtmNewReleases(country: string, limit = 24, enabled = true) {
   return useQuery({
-    queryKey: ['ytm-new-releases-v4', country, limit, hourBucket()],
+    queryKey: ['ytm-new-releases-v5', country, limit],
     enabled,
-    staleTime: 5 * 60 * 1000,
+    staleTime: RELEASE_REFRESH_MS,
     gcTime: 6 * 60 * 60 * 1000,
-    // An empty shelf is usually a failed first load, so check again soon
-    // instead of leaving the rail hidden for 20 minutes.
-    // (The phone-side shelf outside India is many requests, so it waits longer.)
-    refetchInterval: (q) => (q.state.data?.length ? 10 * 60 * 1000 : country === 'IN' ? 60 * 1000 : 5 * 60 * 1000),
+    refetchInterval: (q) => q.state.data?.length ? RELEASE_REFRESH_MS : RELEASE_EMPTY_RETRY_MS,
     refetchOnWindowFocus: true,
     refetchOnReconnect: true,
-    // Keep showing the current shelf while the hourly refresh loads.
-    placeholderData: (prev) => prev,
+    // Stable market-specific key keeps the previous shelf during refresh,
+    // without leaking another market's shelf through placeholderData.
     queryFn: async (): Promise<Song[]> => {
       const tracks = await getYouTubeMusicNewReleases(country, Math.max(limit, 40));
       const out: Song[] = [];

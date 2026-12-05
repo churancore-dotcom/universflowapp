@@ -25,6 +25,7 @@ class MainActivity : BridgeActivity() {
         registerPlugin(ExoPlayerPlugin::class.java)
         registerPlugin(StreamResolverPlugin::class.java)
         registerPlugin(PlayBillingPlugin::class.java)
+        registerPlugin(CrashReportsPlugin::class.java)
         super.onCreate(savedInstanceState)
 
         // Android 13+ requires runtime POST_NOTIFICATIONS permission before the

@@ -57,4 +57,24 @@ describe('actual new release sourcing', () => {
     invoke.mockResolvedValue({ data: null, error: new Error('offline') });
     expect(await getYouTubeMusicNewReleases('IN', 13)).toEqual([]);
   });
+
+  it('refreshes a successful memory shelf after two minutes, not eight', async () => {
+    vi.useFakeTimers();
+    invoke.mockResolvedValueOnce({ data: { success: true, results: [{ id: 'first', title: 'Single', artist: 'Artist' }] }, error: null });
+    expect((await getYouTubeMusicNewReleases('IN', 17))[0]?.id).toBe('first');
+    vi.advanceTimersByTime(119999);
+    await getYouTubeMusicNewReleases('IN', 17);
+    expect(invoke).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(1);
+    invoke.mockResolvedValueOnce({ data: { success: true, results: [{ id: 'latest', title: 'New Single', artist: 'Artist' }] }, error: null });
+    expect((await getYouTubeMusicNewReleases('IN', 17))[0]?.id).toBe('latest');
+    expect(invoke).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not serve a five-minute-old disk shelf as fresh', async () => {
+    store.set('uf:fresh-releases-v5:IN', JSON.stringify({ data: [{ id: 'cached', title: 'Single', artist: 'Artist' }], savedAt: Date.now() - 5 * 60 * 1000 }));
+    invoke.mockResolvedValueOnce({ data: { success: true, results: [{ id: 'today', title: 'Today', artist: 'Artist' }] }, error: null });
+    expect((await getYouTubeMusicNewReleases('IN', 18))[0]?.id).toBe('today');
+    expect(invoke).toHaveBeenCalledTimes(1);
+  });
 });

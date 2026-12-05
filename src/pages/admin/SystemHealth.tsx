@@ -33,6 +33,7 @@ interface PerfEvent {
   message: string | null;
   route: string | null;
   created_at: string;
+  details: { stack?: string; version?: string; thread?: string; occurred_at?: string } | null;
 }
 
 interface SystemStats {
@@ -69,14 +70,15 @@ const SystemHealth = () => {
       .channel('admin-health-errors')
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'perf_events' }, fetchErrorFeed)
       .subscribe();
-    return () => { supabase.removeChannel(channel); };
+    const timer = window.setInterval(fetchErrorFeed, 30000);
+    return () => { supabase.removeChannel(channel); window.clearInterval(timer); };
   }, []);
 
   const fetchErrorFeed = async () => {
     const { data } = await supabase
       .from('perf_events')
-      .select('id, event_type, severity, message, route, created_at')
-      .in('severity', ['error', 'warning'])
+      .select('id, event_type, severity, message, route, created_at, details')
+      .in('severity', ['error', 'warn', 'warning'])
       .order('created_at', { ascending: false })
       .limit(20);
     setErrorFeed((data as PerfEvent[] | null) || []);
@@ -390,7 +392,7 @@ const SystemHealth = () => {
         {errorFeed.length === 0 ? (
           <div className="p-8 text-center text-muted-foreground text-sm">
             <CheckCircle2 className="w-8 h-8 mx-auto mb-2 text-green-500 opacity-60" />
-            No errors or warnings recorded — everything looks clean.
+            No errors or warnings recorded.
           </div>
         ) : (
           <div className="divide-y divide-white/5 max-h-96 overflow-y-auto">
@@ -400,6 +402,13 @@ const SystemHealth = () => {
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium truncate">{e.event_type}</p>
                   {e.message && <p className="text-xs text-muted-foreground truncate">{e.message}</p>}
+                  {e.event_type.startsWith('apk_') && e.details && (
+                    <details className="mt-1 text-xs text-muted-foreground">
+                      <summary className="cursor-pointer">Android · {e.details.version} · {e.details.thread}</summary>
+                      {e.details.occurred_at && <p className="mt-1">Occurred {new Date(e.details.occurred_at).toLocaleString()}</p>}
+                      <pre className="mt-2 whitespace-pre-wrap break-all text-[10px]">{e.details.stack || 'No stack frames available'}</pre>
+                    </details>
+                  )}
                   <p className="text-[10px] text-muted-foreground mt-0.5">
                     {e.route ? `${e.route} · ` : ''}{new Date(e.created_at).toLocaleString()}
                   </p>

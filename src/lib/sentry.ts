@@ -1,4 +1,6 @@
 import * as Sentry from '@sentry/react';
+import { Capacitor } from '@capacitor/core';
+import { initApkCrashReporting, reportApkCrash } from '@/lib/crashReporting';
 
 const SENTRY_DSN =
   'https://292823f359c6dfe4ca76b296598ad283@o4511291987394560.ingest.us.sentry.io/4511291994275840';
@@ -27,13 +29,14 @@ let initialized = false;
 
 export function initSentry() {
   if (typeof window === 'undefined') return;
+  initApkCrashReporting();
   if (initialized || Sentry.getClient()) return;
   initialized = true;
 
   // Skip in local dev to avoid noise
-  const isLocalDev =
+  const isLocalDev = !Capacitor.isNativePlatform() && (
     window.location.hostname === 'localhost' ||
-    window.location.hostname === '127.0.0.1';
+    window.location.hostname === '127.0.0.1');
 
   Sentry.init({
     dsn: SENTRY_DSN,
@@ -57,6 +60,7 @@ export function initSentry() {
       const err = hint.originalException as { message?: string } | undefined;
       const msg = err?.message || event.message || '';
       if (IGNORED_ERROR_PATTERNS.some((re) => re.test(msg))) return null;
+      reportApkCrash(hint.originalException);
       return event;
     },
   });

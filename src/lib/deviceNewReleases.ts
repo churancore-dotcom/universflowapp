@@ -154,16 +154,24 @@ export async function getDeviceNewReleases(country: string, limit: number): Prom
   const cards = parseReleaseCards(shelf)
     .sort((a, b) => (a.type === 'single' ? 0 : 1) - (b.type === 'single' ? 0 : 1))
     .slice(0, Math.min(40, limit + 10));
-  const tracks = (await Promise.all(cards.map(async (card) => {
-    const page = await post(BROWSE_URL, { context: context(gl), browseId: card.browseId });
-    return page ? parseReleaseTracks(page, card) : [];
-  }))).flat();
-  const dated = await Promise.all(tracks.map(async (t) => {
-    const player = await post(PLAYER_URL, { context: context(gl), videoId: t.videoId });
-    const mf = player?.microformat?.playerMicroformatRenderer;
-    const uploaded = mf?.uploadDate || mf?.publishDate;
-    if (!isFreshUpload(uploaded)) return null;
-    return { ...t, published: Math.floor(Date.parse(uploaded) / 1000) };
+  // Each worker dates its release immediately instead of waiting for every
+  // album page (including slow ones) before starting any date verification.
+  // Six workers bound radio/network pressure on phones.
+  const dated: (IndexedTrack & { published: number })[] = [];
+  let next = 0;
+  await Promise.all(Array.from({ length: Math.min(6, cards.length) }, async () => {
+    while (next < cards.length) {
+      const card = cards[next++];
+      if (!card) continue;
+      const page = await post(BROWSE_URL, { context: context(gl), browseId: card.browseId });
+      if (!page) continue;
+      for (const t of parseReleaseTracks(page, card)) {
+        const player = await post(PLAYER_URL, { context: context(gl), videoId: t.videoId });
+        const mf = player?.microformat?.playerMicroformatRenderer;
+        const uploaded = mf?.uploadDate || mf?.publishDate;
+        if (isFreshUpload(uploaded)) dated.push({ ...t, published: Math.floor(Date.parse(uploaded) / 1000) });
+      }
+    }
   }));
   const seen = new Set<string>();
   const out: IndexedTrack[] = [];

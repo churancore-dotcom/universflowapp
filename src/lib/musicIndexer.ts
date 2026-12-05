@@ -4,6 +4,7 @@ import { getCachedStream as getYtmCached, setCachedStream as setYtmCached, inval
 import { withRequestLock, isInFailureCooldown, markRequestFailed, clearRequestFailure } from '@/lib/requestLock';
 import { recordPerfEvent } from '@/lib/perfMonitor';
 import { isYouTubeMixSearch, youTubeMixSearchQueries } from '@/lib/searchQuery';
+import { RELEASE_REFRESH_MS } from '@/lib/releaseRefreshPolicy';
 
 /**
  * Resolver health telemetry. Every stream-resolution racer reports its own
@@ -686,13 +687,13 @@ export async function getYouTubeMusicNewReleases(country = 'ZZ', limit = 24): Pr
   // New Releases rail vanished until the next refresh.
   const diskKey = `uf:fresh-releases-v5:${cc}`;
   const disk = readSavedReleases(diskKey);
-  if (disk && Date.now() - disk.savedAt < 8 * 60 * 1000) {
-    newReleasesMemCache.set(key, { data: disk.data.slice(0, limit), expiresAt: disk.savedAt + 8 * 60 * 1000 });
+  if (disk && Date.now() - disk.savedAt < RELEASE_REFRESH_MS) {
+    newReleasesMemCache.set(key, { data: disk.data.slice(0, limit), expiresAt: disk.savedAt + RELEASE_REFRESH_MS });
     return disk.data.slice(0, limit);
   }
   const save = (out: IndexedTrack[]) => {
     if (!out.length) return out;
-    newReleasesMemCache.set(key, { data: out, expiresAt: Date.now() + 8 * 60 * 1000 });
+    newReleasesMemCache.set(key, { data: out, expiresAt: Date.now() + RELEASE_REFRESH_MS });
     try { localStorage.setItem(diskKey, JSON.stringify({ data: out, savedAt: Date.now() })); } catch { /* storage full/unavailable */ }
     return out;
   };
@@ -706,7 +707,8 @@ export async function getYouTubeMusicNewReleases(country = 'ZZ', limit = 24): Pr
   if (cc !== 'IN') {
     try {
       const { getDeviceNewReleases } = await import('./deviceNewReleases');
-      const device = await getDeviceNewReleases(cc, Math.min(40, limit));
+      let device = await getDeviceNewReleases(cc, Math.min(40, limit));
+      if (!device.length) device = await getDeviceNewReleases(cc, Math.min(40, limit));
       const out = save(device.filter((t) => !isJunkRailTrack(t)).slice(0, limit));
       return out.length ? out : fallback();
     } catch {

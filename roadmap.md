@@ -1,5 +1,10 @@
 # Roadmap
 
+## Current request — 4 December
+- [ ] Speed up verified New Releases refreshes and phone fetching.
+- [ ] Capture APK Java/Kotlin and WebView crashes durably; deliver to admin error feed after restart.
+- [ ] Run regressions and verify report delivery; physical APK crash testing needs a fresh APK and phone.
+
 ## Current request — 2 December
 - [x] Remix/mashup search ranks by YouTube views (live order verified; YouTube search listings do not include likes).
 - [x] Honest 320 kbps switch: APK waits up to 1.8 s for a strictly matched JioSaavn 320 kbps original (decision tests pass; full APK build and phone listening still needed).
