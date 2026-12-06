@@ -1,9 +1,10 @@
 # Roadmap
 
 ## Current request — 5 December: revenue currency and workspace connections
-- [ ] Add INR/USD Revenue Insights conversion using validated current rates and verify it.
-- [ ] Connect GitHub API in the newly moved workspace and verify access.
-- [ ] Connect Google Search Console in the newly moved workspace and verify access.
+- [x] Add INR/USD Revenue Insights conversion using validated current rates (4 tests pass, build OK).
+- [ ] View the switch on the admin page: this session’s account is not an admin, so the page was not opened.
+- [x] Connect GitHub API in the newly moved workspace (account read verified).
+- [x] Connect Google Search Console in the newly moved workspace (verified sites listed).
 
 ## Current request — 5 December: Android seeking
 - [x] Fix rejected ordinary seek numbers in the Android bridge, preserve the existing bar appearance, and expose seek failures instead of silently moving progress.
