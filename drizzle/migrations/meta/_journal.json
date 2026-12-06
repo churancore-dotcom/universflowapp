@@ -211,6 +211,13 @@
       "when": 1796392246635,
       "tag": "0029_harden_selected_security_functions",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1796562637487,
+      "tag": "0030_harden_artist_streams_and_trending",
+      "breakpoints": true
     }
   ]
 }

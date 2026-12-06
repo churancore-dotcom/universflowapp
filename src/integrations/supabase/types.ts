@@ -1039,6 +1039,39 @@ export type Database = {
           },
         ]
       }
+      artist_verified_streams: {
+        Row: {
+          artist_user_id: string
+          created_at: string
+          listener_id: string
+          song_id: string
+          stream_day: string
+        }
+        ComputedFields: never
+        Insert: {
+          artist_user_id: string
+          created_at?: string
+          listener_id: string
+          song_id: string
+          stream_day?: string
+        }
+        Update: {
+          artist_user_id?: string
+          created_at?: string
+          listener_id?: string
+          song_id?: string
+          stream_day?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "artist_verified_streams_song_id_fkey"
+            columns: ["song_id"]
+            isOneToOne: false
+            referencedRelation: "artist_songs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       artists: {
         Row: {
           bio: string | null

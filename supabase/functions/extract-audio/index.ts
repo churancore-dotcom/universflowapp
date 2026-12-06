@@ -531,11 +531,9 @@ serve(async (req) => {
           { status: 429, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
       }
     } else {
-      const ip = clientIp(req);
-      if (!checkLocalAnonRateLimit(ip, 12)) {
-        return new Response(JSON.stringify({ success: false, error: 'Rate limit exceeded. Try again in a minute.' }),
-          { status: 429, headers: { ...corsHeaders, 'Content-Type': 'application/json', 'retry-after': '60' } });
-      }
+      // Extraction contacts third-party mirrors, so it needs a signed-in caller.
+      return new Response(JSON.stringify({ success: false, error: 'Sign in required', retryable: true }),
+        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
     }
 
     const body = await req.json().catch(() => ({}));

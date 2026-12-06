@@ -108,22 +108,20 @@ Deno.serve(async (req) => {
       });
     }
 
-    // Throttle: 5/min per IP and 1/min per email address. Silently swallow excess.
-    const limited = async (id: string, endpoint: string, max: number) => {
-      const rl = await fetch(`${SUPABASE_URL}/rest/v1/rpc/check_and_increment_rate_limit`, {
+    // Throttle per caller IP only. A per-email counter would let anyone lock a
+    // victim out of resets by spamming their address.
+    try {
+      const ipHash = await idToUuid(clientIp(req));
+      const rl = await fetch(`${SUPABASE_URL}/rest/v1/rpc/check_and_increment_ip_rate_limit`, {
         method: 'POST',
         headers: {
           apikey: SERVICE_ROLE,
           Authorization: `Bearer ${SERVICE_ROLE}`,
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ _user_id: await idToUuid(id), _endpoint: endpoint, _max_per_minute: max }),
+        body: JSON.stringify({ _ip_hash: ipHash, _endpoint: 'send_reset_email', _max_per_minute: 3 }),
       });
-      return (await rl.json().catch(() => true)) === false;
-    };
-    try {
-      if (await limited(clientIp(req), 'send_reset_email', 5)) return UNIFORM_OK;
-      if (await limited(`email:${email}`, 'send_reset_email_addr', 1)) return UNIFORM_OK;
+      if ((await rl.json().catch(() => true)) === false) return UNIFORM_OK;
     } catch (_) { /* fail-open */ }
 
     // Generate a real recovery link via admin API.

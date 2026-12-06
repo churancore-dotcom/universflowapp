@@ -11,8 +11,8 @@ import { supabase } from '@/integrations/supabase/client';
  * blobs, covers, app releases) is returned untouched.
  */
 const PUBLIC_MUSIC_PREFIX = '/storage/v1/object/public/music/';
-const SIGNED_TTL_SECONDS = 90; // short-lived: playback stops soon after Premium ends
-const CACHE_TTL_MS = 60 * 1000; // refresh before expiry
+const SIGNED_TTL_SECONDS = 30; // short-lived: playback stops soon after Premium ends
+const CACHE_TTL_MS = 20 * 1000; // refresh before expiry
 
 const signedCache = new Map<string, { url: string; expiresAt: number }>();
 

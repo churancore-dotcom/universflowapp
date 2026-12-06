@@ -1866,7 +1866,7 @@ async function resolveViaSaavn(
   return null;
 }
 
-async function resolveStream(artist: string, title: string, forceRefresh = false): Promise<ResolveResult> {
+async function resolveStream(artist: string, title: string, forceRefresh = false, allowSharedWrite = false): Promise<ResolveResult> {
   const ck = `resolve:${artist}:${title}`;
   const cached = getCached<ResolveResult>(ck);
   if (!forceRefresh && cached && !isKnownBrokenStreamUrl(cached.streamUrl)) return cached;
@@ -1897,7 +1897,9 @@ async function resolveStream(artist: string, title: string, forceRefresh = false
       cover_url: saavn.cover_url,
     };
     setCached(ck, result, 45 * 60 * 1000);
-    void writeDbCachedStream(artist, title, {
+    // Only signed-in, non-refresh resolutions may seed the shared cache, so a
+    // caller cannot overwrite an existing entry everyone else reads.
+    if (allowSharedWrite && !forceRefresh) void writeDbCachedStream(artist, title, {
       streamUrl: result.streamUrl!,
       duration: result.duration,
       cover_url: result.cover_url,
@@ -1939,7 +1941,9 @@ async function resolveStream(artist: string, title: string, forceRefresh = false
       title, artist, cover_url,
     };
     setCached(ck, result, 45 * 60 * 1000);
-    void writeDbCachedStream(artist, title, {
+    // Only signed-in, non-refresh resolutions may seed the shared cache, so a
+    // caller cannot overwrite an existing entry everyone else reads.
+    if (allowSharedWrite && !forceRefresh) void writeDbCachedStream(artist, title, {
       streamUrl: result.streamUrl!,
       videoId: result.videoId,
       duration: result.duration,
@@ -2407,7 +2411,7 @@ serve(async (req) => {
       // returning after an audio error and Premium EQ stayed stuck connecting.
       // Abuse is still controlled by the per-IP/per-user rate limits above.
 
-      const result = await resolveStream(artist, title, forceRefresh);
+      const result = await resolveStream(artist, title, forceRefresh, Boolean(userId));
       return new Response(JSON.stringify(result), {
         status: 200,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
