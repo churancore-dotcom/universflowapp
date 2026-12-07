@@ -1,3 +1,4 @@
+import { useCoverGlow } from "@/hooks/useCoverGlow";
 import { useState, memo, useCallback, useRef, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence, useMotionValue, animate } from 'framer-motion';
 import { Play, Pause, SkipBack, SkipForward, Volume2, VolumeX, Shuffle, Repeat, Repeat1, ChevronDown, ListMusic, Share2, Sliders, ListOrdered, Mic2, Bookmark, AudioLines, ImagePlus, ThumbsDown } from 'lucide-react';
@@ -275,6 +276,7 @@ const FullscreenPlayer = memo(function FullscreenPlayer() {
     prevSong();
   }, [prevSong]);
 
+  const coverGlow = useCoverGlow(currentSong?.cover_url);
   if (!currentSong || !isExpanded) return null;
 
   const liveProgress = isFinite(progress) ? progress : 0;
@@ -307,14 +309,14 @@ const FullscreenPlayer = memo(function FullscreenPlayer() {
               exit={{ opacity: 0 }}
               transition={{ duration: 0.45, ease: 'easeOut' }}
             >
-              {currentSong.cover_url && (
-                <img 
-                  src={currentSong.cover_url} 
-                  alt="" 
-                  className="absolute inset-0 w-full h-full object-cover opacity-25 scale-110"
-                />
-              )}
-              <div className="absolute inset-0 bg-black/60" />
+              {/* Ambient cover glow: sampled on-device, edges stay pure #000 for OLED. */}
+              <div
+                className="absolute inset-0 pointer-events-none"
+                style={{
+                  background: `radial-gradient(120% 55% at 50% 22%, rgba(${coverGlow.primary},0.42) 0%, rgba(${coverGlow.primary},0.12) 45%, transparent 72%), radial-gradient(90% 40% at 80% 70%, rgba(${coverGlow.secondary},0.18) 0%, transparent 70%)`,
+                }}
+              />
+              <div className="absolute inset-x-0 bottom-0 h-1/3 bg-linear-to-t from-black to-transparent" />
             </motion.div>
           </AnimatePresence>
 
