@@ -5,6 +5,7 @@ import { Activity, Loader2, Music4, RefreshCw } from 'lucide-react';
 type Evt = {
   event_type: string;
   source: string | null;
+  severity?: string | null;
   latency_ms: number | null;
   created_at: string;
 };
@@ -107,7 +108,7 @@ export default function ResolverHealth({ hours = 24 }: { hours?: number }) {
     const since = new Date(Date.now() - hours * 60 * 60 * 1000).toISOString();
     const { data } = await supabase
       .from('perf_events')
-      .select('event_type, source, latency_ms, created_at')
+      .select('event_type, source, severity, latency_ms, created_at')
       .in('event_type', [...RESOLVE_TYPES, ...LYRICS_TYPES])
       .gte('created_at', since)
       .order('created_at', { ascending: false })
@@ -130,7 +131,7 @@ export default function ResolverHealth({ hours = 24 }: { hours?: number }) {
 
   const overall = useMemo(() => {
     const completes = events.filter((e) => e.event_type === 'resolve_complete');
-    const failures = events.filter((e) => e.event_type === 'resolve_failed');
+    const failures = events.filter((e) => e.event_type === 'resolve_failed' && e.severity !== 'info');
     const total = completes.length + failures.length;
     const lyricsHits = events.filter((e) => e.event_type === 'lyrics_hit').length;
     const lyricsTotal = lyricsHits + events.filter((e) => e.event_type === 'lyrics_miss').length;
@@ -157,8 +158,8 @@ export default function ResolverHealth({ hours = 24 }: { hours?: number }) {
 
       <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
         {[
-          { label: 'Playback success', value: `${overall.playbackRate}%`, tone: rateColor(overall.playbackRate) },
-          { label: 'Failed resolutions', value: overall.failures, tone: overall.failures > 0 ? 'text-rose-300' : 'text-emerald-300' },
+          { label: 'Tapped-song success', value: `${overall.playbackRate}%`, tone: rateColor(overall.playbackRate) },
+          { label: 'Failed taps', value: overall.failures, tone: overall.failures > 0 ? 'text-rose-300' : 'text-emerald-300' },
           { label: 'Resolve p50', value: `${overall.p50}ms`, tone: '' },
           { label: 'Resolve p95', value: `${overall.p95}ms`, tone: '' },
           { label: 'Lyrics hit-rate', value: `${overall.lyricsRate}%`, tone: rateColor(overall.lyricsRate) },

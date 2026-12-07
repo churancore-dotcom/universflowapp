@@ -1000,7 +1000,7 @@ export async function resolveIndexedTrack(
         duration: first.duration,
         videoId: first.videoId,
       });
-      recordPerfEvent({
+      if (!opts.background) recordPerfEvent({
         event_type: 'resolve_complete',
         severity: 'info',
         source: 'catalog',
@@ -1015,9 +1015,9 @@ export async function resolveIndexedTrack(
       const oldest = recentlyFailed.keys().next().value;
       if (oldest !== undefined) recentlyFailed.delete(oldest);
     }
-    recordPerfEvent({
+    if (!opts.background) recordPerfEvent({
       event_type: 'resolve_failed',
-      severity: opts.background ? 'info' : 'error',
+      severity: 'error',
       source: 'catalog',
       track_id: cacheKey,
       latency_ms: Date.now() - startedAt,
@@ -1147,7 +1147,7 @@ async function resolveYouTubeVideoStreamInner(
       cover_url: winner.cover_url,
       duration: winner.duration,
     });
-    recordPerfEvent({
+    if (!opts.background) recordPerfEvent({
       event_type: 'resolve_complete',
       severity: 'info',
       source: 'youtube',
@@ -1157,9 +1157,9 @@ async function resolveYouTubeVideoStreamInner(
     return winner;
   }
 
-  recordPerfEvent({
+  if (!opts.background) recordPerfEvent({
     event_type: 'resolve_failed',
-    severity: opts.background ? 'info' : 'error',
+    severity: 'error',
     source: 'catalog',
     track_id: id,
     latency_ms: Date.now() - ytStartedAt,
@@ -1236,11 +1236,11 @@ export function prefetchIndexedTrack(artist: string, title: string) {
   void resolveIndexedTrack(artist, title, { background: true }).catch(() => null);
 }
 
-export function prefetchYouTubeVideoStream(videoId?: string | null, hint?: { title?: string; artist?: string }) {
-  const id = (videoId || '').trim();
-  if (!/^[a-zA-Z0-9_-]{11}$/.test(id)) return;
-  if (getYtmCached(id)?.url) return;
-  void resolveYouTubeVideoStream(id, { ...(hint || {}), background: true }).catch(() => null);
+// YouTube-only items can't be matched by the web catalog sources (JioSaavn /
+// Audius), and the native player streams them directly on tap, so background
+// warm-ups for them only produced impossible lookups. Kept as a no-op for callers.
+export function prefetchYouTubeVideoStream(_videoId?: string | null, _hint?: { title?: string; artist?: string }) {
+  return;
 }
 
 // ── Artist directory (with real PFPs from Deezer) ──
