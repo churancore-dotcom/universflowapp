@@ -45,7 +45,8 @@ export function useCoverGlow(url?: string | null): CoverGlow {
       } catch { if (alive) setGlow(FALLBACK); } // tainted canvas (no CORS)
     };
     img.onerror = () => { if (alive) setGlow(FALLBACK); };
-    img.src = url;
+    // Separate URL so a cached non-CORS copy from <img> tags cannot taint the canvas.
+    img.src = url.startsWith("blob:") || url.startsWith("data:") ? url : url + (url.includes("?") ? "&" : "?") + "uf_glow=1";
     return () => { alive = false; };
   }, [url]);
   return glow;
