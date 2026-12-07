@@ -20,6 +20,7 @@ import { Route as CheckEmailRouteImport } from './routes/check-email'
 import { Route as DownloadRouteImport } from './routes/download'
 import { Route as DownloadsRouteImport } from './routes/downloads'
 import { Route as GetRouteImport } from './routes/get'
+import { Route as GlowtestRouteImport } from './routes/glowtest'
 import { Route as HomeRouteImport } from './routes/home'
 import { Route as LibraryRouteImport } from './routes/library'
 import { Route as McpRouteImport } from './routes/mcp'
@@ -168,6 +169,11 @@ const DownloadsRoute = DownloadsRouteImport.update({
 const GetRoute = GetRouteImport.update({
   id: '/get',
   path: '/get',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GlowtestRoute = GlowtestRouteImport.update({
+  id: '/glowtest',
+  path: '/glowtest',
   getParentRoute: () => rootRouteImport,
 } as any)
 const HomeRoute = HomeRouteImport.update({
@@ -663,6 +669,7 @@ export interface FileRoutesByFullPath {
   '/download': typeof DownloadRoute
   '/downloads': typeof DownloadsRoute
   '/get': typeof GetRoute
+  '/glowtest': typeof GlowtestRoute
   '/home': typeof HomeRoute
   '/library': typeof LibraryRoute
   '/mcp': typeof McpRoute
@@ -769,6 +776,7 @@ export interface FileRoutesByTo {
   '/download': typeof DownloadRoute
   '/downloads': typeof DownloadsRoute
   '/get': typeof GetRoute
+  '/glowtest': typeof GlowtestRoute
   '/home': typeof HomeRoute
   '/library': typeof LibraryRoute
   '/mcp': typeof McpRoute
@@ -876,6 +884,7 @@ export interface FileRoutesById {
   '/download': typeof DownloadRoute
   '/downloads': typeof DownloadsRoute
   '/get': typeof GetRoute
+  '/glowtest': typeof GlowtestRoute
   '/home': typeof HomeRoute
   '/library': typeof LibraryRoute
   '/mcp': typeof McpRoute
@@ -985,6 +994,7 @@ export interface FileRouteTypes {
     | '/download'
     | '/downloads'
     | '/get'
+    | '/glowtest'
     | '/home'
     | '/library'
     | '/mcp'
@@ -1091,6 +1101,7 @@ export interface FileRouteTypes {
     | '/download'
     | '/downloads'
     | '/get'
+    | '/glowtest'
     | '/home'
     | '/library'
     | '/mcp'
@@ -1197,6 +1208,7 @@ export interface FileRouteTypes {
     | '/download'
     | '/downloads'
     | '/get'
+    | '/glowtest'
     | '/home'
     | '/library'
     | '/mcp'
@@ -1305,6 +1317,7 @@ export interface RootRouteChildren {
   DownloadRoute: typeof DownloadRoute
   DownloadsRoute: typeof DownloadsRoute
   GetRoute: typeof GetRoute
+  GlowtestRoute: typeof GlowtestRoute
   HomeRoute: typeof HomeRoute
   LibraryRoute: typeof LibraryRoute
   McpRoute: typeof McpRoute
@@ -1428,6 +1441,13 @@ declare module '@tanstack/react-router' {
       path: '/get'
       fullPath: '/get'
       preLoaderRoute: typeof GetRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/glowtest': {
+      id: '/glowtest'
+      path: '/glowtest'
+      fullPath: '/glowtest'
+      preLoaderRoute: typeof GlowtestRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/home': {
@@ -2222,6 +2242,7 @@ const rootRouteChildren: RootRouteChildren = {
   DownloadRoute: DownloadRoute,
   DownloadsRoute: DownloadsRoute,
   GetRoute: GetRoute,
+  GlowtestRoute: GlowtestRoute,
   HomeRoute: HomeRoute,
   LibraryRoute: LibraryRoute,
   McpRoute: McpRoute,
