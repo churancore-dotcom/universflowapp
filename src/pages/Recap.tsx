@@ -10,7 +10,9 @@ import { toast } from 'sonner';
 import { useNavigate } from '@/lib/router-compat';
 import { useAuth } from '@/contexts/AuthContext';
 import { usePlayer, type Song } from '@/contexts/PlayerContext';
-import { buildRecap, loadPlayRecords, type PlayRecord, type RecapSlideData } from '@/lib/listeningInsights';
+import { buildRecap, loadPlayRecords, favoriteListeningTime, scopeRecords, type PlayRecord, type RecapSlideData } from '@/lib/listeningInsights';
+import { renderListCard } from '@/lib/shareCard';
+import { shareImage, saveImageToDevice } from '@/lib/nativeShare';
 import { isBlockedTrack } from '@/lib/blockedTracks';
 import { triggerHaptic } from '@/hooks/useHaptics';
 import BottomNav from '@/components/BottomNav';
@@ -43,7 +45,13 @@ const Recap = () => {
   const { playSong } = usePlayer();
   const [loading, setLoading] = useState(true);
   const [records, setRecords] = useState<PlayRecord[]>([]);
-  const [recap, setRecap] = useState<RecapSlideData | null>(null);
+  const [period, setPeriod] = useState<'month' | 'year'>('month');
+  const recap = useMemo<RecapSlideData | null>(
+    () => (records.length ? buildRecap(records, user?.id ?? null, period) : null),
+    [records, user?.id, period],
+  );
+  const scoped = useMemo(() => scopeRecords(records, period), [records, period]);
+  const peak = useMemo(() => favoriteListeningTime(scoped), [scoped]);
 
   useEffect(() => {
     let cancelled = false;
@@ -53,7 +61,6 @@ const Recap = () => {
         const clean = all.filter((r) => r.title && !isBlockedTrack(r.title, r.artist));
         if (cancelled) return;
         setRecords(clean);
-        setRecap(buildRecap(clean, user?.id ?? null, 'month'));
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -63,12 +70,6 @@ const Recap = () => {
 
   /** The month's tracks, ranked by how often they were actually played. */
   const tracks = useMemo(() => {
-    const monthStart = new Date();
-    monthStart.setDate(1);
-    monthStart.setHours(0, 0, 0, 0);
-    let scoped = records.filter((r) => r.at >= monthStart.getTime());
-    if (scoped.length < 10) scoped = records.filter((r) => r.at >= Date.now() - 30 * 86_400_000);
-
     const grouped = new Map<string, { record: PlayRecord; plays: number }>();
     for (const r of scoped) {
       const hit = grouped.get(r.fingerprint);
@@ -76,27 +77,39 @@ const Recap = () => {
       else grouped.set(r.fingerprint, { record: r, plays: 1 });
     }
     return [...grouped.values()].sort((a, b) => b.plays - a.plays);
-  }, [records]);
+  }, [scoped]);
 
   const queue = useMemo(() => tracks.map((t) => toSong(t.record)), [tracks]);
 
+  const [sharing, setSharing] = useState(false);
+  const hourLabel = (h: number) => new Date(2000, 0, 1, h).toLocaleTimeString(undefined, { hour: 'numeric' });
+
   const share = async () => {
-    if (!recap) return;
-    const lines = [
-      `My month in music — ${recap.windowLabel}`,
-      recap.minutes !== null ? `${fmt(recap.minutes)} minutes listened` : null,
-      recap.topArtist ? `Top artist: ${recap.topArtist.name}` : null,
-      recap.topSong ? `Top song: ${recap.topSong.title}` : null,
-      `Personality: ${recap.personality.name}`,
-      'via Universflow',
-    ].filter(Boolean).join('\n');
+    if (!recap || sharing) return;
+    setSharing(true);
     try {
-      if (navigator.share) await navigator.share({ title: 'My Universflow recap', text: lines });
-      else {
-        await navigator.clipboard.writeText(lines);
-        toast.success('Recap copied — paste it anywhere');
+      const dataUrl = await renderListCard({
+        eyebrow: period === 'month' ? 'My Flow Month' : 'My Flow Year',
+        title: recap.windowLabel,
+        subtitle: recap.topArtist ? `Top artist · ${recap.topArtist.name}` : recap.personality.name,
+        covers: tracks.slice(0, 8).map((t) => t.record.cover),
+        stats: [
+          { label: recap.minutesEstimated ? 'Minutes (est.)' : 'Minutes', value: recap.minutes !== null ? fmt(recap.minutes) : '--' },
+          { label: 'Plays', value: fmt(recap.totalPlays) },
+          ...(peak ? [{ label: 'Peak time', value: peak.part }] : []),
+        ],
+        rows: tracks.slice(0, 5).map((t) => ({ title: t.record.title, sub: `${t.record.artist} · ${t.plays} plays` })),
+      });
+      const ok = await shareImage(dataUrl, `universflow-${period}-recap`, 'My listening on UniversFlow https://universflow.in');
+      if (!ok) {
+        await saveImageToDevice(dataUrl, `universflow-${period}-recap`);
+        toast.success('Recap card saved');
       }
-    } catch { /* dismissed */ }
+    } catch {
+      toast.error('Could not make the recap card');
+    } finally {
+      setSharing(false);
+    }
   };
 
   return (
@@ -110,11 +123,11 @@ const Recap = () => {
           </button>
           <div className="min-w-0 flex-1">
             <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-primary">
-              {recap?.windowLabel ?? 'This month'}
+              {recap?.windowLabel ?? (period === 'month' ? 'This month' : 'This year')}
             </p>
             <h1 className="font-display text-[26px] leading-none uppercase text-foreground mt-1">Your Recap</h1>
           </div>
-          <button onClick={share} disabled={!recap} aria-label="Share recap" className="w-9 h-9 rounded-full bg-card border border-border/60 flex items-center justify-center disabled:opacity-40">
+          <button onClick={share} disabled={!recap || sharing} aria-label="Share recap" className="w-9 h-9 rounded-full bg-card border border-border/60 flex items-center justify-center disabled:opacity-40">
             <Share2 className="w-4 h-4" />
           </button>
         </header>
@@ -138,6 +151,19 @@ const Recap = () => {
             </div>
           ) : (
             <>
+              <div className="mb-3 grid grid-cols-2 rounded-full border border-border/60 bg-card/70 p-1" role="tablist">
+                {(['month', 'year'] as const).map((p) => (
+                  <button
+                    key={p}
+                    role="tab"
+                    aria-selected={period === p}
+                    onClick={() => { triggerHaptic('selection'); setPeriod(p); }}
+                    className={`rounded-full py-2 text-[12px] font-bold uppercase tracking-[0.16em] transition-colors ${period === p ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'}`}
+                  >
+                    {p === 'month' ? 'Month' : 'Year'}
+                  </button>
+                ))}
+              </div>
               <div className="grid grid-cols-2 gap-3 mt-1">
                 <Stat label="Plays" value={fmt(recap.totalPlays)} />
                 <Stat label={recap.minutesEstimated ? 'Minutes (est.)' : 'Minutes'} value={recap.minutes !== null ? fmt(recap.minutes) : '--'} />
@@ -164,6 +190,31 @@ const Recap = () => {
                     </p>
                   </div>
                 </motion.div>
+              )}
+
+              {peak && (
+                <div className="mt-3 rounded-[28px] border border-border/60 bg-card/70 p-5">
+                  <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-primary">Favourite listening time</p>
+                  <h3 className="font-display text-[24px] uppercase leading-tight mt-1.5">{peak.part} Flow</h3>
+                  <p className="text-[13px] text-muted-foreground mt-2">
+                    {Math.round(peak.share * 100)}% of your plays · busiest around {hourLabel(peak.peakHour)}
+                  </p>
+                </div>
+              )}
+
+              {recap.topArtists.length > 1 && (
+                <div className="mt-3 rounded-[28px] border border-border/60 bg-card/70 p-5">
+                  <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-primary">Top 5 artists</p>
+                  <ol className="mt-3 space-y-2">
+                    {recap.topArtists.map((a, i) => (
+                      <li key={a.name} className="grid grid-cols-[1.5rem_minmax(0,1fr)_auto] items-center gap-2">
+                        <span className="text-[12px] font-bold text-muted-foreground tabular-nums">{i + 1}</span>
+                        <span className="text-[14px] font-semibold truncate">{a.name}</span>
+                        <span className="text-[11.5px] text-muted-foreground tabular-nums">{fmt(a.plays)} plays</span>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
               )}
 
               <div className="mt-3 rounded-[28px] border border-border/60 bg-card/70 p-5">

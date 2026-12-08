@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useParams, useNavigate } from '@/lib/router-compat';
 import { 
   ChevronLeft, Play, Pause, Shuffle, Music, 
-  Plus, Trash2, Edit2, Lock, Globe, Loader2, ListPlus
+  Plus, Trash2, Edit2, Lock, Globe, Loader2, ListPlus, ImagePlus, Share2
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
@@ -22,6 +22,9 @@ import { hydratePlaylistCoverUrls, loadPlaylistSongs } from '@/lib/streamSongs';
 import PlaylistCover from '@/components/PlaylistCover';
 import SEOHead from '@/components/SEOHead';
 import RoseHero from '@/components/RoseHero';
+import { getLocalPlaylistCover, setLocalPlaylistCover, clearLocalPlaylistCover } from '@/lib/playlistCoverStore';
+import { renderListCard } from '@/lib/shareCard';
+import { shareImage, saveImageToDevice } from '@/lib/nativeShare';
 
 interface Playlist {
   id: string;
@@ -51,6 +54,57 @@ const PlaylistDetail = () => {
   const [removingSongId, setRemovingSongId] = useState<string | null>(null);
 
   const isOwner = playlist?.user_id === user?.id;
+  const [localCover, setLocalCover] = useState<string | null>(null);
+  const [sharing, setSharing] = useState(false);
+  const coverInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (id) setLocalCover(getLocalPlaylistCover(user?.id, id));
+  }, [id, user?.id]);
+
+  const onPickCover = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || !id) return;
+    try {
+      setLocalCover(await setLocalPlaylistCover(user?.id, id, file));
+      toast.success('Cover updated on this device');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not use that image');
+    }
+  };
+
+  const resetCover = () => {
+    if (!id) return;
+    clearLocalPlaylistCover(user?.id, id);
+    setLocalCover(null);
+  };
+
+  const sharePlaylistCard = async () => {
+    if (!playlist || sharing) return;
+    setSharing(true);
+    try {
+      const total = songs.reduce((a, s) => a + (s.duration || 0), 0);
+      const mins = Math.round(total / 60);
+      const dataUrl = await renderListCard({
+        eyebrow: 'My mix',
+        title: playlist.title || 'Playlist',
+        subtitle: `${songs.length} songs${mins > 0 ? ` · ${mins} min` : ''}`,
+        covers: localCover ? [localCover] : songs.map((s) => s.cover_url),
+        rows: songs.map((s) => ({ title: s.title, sub: s.artist })),
+      });
+      const link = `https://universflow.in/playlist/${playlist.id}`;
+      const ok = await shareImage(dataUrl, playlist.title || 'playlist', `${playlist.title} on UniversFlow ${link}`);
+      if (!ok) {
+        await saveImageToDevice(dataUrl, playlist.title || 'playlist');
+        toast.success('Playlist card saved');
+      }
+    } catch {
+      toast.error('Could not make the playlist card');
+    } finally {
+      setSharing(false);
+    }
+  };
 
   const playlistRequestRef = useRef(0);
 
@@ -271,7 +325,7 @@ const PlaylistDetail = () => {
                 {playlist.description ? ` · ${playlist.description}` : ''}
               </span>
             }
-            coverUrl={playlist.cover_url || songs.find((s) => s.cover_url)?.cover_url || null}
+            coverUrl={localCover || playlist.cover_url || songs.find((s) => s.cover_url)?.cover_url || null}
           />
         </div>
 
@@ -307,7 +361,32 @@ const PlaylistDetail = () => {
             {songs.length > 0 && (
               <DownloadAllButton songs={songs} />
             )}
+            <motion.button
+              onClick={sharePlaylistCard}
+              aria-label="Share playlist card"
+              className="p-3 rounded-full bg-white/10"
+              whileTap={{ scale: 0.9 }}
+              disabled={songs.length === 0 || sharing}
+            >
+              {sharing ? <Loader2 className="w-5 h-5 animate-spin" /> : <Share2 className="w-5 h-5" />}
+            </motion.button>
+            {isOwner && (
+              <motion.button
+                onClick={() => coverInputRef.current?.click()}
+                aria-label="Change cover"
+                className="p-3 rounded-full bg-white/10"
+                whileTap={{ scale: 0.9 }}
+              >
+                <ImagePlus className="w-5 h-5" />
+              </motion.button>
+            )}
+            <input ref={coverInputRef} type="file" accept="image/*" className="hidden" onChange={onPickCover} />
           </motion.div>
+          {isOwner && localCover && (
+            <button onClick={resetCover} className="mt-2 w-full text-center text-[12px] text-muted-foreground">
+              Use song artwork instead
+            </button>
+          )}
 
           {/* Add songs button for owner */}
           {isOwner && (

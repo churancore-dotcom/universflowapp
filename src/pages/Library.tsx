@@ -21,6 +21,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { LibrarySkeleton, LibraryArtistsSkeleton } from '@/components/PageSkeletons';
 import VirtualList from '@/components/VirtualList';
 import PlaylistCover from '@/components/PlaylistCover';
+import { getLocalPlaylistCover } from '@/lib/playlistCoverStore';
 import { hydratePlaylistCoverUrls, loadLibrarySongs } from '@/lib/streamSongs';
 import { getUserArtistPrefs, unfollowArtist } from '@/lib/userArtistPrefs';
 import { Heart as HeartIcon } from 'lucide-react';
@@ -516,7 +517,7 @@ const Library = () => {
                           onClick={() => navigate(`/playlist/${playlist.id}`)}
                         >
                           <PlaylistCover
-                            coverUrl={playlist.cover_url}
+                            coverUrl={getLocalPlaylistCover(user?.id, playlist.id) || playlist.cover_url}
                             coverUrls={(playlist as LibraryPlaylist & { cover_urls?: string[] }).cover_urls}
                             className="w-11 h-11 flex-shrink-0"
                             rounded="rounded-[14px]"
