@@ -313,7 +313,7 @@ const FullscreenPlayer = memo(function FullscreenPlayer() {
               <div
                 className="absolute inset-0 pointer-events-none"
                 style={{
-                  background: `radial-gradient(120% 55% at 50% 22%, rgba(${coverGlow.primary},0.75) 0%, rgba(${coverGlow.primary},0.28) 45%, transparent 75%), radial-gradient(90% 45% at 80% 68%, rgba(${coverGlow.secondary},0.35) 0%, transparent 70%)`,
+                  background: `radial-gradient(140% 70% at 50% 30%, rgba(${coverGlow.primary},0.8) 0%, rgba(${coverGlow.primary},0.35) 50%, transparent 82%), radial-gradient(90% 45% at 80% 68%, rgba(${coverGlow.secondary},0.35) 0%, transparent 70%)`,
                 }}
               />
               <div className="absolute inset-x-0 bottom-0 h-1/3 bg-linear-to-t from-black to-transparent" />
@@ -388,8 +388,8 @@ const FullscreenPlayer = memo(function FullscreenPlayer() {
                   transition={{ duration: 0.18, ease: 'easeOut' }}
                   style={{
                     boxShadow: isPlaying
-                      ? '0 0 40px 10px hsl(var(--primary) / 0.2)'
-                      : '0 15px 30px -10px rgba(0, 0, 0, 0.5)',
+                      ? `0 0 90px 30px rgba(${coverGlow.primary},0.55)`
+                      : `0 0 70px 18px rgba(${coverGlow.primary},0.35)`,
                   }}
                 >
                   <AnimatePresence mode="popLayout" initial={false}>
