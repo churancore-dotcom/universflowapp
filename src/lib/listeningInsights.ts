@@ -408,3 +408,45 @@ export function buildRecap(
     sparse: scoped.length < 15,
   };
 }
+
+/* ------------------------------------------------------- listening hours */
+
+export type DayPart = 'Morning' | 'Afternoon' | 'Evening' | 'Late Night';
+
+/** Which part of the day a play falls in (local time). */
+export function dayPartOf(hour: number): DayPart {
+  if (hour >= 5 && hour < 12) return 'Morning';
+  if (hour >= 12 && hour < 17) return 'Afternoon';
+  if (hour >= 17 && hour < 22) return 'Evening';
+  return 'Late Night';
+}
+
+/** The listener's favourite part of the day, with its share of plays (0..1). */
+export function favoriteListeningTime(
+  records: Pick<PlayRecord, 'at'>[],
+): { part: DayPart; share: number; peakHour: number } | null {
+  if (records.length === 0) return null;
+  const parts = new Map<DayPart, number>();
+  const hours = new Array<number>(24).fill(0);
+  for (const r of records) {
+    const h = new Date(r.at).getHours();
+    hours[h] = (hours[h] ?? 0) + 1;
+    const p = dayPartOf(h);
+    parts.set(p, (parts.get(p) ?? 0) + 1);
+  }
+  const [part, count] = [...parts.entries()].sort((a, b) => b[1] - a[1])[0]!;
+  const peakHour = hours.indexOf(Math.max(...hours));
+  return { part, share: count / records.length, peakHour };
+}
+
+/** Records inside the same window buildRecap uses (calendar, else rolling). */
+export function scopeRecords(records: PlayRecord[], window: 'month' | 'year', now = new Date()): PlayRecord[] {
+  const from =
+    window === 'month'
+      ? new Date(now.getFullYear(), now.getMonth(), 1).getTime()
+      : new Date(now.getFullYear(), 0, 1).getTime();
+  const scoped = records.filter((r) => r.at >= from);
+  if (scoped.length >= 10) return scoped;
+  const rollingFrom = now.getTime() - (window === 'month' ? 30 : 365) * 86_400_000;
+  return records.filter((r) => r.at >= rollingFrom);
+}
