@@ -154,7 +154,7 @@ class PcmEqualizer {
         // silently bypassed the top slider completely on these songs. Move
         // unsupported centres below Nyquist instead; never claim to recreate
         // treble missing from the source. 44.1/48 kHz keep their exact centres.
-        val nominal = if (index == BAND_COUNT) 120.0 else CENTER_FREQS_HZ[index].toDouble()
+        val nominal = if (index == BAND_COUNT) BASS_SHELF_HZ else CENTER_FREQS_HZ[index].toDouble()
         val freq = minOf(nominal, sampleRate * 0.4)
         val a = 10.0.pow(currentDb[index] / 40.0)
         val w0 = 2.0 * Math.PI * freq / sampleRate
@@ -208,11 +208,16 @@ class PcmEqualizer {
     fun headroomGain(): Float = if (active) preGain else 1f
 }
 
+/** Bass shelf corner: low enough for punch, below the vocal/body range that turned 120 Hz boosts muddy. */
+const val BASS_SHELF_HZ = 70.0
+
 /** Pure headroom rule, unit-tested. */
 object EqHeadroom {
-    const val ALLOWED_OVER_DB = 6.0
+    /** Same gain staging the web player uses: trim 70% of the boost plus ~1.4 dB. */
+    const val COMPENSATION = 0.7
+    const val BASE_TRIM_DB = 1.4
     fun preGain(peakDb: Double): Float =
-        if (peakDb <= ALLOWED_OVER_DB) 1f else Math.pow(10.0, -(peakDb - ALLOWED_OVER_DB) / 20.0).toFloat()
+        if (peakDb <= 0.05) 1f else Math.pow(10.0, -(peakDb * COMPENSATION + BASE_TRIM_DB) / 20.0).toFloat()
 }
 
 /** Pure analog-matched peaking biquad (Vicanek), unit-tested. Returns b0,b1,b2,a1,a2. */

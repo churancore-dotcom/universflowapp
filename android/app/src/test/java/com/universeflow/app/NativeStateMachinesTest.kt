@@ -65,10 +65,10 @@ class NativeStateMachinesTest {
         assertEquals(1f, end.second, 0.001f)
     }
 
-    @Test fun eqLeavesAtMostSixDbForTheLimiter() {
-        assertEquals(1f, EqHeadroom.preGain(2.0), 0.0001f)
-        // +12 dB peak -> pulled down 6 dB
-        assertEquals(Math.pow(10.0, -6.0 / 20).toFloat(), EqHeadroom.preGain(12.0), 0.0001f)
+    @Test fun eqGainStagingMatchesWebPlayer() {
+        assertEquals(1f, EqHeadroom.preGain(0.0), 0.0001f)
+        // +12 dB peak -> trimmed 0.7*12 + 1.4 = 9.8 dB, so the limiter only sees ~2 dB
+        assertEquals(Math.pow(10.0, -9.8 / 20).toFloat(), EqHeadroom.preGain(12.0), 0.0001f)
     }
 
     @Test fun briefPlaybackCannotRearmEndlessNetworkRetries() {
