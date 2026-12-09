@@ -256,7 +256,6 @@ class ExoPlayerPlugin : Plugin() {
     }
 
     private fun service(): ExoPlayerService? = ServiceRegistry.exoService
-    private val PAUSE_TAIL_MS = 2600L
 
     private fun runOnMain(block: () -> Unit) {
         if (Looper.myLooper() == Looper.getMainLooper()) block() else main.post(block)
@@ -648,7 +647,6 @@ class ExoPlayerPlugin : Plugin() {
 
     @PluginMethod
     fun play(call: PluginCall) {
-        runOnMain { cancelTail(seekBack = false) }
         val generation = playGeneration.incrementAndGet()
         MasterResolver.beginPlayback()
         val url = call.getString("url")
@@ -720,53 +718,18 @@ class ExoPlayerPlugin : Plugin() {
         runOnMain {
             service()?.cancelOverlap()
             isStartingUp = false
-            cancelTail(seekBack = false)
-            val svc = service()
-            val p = svc?.player
-            val proc = svc?.mainProcessor
-            if (p != null && proc != null && p.isPlaying && proc.reverb.isActive) {
-                // Hall tail: duck the song into the room and let it ring out,
-                // then really pause and return to where the listener stopped.
-                val stopAt = p.currentPosition
-                proc.beginTail()
-                val r = Runnable {
-                    tailRunnable = null
-                    p.playWhenReady = false
-                    p.pause()
-                    p.seekTo(stopAt)
-                    proc.endTail()
-                }
-                tailRunnable = r
-                tailStopAt = stopAt
-                main.postDelayed(r, PAUSE_TAIL_MS)
-            } else {
-                p?.let {
-                    it.playWhenReady = false
-                    it.pause()
-                }
+            service()?.player?.let {
+                it.playWhenReady = false
+                it.pause()
             }
             stopProgress()
             call.resolve()
         }
     }
 
-    private var tailRunnable: Runnable? = null
-    private var tailStopAt = 0L
-
-    /** Abort a ringing pause tail (resume, stop, skip). */
-    private fun cancelTail(seekBack: Boolean) {
-        val r = tailRunnable ?: return
-        main.removeCallbacks(r)
-        tailRunnable = null
-        val svc = service()
-        if (seekBack) svc?.player?.seekTo(tailStopAt)
-        svc?.mainProcessor?.endTail()
-    }
-
     @PluginMethod
     fun resume(call: PluginCall) {
         runOnMain {
-            cancelTail(seekBack = true)
             service()?.player?.let {
                 ensureListener(null)
                 if (it.playerError != null) errorRetryBudget.reset()
@@ -785,7 +748,6 @@ class ExoPlayerPlugin : Plugin() {
     fun skipToNext(call: PluginCall) {
         playGeneration.incrementAndGet()
         runOnMain {
-            cancelTail(seekBack = false)
             service()?.cancelOverlap()
             val p = service()?.player
             val advanced = p?.hasNextMediaItem() == true
@@ -803,7 +765,6 @@ class ExoPlayerPlugin : Plugin() {
     fun skipToPrevious(call: PluginCall) {
         playGeneration.incrementAndGet()
         runOnMain {
-            cancelTail(seekBack = false)
             service()?.cancelOverlap()
             val p = service()?.player
             // Past 3 s Previous restarts the song; otherwise step back a track
@@ -842,7 +803,6 @@ class ExoPlayerPlugin : Plugin() {
     fun stop(call: PluginCall) {
         playGeneration.incrementAndGet()
         runOnMain {
-            cancelTail(seekBack = false)
             service()?.cancelOverlap()
             service()?.player?.let {
                 it.stop()

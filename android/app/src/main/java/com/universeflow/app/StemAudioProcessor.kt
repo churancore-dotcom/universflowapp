@@ -60,18 +60,6 @@ class StemAudioProcessor : BaseAudioProcessor() {
 
     /** Studio Space room engine (reflections, echoes, FDN tail) — see RoomReverb. */
     val reverb = RoomReverb()
-
-    /**
-     * Pause tail: when the listener pauses with a room on, the song itself
-     * fades out (~120 ms) while the room keeps ringing, like stopping a band
-     * in a real hall. Only the input into the room is ducked, never the wet.
-     */
-    @Volatile private var targetInput = 1f
-    private var currentInput = 1f
-    private var inputCoeff = 0.0004f
-    fun beginTail() { targetInput = 0f }
-    fun endTail() { targetInput = 1f; currentInput = 1f }
-    val tailActive: Boolean get() = targetInput < 0.5f
     private val reverbScratch = FloatArray(2)
 
 
@@ -143,7 +131,6 @@ class StemAudioProcessor : BaseAudioProcessor() {
         val rcHigh = 1f / (2f * Math.PI.toFloat() * 9000f)
         highCoeff = dt / (rcHigh + dt)
         smoothingCoeff = 1f - kotlin.math.exp((-1f / (inputAudioFormat.sampleRate * 0.025f)).toDouble()).toFloat()
-        inputCoeff = 1f - kotlin.math.exp((-1f / (inputAudioFormat.sampleRate * 0.12f)).toDouble()).toFloat()
         stageDelay = (inputAudioFormat.sampleRate * 0.011).toInt().coerceIn(1, stageRing.size - 1)
         stageRing.fill(0f)
         stageWrite = 0
@@ -250,11 +237,6 @@ class StemAudioProcessor : BaseAudioProcessor() {
                 rawLeft = equalizer.process(0, rawLeft * eqHeadroom)
                 rawRight = equalizer.process(1, rawRight * eqHeadroom)
             }
-            if (currentInput != targetInput) {
-                currentInput += inputCoeff * (targetInput - currentInput)
-                if (kotlin.math.abs(currentInput - targetInput) < 0.0001f) currentInput = targetInput
-            }
-            if (currentInput < 1f) { rawLeft *= currentInput; rawRight *= currentInput }
             if (reverb.isActive) {
                 reverb.process(rawLeft, rawRight, reverbScratch)
                 rawLeft = reverbScratch[0]

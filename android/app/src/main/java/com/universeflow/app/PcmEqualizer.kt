@@ -154,7 +154,7 @@ class PcmEqualizer {
         // silently bypassed the top slider completely on these songs. Move
         // unsupported centres below Nyquist instead; never claim to recreate
         // treble missing from the source. 44.1/48 kHz keep their exact centres.
-        val nominal = if (index == BAND_COUNT) BASS_SHELF_HZ else CENTER_FREQS_HZ[index].toDouble()
+        val nominal = if (index == BAND_COUNT) 120.0 else CENTER_FREQS_HZ[index].toDouble()
         val freq = minOf(nominal, sampleRate * 0.4)
         val a = 10.0.pow(currentDb[index] / 40.0)
         val w0 = 2.0 * Math.PI * freq / sampleRate
@@ -183,21 +183,16 @@ class PcmEqualizer {
     /** Cache the combined implemented response, not the largest single band. */
     private fun updateHeadroom() {
         var peakSquared = 1.0
-        var bandPeakSquared = 1.0
         for (j in responseCos.indices) {
             var magnitudeSquared = 1.0
-            var bandMagnitudeSquared = 1.0
             for (i in 0 until FILTER_COUNT) {
                 val numerator = b0[i]*b0[i] + b1[i]*b1[i] + b2[i]*b2[i] +
                     2*(b0[i]*b1[i] + b1[i]*b2[i])*responseCos[j] + 2*b0[i]*b2[i]*responseCos2[j]
                 val denominator = 1 + a1[i]*a1[i] + a2[i]*a2[i] +
                     2*(a1[i] + a1[i]*a2[i])*responseCos[j] + 2*a2[i]*responseCos2[j]
-                val m = numerator.coerceAtLeast(0.0) / denominator.coerceAtLeast(1e-20)
-                magnitudeSquared *= m
-                if (i != BAND_COUNT) bandMagnitudeSquared *= m
+                magnitudeSquared *= numerator.coerceAtLeast(0.0) / denominator.coerceAtLeast(1e-20)
             }
             peakSquared = maxOf(peakSquared, magnitudeSquared)
-            bandPeakSquared = maxOf(bandPeakSquared, bandMagnitudeSquared)
         }
         // Compensate only HALF of the boost (in dB). Full compensation pulled the
         // whole song down by exactly the boost, so +6 dB bass came out as "same
@@ -207,27 +202,17 @@ class PcmEqualizer {
         // only shaves transients instead of squashing the whole song (half
         // compensation let +12 dB boosts slam the limiter: pumping, grit).
         val peakDb = 10.0 * kotlin.math.log10(peakSquared)
-        val bandPeakDb = 10.0 * kotlin.math.log10(bandPeakSquared)
-        preGain = EqHeadroom.preGain(bandPeakDb, (peakDb - bandPeakDb).coerceAtLeast(0.0))
+        preGain = EqHeadroom.preGain(peakDb)
     }
 
     fun headroomGain(): Float = if (active) preGain else 1f
 }
 
-/** Bass shelf corner: low enough for punch, below the vocal/body range that turned 120 Hz boosts muddy. */
-const val BASS_SHELF_HZ = 70.0
-
 /** Pure headroom rule, unit-tested. */
 object EqHeadroom {
-    /** Same gain staging the web player uses: trim 70% of the boost plus ~1.4 dB. */
-    const val COMPENSATION = 0.7
-    const val BASE_TRIM_DB = 1.4
-    /** The bass shelf is only lightly trimmed: full trimming made bass sound like "volume down". The limiter holds peaks. */
-    const val BASS_COMPENSATION = 0.3
-    fun preGain(peakDb: Double, bassExtraDb: Double = 0.0): Float {
-        val trim = peakDb.coerceAtLeast(0.0) * COMPENSATION + bassExtraDb * BASS_COMPENSATION
-        return if (peakDb + bassExtraDb <= 0.05) 1f else Math.pow(10.0, -(trim + BASE_TRIM_DB) / 20.0).toFloat()
-    }
+    const val ALLOWED_OVER_DB = 6.0
+    fun preGain(peakDb: Double): Float =
+        if (peakDb <= ALLOWED_OVER_DB) 1f else Math.pow(10.0, -(peakDb - ALLOWED_OVER_DB) / 20.0).toFloat()
 }
 
 /** Pure analog-matched peaking biquad (Vicanek), unit-tested. Returns b0,b1,b2,a1,a2. */

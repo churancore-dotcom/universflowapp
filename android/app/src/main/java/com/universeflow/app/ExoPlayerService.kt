@@ -272,8 +272,6 @@ class ExoPlayerService : MediaSessionService() {
     @Volatile private var savedSpaceKind: String? = null
 
     private val stemAudioProcessor = StemAudioProcessor()
-    /** Main player's processor, used for the hall-style pause tail. */
-    val mainProcessor: StemAudioProcessor get() = stemAudioProcessor
 
     /** Our own device-independent 10-band EQ (see PcmEqualizer). */
     val pcmEqualizer: PcmEqualizer get() = stemAudioProcessor.equalizer
