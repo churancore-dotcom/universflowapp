@@ -1,9 +1,9 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, Reorder } from 'framer-motion';
 import { useParams, useNavigate } from '@/lib/router-compat';
 import { 
   ChevronLeft, Play, Pause, Shuffle, Music, 
-  Plus, Trash2, Edit2, Lock, Globe, Loader2, ListPlus, ImagePlus, Share2
+  Plus, Trash2, Edit2, Lock, Globe, Loader2, ListPlus, ImagePlus, Share2, GripVertical, Check, X
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
@@ -20,6 +20,9 @@ import { iosSpring, iosBounce } from '@/lib/animations';
 import { toast } from 'sonner';
 import { hydratePlaylistCoverUrls, loadPlaylistSongs } from '@/lib/streamSongs';
 import PlaylistCover from '@/components/PlaylistCover';
+import { SortableSongRow } from '@/components/SortableSongRow';
+import { SongQueueMenu } from '@/components/SongQueueMenu';
+import { moveListItem } from '@/lib/queueManagement';
 import SEOHead from '@/components/SEOHead';
 import RoseHero from '@/components/RoseHero';
 import { getLocalPlaylistCover, setLocalPlaylistCover, clearLocalPlaylistCover } from '@/lib/playlistCoverStore';
@@ -53,7 +56,41 @@ const PlaylistDetail = () => {
   const [showAddSongs, setShowAddSongs] = useState(false);
   const [removingSongId, setRemovingSongId] = useState<string | null>(null);
 
-  const isOwner = playlist?.user_id === user?.id;
+  const isOwner = Boolean(user?.id && playlist?.user_id === user.id);
+  const [editingOrder, setEditingOrder] = useState(false);
+  const [savingOrder, setSavingOrder] = useState(false);
+  const orderSnapshot = useRef<PlaylistSong[]>([]);
+  const activePlaylistRef = useRef(id);
+  activePlaylistRef.current = id;
+
+  const beginReorder = () => {
+    orderSnapshot.current = songs;
+    setEditingOrder(true);
+  };
+  const cancelReorder = () => { setSongs(orderSnapshot.current); setEditingOrder(false); };
+  const saveOrder = async () => {
+    if (!id || !isOwner || savingOrder) return;
+    const playlistId = id;
+    setSavingOrder(true);
+    try {
+      const { data, error } = await supabase.rpc('reorder_playlist_songs', {
+        p_playlist_id: playlistId,
+        p_song_ids: songs.map(s => s.playlist_song_id),
+        p_expected_ids: orderSnapshot.current.map(s => s.playlist_song_id),
+      });
+      if (activePlaylistRef.current !== playlistId) return;
+      if (error || data !== songs.length) throw new Error('Could not save order');
+      setSongs(songs.map((s, position) => ({ ...s, position })));
+      setEditingOrder(false);
+      toast.success('Playlist order saved');
+    } catch {
+      if (activePlaylistRef.current === playlistId) {
+        setSongs(orderSnapshot.current);
+        setEditingOrder(false);
+        toast.error('Could not save order. Reload the playlist and try again.');
+      }
+    } finally { if (activePlaylistRef.current === playlistId) setSavingOrder(false); }
+  };
   const [localCover, setLocalCover] = useState<string | null>(null);
   const [sharing, setSharing] = useState(false);
   const coverInputRef = useRef<HTMLInputElement>(null);
@@ -111,6 +148,8 @@ const PlaylistDetail = () => {
   useEffect(() => {
     if (id) {
       setLoading(true);
+      setEditingOrder(false);
+      setSavingOrder(false);
       setPlaylist(null);
       setSongs([]);
       fetchPlaylist();
@@ -392,6 +431,7 @@ const PlaylistDetail = () => {
           {isOwner && (
             <motion.button
               onClick={() => setShowAddSongs(true)}
+              disabled={editingOrder}
               className="w-full mt-6 py-3 rounded-3xl bg-card border border-white/5 flex items-center justify-center gap-2 font-bold text-primary"
               whileTap={{ scale: 0.98 }}
               initial={{ opacity: 0 }}
@@ -403,6 +443,13 @@ const PlaylistDetail = () => {
             </motion.button>
           )}
         </div>
+
+        {isOwner && songs.length > 1 && <div className="flex items-center justify-end gap-2 px-4 py-3">
+          {editingOrder ? <>
+            <Button variant="ghost" size="sm" disabled={savingOrder} onClick={cancelReorder}><X />Cancel</Button>
+            <Button size="sm" disabled={savingOrder} onClick={saveOrder}>{savingOrder ? <Loader2 className="animate-spin" /> : <Check />}Save Order</Button>
+          </> : <Button variant="ghost" size="sm" disabled={Boolean(removingSongId)} onClick={beginReorder}><GripVertical />Reorder</Button>}
+        </div>}
 
         {/* Songs list */}
         <div className="px-4">
@@ -425,20 +472,19 @@ const PlaylistDetail = () => {
               )}
             </motion.div>
           ) : (
-            <div className="space-y-1">
+            <Reorder.Group axis="y" values={songs} onReorder={next => { if (editingOrder && !savingOrder) setSongs(next); }} className="space-y-1">
               {songs.map((song, index) => {
                 const isActive = currentSong?.id === song.id;
                 const isRemoving = removingSongId === song.playlist_song_id;
 
                 return (
-                  <motion.div
+                  <SortableSongRow
+                    value={song} label={song.title} enabled={editingOrder && !savingOrder}
+                    onMove={direction => setSongs(moveListItem(songs, index, index + direction))}
                     key={song.playlist_song_id}
                     className={`flex items-center gap-3 p-3 rounded-3xl transition-all ${
                       isActive ? 'bg-primary/10' : 'bg-card/40 active:bg-white/5'
                     } ${isRemoving ? 'opacity-50' : ''}`}
-                    initial={{ opacity: 0, x: -20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ ...iosSpring, delay: index * 0.02 }}
                   >
                     <span className="w-6 text-center text-sm text-muted-foreground">
                       {index + 1}
@@ -467,7 +513,8 @@ const PlaylistDetail = () => {
                     
                     {/* Action buttons */}
                     <div className="flex items-center gap-1">
-                      {isActive && isPlaying ? (
+                      {!editingOrder && <SongQueueMenu song={song} />}
+                      {editingOrder ? null : isActive && isPlaying ? (
                         <div className="flex items-end gap-[3px] h-4 mr-2">
                           {[...Array(3)].map((_, i) => (
                             <motion.div
@@ -488,7 +535,7 @@ const PlaylistDetail = () => {
                               onClick={() => handleRemoveSong(song.playlist_song_id)}
                               aria-label={`Remove ${song.title} from playlist`}
                               whileTap={{ scale: 0.9 }}
-                              disabled={isRemoving}
+                              disabled={isRemoving || editingOrder}
                             >
                               {isRemoving ? (
                                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -500,10 +547,10 @@ const PlaylistDetail = () => {
                         </>
                       )}
                     </div>
-                  </motion.div>
+                  </SortableSongRow>
                 );
               })}
-            </div>
+            </Reorder.Group>
           )}
         </div>
 

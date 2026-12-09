@@ -3032,6 +3032,14 @@ export type Database = {
         Args: { _device_info?: Json; _platform?: string; _token: string }
         Returns: string
       }
+      reorder_playlist_songs: {
+        Args: {
+          p_expected_ids: string[]
+          p_playlist_id: string
+          p_song_ids: string[]
+        }
+        Returns: number
+      }
       request_account_deletion: {
         Args: Record<PropertyKey, never>
         Returns: string

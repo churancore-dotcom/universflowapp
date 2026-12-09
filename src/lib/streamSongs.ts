@@ -194,7 +194,9 @@ export const hydratePlaylistCoverUrls = async <T extends { id: string; cover_url
     .from('playlist_songs')
     .select('playlist_id, song_id, position, track_source')
     .in('playlist_id', ids)
-    .order('position', { ascending: true });
+    .order('position', { ascending: true })
+    .order('added_at', { ascending: true })
+    .order('id', { ascending: true });
 
   if (!rows?.length) return playlists;
 

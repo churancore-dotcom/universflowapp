@@ -5,6 +5,7 @@ import { usePlayer, Song } from '@/contexts/PlayerContext';
 import { useDownloads } from '@/contexts/DownloadContext';
 import { useNavigate } from '@/lib/router-compat';
 import LikeButton from './LikeButton';
+import { SongQueueMenu } from './SongQueueMenu';
 
 import AddToPlaylistModal from './AddToPlaylistModal';
 import CreatePlaylistModal from './CreatePlaylistModal';
@@ -142,6 +143,8 @@ const SongCard = memo(({ song, index = 0, sectionSongs }: SongCardProps) => {
             <ListPlus className="w-3.5 h-3.5" />
           </button>
         </div>
+
+        <div className="absolute top-12 right-2 z-20 rounded-md bg-background/80"><SongQueueMenu song={song} /></div>
 
         {/* Downloaded indicator */}
         {downloaded && (

@@ -19,6 +19,7 @@ import { readLocalRecent } from '@/lib/localRecentlyPlayed';
 import { prewarmSongs } from '@/lib/instantPlay';
 import { isAiGeneratedTrack } from '@/lib/aiSlopFilter';
 import { markAudible, markPlayStage, startPlayTrace } from '@/lib/playTrace';
+import { insertPlayNext } from '@/lib/queueManagement';
 import { dedupePlayerQueue, findNativeQueueIndex, getNativeQueueMediaId, getQueueFingerprint } from '@/lib/playerQueue';
 import { applyStemMix } from '@/hooks/useStemLab';
 import { getRemixForSong, loadMix } from '@/lib/stemLab';
@@ -144,6 +145,7 @@ interface PlayerContextType {
   setVolume: (vol: number) => void;
   setQueue: (songs: Song[]) => void;
   addToQueue: (song: Song) => void;
+  playNext: (song: Song) => void;
   toggleShuffle: () => void;
   toggleRepeat: () => void;
   setExpanded: (expanded: boolean) => void;
@@ -3594,22 +3596,27 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       : -1;
     queueRef.current = uniqueSongs;
     setQueueState(uniqueSongs);
-    setCurrentIndex(preservedIndex >= 0 ? preservedIndex : 0);
+    currentIndexRef.current = preservedIndex >= 0 ? preservedIndex : 0;
+    setCurrentIndex(currentIndexRef.current);
     shuffleHistoryRef.current.clear();
   }, [currentSong]);
 
   const addToQueue = useCallback((song: Song) => {
-    setQueueState(prev => {
-      const fingerprint = getQueueFingerprint(song);
-      if (prev.some((queuedSong) => getQueueFingerprint(queuedSong) === fingerprint)) {
-        toast.info('Already in queue');
-        return prev;
-      }
-      const next = dedupePlayerQueue([...prev, song]);
-      queueRef.current = next;
-      return next;
-    });
-  }, []);
+    const existing = queueRef.current;
+    if (existing.some(s => getQueueFingerprint(s) === getQueueFingerprint(song))) {
+      toast.info('Already in queue');
+      return;
+    }
+    setQueue([...existing, song]);
+    toast.success('Added to queue');
+  }, [setQueue]);
+
+  const playNext = useCallback((song: Song) => {
+    setQueue(insertPlayNext(queueRef.current, currentSongRef.current, song));
+    pendingShuffleRef.current = null;
+    // Explicit Play Next must be honored rather than randomly bypassed.
+    setShuffle(false);
+  }, [setQueue]);
 
   const toggleShuffle = useCallback(() => {
     setShuffle(prev => {
@@ -3928,6 +3935,7 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       setVolume,
       setQueue,
       addToQueue,
+      playNext,
       toggleShuffle,
       toggleRepeat,
       setExpanded,
@@ -3941,7 +3949,7 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       currentSong, isPlaying, volume, queue, shuffle, repeat, isExpanded,
       crossfade, crossfadeDuration, crossfadeCurve, gaplessPro, audioElement,
       showPrerollAd, adType, playSong, togglePlay, pause, play, stopSong,
-      nextSong, prevSong, seek, setVolume, setQueue, addToQueue, toggleShuffle,
+      nextSong, prevSong, seek, setVolume, setQueue, addToQueue, playNext, toggleShuffle,
       toggleRepeat, setExpanded, toggleCrossfade, setCrossfadeDurationFn,
       setCrossfadeCurveFn, toggleGaplessPro, onPrerollAdComplete, fillSmartQueue,
     ]);
@@ -3985,6 +3993,7 @@ const INERT_PLAYER: PlayerContextType = {
   setVolume: noop,
   setQueue: noop,
   addToQueue: noop,
+  playNext: noop,
   toggleShuffle: noop,
   toggleRepeat: noop,
   setExpanded: noop,
