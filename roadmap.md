@@ -1,5 +1,9 @@
 # Roadmap
 
+## Current request — 9 December: do all updates reach GitHub and the APK
+- [x] Confirm every change is pushed to GitHub automatically and each push to main starts an APK build that replaces the website download on success.
+- [ ] Confirm build #1098 (bass fix + hall reverb) finishes and universflow.in serves the new APK: watcher running, phone listening still needed.
+
 ## Current request — 5 December: revenue currency and workspace connections
 - [x] Add INR/USD Revenue Insights conversion using validated current rates (4 tests pass, build OK).
 - [ ] View the switch on the admin page: this session’s account is not an admin, so the page was not opened.
