@@ -183,16 +183,21 @@ class PcmEqualizer {
     /** Cache the combined implemented response, not the largest single band. */
     private fun updateHeadroom() {
         var peakSquared = 1.0
+        var bandPeakSquared = 1.0
         for (j in responseCos.indices) {
             var magnitudeSquared = 1.0
+            var bandMagnitudeSquared = 1.0
             for (i in 0 until FILTER_COUNT) {
                 val numerator = b0[i]*b0[i] + b1[i]*b1[i] + b2[i]*b2[i] +
                     2*(b0[i]*b1[i] + b1[i]*b2[i])*responseCos[j] + 2*b0[i]*b2[i]*responseCos2[j]
                 val denominator = 1 + a1[i]*a1[i] + a2[i]*a2[i] +
                     2*(a1[i] + a1[i]*a2[i])*responseCos[j] + 2*a2[i]*responseCos2[j]
-                magnitudeSquared *= numerator.coerceAtLeast(0.0) / denominator.coerceAtLeast(1e-20)
+                val m = numerator.coerceAtLeast(0.0) / denominator.coerceAtLeast(1e-20)
+                magnitudeSquared *= m
+                if (i != BAND_COUNT) bandMagnitudeSquared *= m
             }
             peakSquared = maxOf(peakSquared, magnitudeSquared)
+            bandPeakSquared = maxOf(bandPeakSquared, bandMagnitudeSquared)
         }
         // Compensate only HALF of the boost (in dB). Full compensation pulled the
         // whole song down by exactly the boost, so +6 dB bass came out as "same
@@ -202,7 +207,8 @@ class PcmEqualizer {
         // only shaves transients instead of squashing the whole song (half
         // compensation let +12 dB boosts slam the limiter: pumping, grit).
         val peakDb = 10.0 * kotlin.math.log10(peakSquared)
-        preGain = EqHeadroom.preGain(peakDb)
+        val bandPeakDb = 10.0 * kotlin.math.log10(bandPeakSquared)
+        preGain = EqHeadroom.preGain(bandPeakDb, (peakDb - bandPeakDb).coerceAtLeast(0.0))
     }
 
     fun headroomGain(): Float = if (active) preGain else 1f
@@ -216,8 +222,12 @@ object EqHeadroom {
     /** Same gain staging the web player uses: trim 70% of the boost plus ~1.4 dB. */
     const val COMPENSATION = 0.7
     const val BASE_TRIM_DB = 1.4
-    fun preGain(peakDb: Double): Float =
-        if (peakDb <= 0.05) 1f else Math.pow(10.0, -(peakDb * COMPENSATION + BASE_TRIM_DB) / 20.0).toFloat()
+    /** The bass shelf is only lightly trimmed: full trimming made bass sound like "volume down". The limiter holds peaks. */
+    const val BASS_COMPENSATION = 0.3
+    fun preGain(peakDb: Double, bassExtraDb: Double = 0.0): Float {
+        val trim = peakDb.coerceAtLeast(0.0) * COMPENSATION + bassExtraDb * BASS_COMPENSATION
+        return if (peakDb + bassExtraDb <= 0.05) 1f else Math.pow(10.0, -(trim + BASE_TRIM_DB) / 20.0).toFloat()
+    }
 }
 
 /** Pure analog-matched peaking biquad (Vicanek), unit-tested. Returns b0,b1,b2,a1,a2. */
