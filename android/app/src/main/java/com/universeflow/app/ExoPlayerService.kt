@@ -213,6 +213,7 @@ class ExoPlayerService : MediaSessionService() {
                 // locked screen sleeps it mid-overlap and the song breaks up.
                 .setWakeMode(C.WAKE_MODE_NETWORK)
                 .build()
+            try { tail.skipSilenceEnabled = skipSilence } catch (_: Throwable) {}
             built = tail
             if (p.audioSessionId != C.AUDIO_SESSION_ID_UNSET) tail.setAudioSessionId(p.audioSessionId)
             tailPlayer = tail
@@ -938,6 +939,15 @@ class ExoPlayerService : MediaSessionService() {
     }
 
     /** Speed applies to both players so a crossfade never mixes two speeds. */
+    @Volatile private var skipSilence: Boolean = false
+
+    /** Trims dead air (digital silence) without touching EQ, rooms or pitch. */
+    fun applySkipSilence(enabled: Boolean) {
+        skipSilence = enabled
+        try { player?.skipSilenceEnabled = enabled } catch (_: Throwable) {}
+        try { tailPlayer?.skipSilenceEnabled = enabled } catch (_: Throwable) {}
+    }
+
     fun applyPlaybackSpeed(speed: Float) {
         val params = androidx.media3.common.PlaybackParameters(speed)
         try { player?.playbackParameters = params } catch (_: Throwable) {}

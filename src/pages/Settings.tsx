@@ -36,7 +36,7 @@ import { setEQSettings } from '@/lib/eqSettings';
 import { setHapticsEnabled, getHapticsEnabled, triggerHaptic } from '@/hooks/useHaptics';
 import { emitPrefsChanged } from '@/lib/userPrefs';
 import SEOHead from '@/components/SEOHead';
-import { isNativePlayerAvailable, setNativePlaybackSpeed } from '@/lib/nativePlayer';
+import { isNativePlayerAvailable, setNativePlaybackSpeed, setNativeSkipSilence } from '@/lib/nativePlayer';
 import { APP_RELEASE, getInstalledAppVersion } from '@/lib/buildInfo';
 import { cancelAccountDeletion } from '@/lib/accountDeletion.functions';
 import { useServerFn } from '@tanstack/react-start';
@@ -267,6 +267,8 @@ const Settings = () => {
     try { window.dispatchEvent(new CustomEvent('uf-playback-settings-changed')); } catch { /* ignore */ }
   };
 
+  const [skipSilence, setSkipSilence] = useState(() => localStorage.getItem('uf_skip_silence') === 'true');
+  const handleSkipSilence = (val: boolean) => { setSkipSilence(val); localStorage.setItem('uf_skip_silence', String(val)); void setNativeSkipSilence(val); };
   const handleGapless = (val: boolean) => { setGaplessPlayback(val); localStorage.setItem('uf_gapless', String(val)); emitPlaybackSettingsChanged(); };
   const handleAutoplay = (val: boolean) => { setAutoplay(val); localStorage.setItem('uf_autoplay', String(val)); emitPlaybackSettingsChanged(); };
   const handleNotifications = async (val: boolean) => {
@@ -548,6 +550,14 @@ const Settings = () => {
               label="Gapless Playback"
               right={<Switch checked={gaplessPlayback} onCheckedChange={handleGapless} className="data-[state=checked]:bg-primary scale-90" aria-label="Toggle gapless playback" />}
             />
+            {isNativePlayerAvailable() && (
+              <Row
+                icon={<Repeat className="w-4 h-4" />}
+                label="Skip Silence"
+                sub="Skip dead air at the start and end of songs"
+                right={<Switch checked={skipSilence} onCheckedChange={handleSkipSilence} className="data-[state=checked]:bg-primary scale-90" aria-label="Toggle skip silence" />}
+              />
+            )}
             <Row
               icon={<PlayCircle className="w-4 h-4" />}
               label="Autoplay"

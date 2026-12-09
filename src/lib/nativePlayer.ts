@@ -140,6 +140,7 @@ interface ExoPlayerPluginShape {
   }) => Promise<void>;
 
   setPlaybackSpeed: (opts: { speed: number }) => Promise<void>;
+  setSkipSilence: (opts: { enabled: boolean }) => Promise<void>;
   setMiniPlayerState: (opts: { liked?: boolean; shuffle?: boolean; repeat?: 'off' | 'all' | 'one' }) => Promise<void>;
   addListener: (
     event: 'playbackStateChange' | 'playbackProgress' | 'playbackError' | 'mediaItemTransition' | 'mediaButton' | 'playbackHealth',
@@ -359,6 +360,12 @@ export async function setNativePlaybackSpeed(speed: number): Promise<void> {
   const clamped = Math.max(0.5, Math.min(2, Number.isFinite(speed) ? speed : 1));
   playerProgressStore.setRate(clamped);
   try { await ExoPlayerPlugin.setPlaybackSpeed({ speed: clamped }); } catch {}
+}
+
+/** Trim dead air at song starts/ends (APK only). */
+export async function setNativeSkipSilence(enabled: boolean): Promise<void> {
+  if (!isNativePlayerAvailable()) return;
+  try { await ExoPlayerPlugin.setSkipSilence({ enabled }); } catch {}
 }
 
 /** Room geometry for a Studio Space, applied by the native RoomReverb. */

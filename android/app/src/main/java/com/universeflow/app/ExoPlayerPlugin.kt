@@ -1052,6 +1052,15 @@ class ExoPlayerPlugin : Plugin() {
     }
 
     @PluginMethod
+    fun setSkipSilence(call: PluginCall) {
+        val enabled = call.getBoolean("enabled") ?: false
+        runWhenReady(5_000L, { call.reject("Audio service unavailable") }) {
+            service()?.applySkipSilence(enabled)
+            call.resolve()
+        }
+    }
+
+    @PluginMethod
     fun applyAudioEffects(call: PluginCall) {
         val enabled = call.getBoolean("enabled") ?: true
         val bands = call.getArray("bands")
