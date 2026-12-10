@@ -141,3 +141,6 @@
 - [x] Replace center-screen notification popup with a clean top-center black pill and verify visually.
 - [x] Connect GitHub API in the new workspace.
 - [x] Connect Google Search Console in the new workspace.
+
+## Workspace connections
+- [x] GitHub API and Google Search Console linked in new workspace

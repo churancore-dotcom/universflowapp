@@ -141,6 +141,7 @@ interface ExoPlayerPluginShape {
 
   setPlaybackSpeed: (opts: { speed: number }) => Promise<void>;
   setSkipSilence: (opts: { enabled: boolean }) => Promise<void>;
+  setBitPerfect: (opts: { enabled: boolean }) => Promise<{ status: BitPerfectStatus }>;
   setMiniPlayerState: (opts: { liked?: boolean; shuffle?: boolean; repeat?: 'off' | 'all' | 'one' }) => Promise<void>;
   addListener: (
     event: 'playbackStateChange' | 'playbackProgress' | 'playbackError' | 'mediaItemTransition' | 'mediaButton' | 'playbackHealth',
@@ -366,6 +367,14 @@ export async function setNativePlaybackSpeed(speed: number): Promise<void> {
 export async function setNativeSkipSilence(enabled: boolean): Promise<void> {
   if (!isNativePlayerAvailable()) return;
   try { await ExoPlayerPlugin.setSkipSilence({ enabled }); } catch {}
+}
+
+export type BitPerfectStatus = 'active' | 'off' | 'no_usb_dac' | 'dac_no_bit_perfect' | 'unsupported_android' | 'rejected';
+
+/** USB DAC bit-perfect output (APK, Android 14+). */
+export async function setNativeBitPerfect(enabled: boolean): Promise<BitPerfectStatus> {
+  if (!isNativePlayerAvailable()) return 'unsupported_android';
+  try { return (await ExoPlayerPlugin.setBitPerfect({ enabled })).status; } catch { return 'rejected'; }
 }
 
 /** Room geometry for a Studio Space, applied by the native RoomReverb. */

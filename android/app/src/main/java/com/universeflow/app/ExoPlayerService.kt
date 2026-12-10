@@ -948,6 +948,40 @@ class ExoPlayerService : MediaSessionService() {
         try { tailPlayer?.skipSilenceEnabled = enabled } catch (_: Throwable) {}
     }
 
+    /**
+     * USB DAC bit-perfect output (Android 14+). Asks Android's mixer to pass our
+     * PCM to an attached USB DAC untouched (no system resampling/mixing). Our own
+     * EQ/rooms still run before output; other apps' sounds are muted by Android
+     * while bit-perfect is active. Returns a short status for the UI.
+     */
+    fun applyBitPerfect(enabled: Boolean): String {
+        if (android.os.Build.VERSION.SDK_INT < 34) return "unsupported_android"
+        val am = getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager
+        val attrs = android.media.AudioAttributes.Builder()
+            .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
+            .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC)
+            .build()
+        val usb = am.getDevices(android.media.AudioManager.GET_DEVICES_OUTPUTS).firstOrNull {
+            it.type == android.media.AudioDeviceInfo.TYPE_USB_HEADSET || it.type == android.media.AudioDeviceInfo.TYPE_USB_DEVICE
+        } ?: return if (enabled) "no_usb_dac" else "off"
+        return try {
+            if (!enabled) {
+                am.clearPreferredMixerAttributes(attrs, usb)
+                "off"
+            } else {
+                val options = am.getSupportedMixerAttributes(usb).filter {
+                    it.mixerBehavior == android.media.AudioMixerAttributes.MIXER_BEHAVIOR_BIT_PERFECT
+                }
+                // Our sink outputs 16-bit PCM; prefer the matching 48k/44.1k format.
+                val pick = options.firstOrNull { it.format.encoding == android.media.AudioFormat.ENCODING_PCM_16BIT && it.format.sampleRate == 48000 }
+                    ?: options.firstOrNull { it.format.encoding == android.media.AudioFormat.ENCODING_PCM_16BIT && it.format.sampleRate == 44100 }
+                    ?: options.firstOrNull { it.format.encoding == android.media.AudioFormat.ENCODING_PCM_16BIT }
+                    ?: return "dac_no_bit_perfect"
+                if (am.setPreferredMixerAttributes(attrs, usb, pick)) "active" else "rejected"
+            }
+        } catch (_: Throwable) { "rejected" }
+    }
+
     fun applyPlaybackSpeed(speed: Float) {
         val params = androidx.media3.common.PlaybackParameters(speed)
         try { player?.playbackParameters = params } catch (_: Throwable) {}

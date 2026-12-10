@@ -1061,6 +1061,15 @@ class ExoPlayerPlugin : Plugin() {
     }
 
     @PluginMethod
+    fun setBitPerfect(call: PluginCall) {
+        val enabled = call.getBoolean("enabled") ?: false
+        runWhenReady(5_000L, { call.reject("Audio service unavailable") }) {
+            val status = service()?.applyBitPerfect(enabled) ?: "rejected"
+            call.resolve(com.getcapacitor.JSObject().put("status", status))
+        }
+    }
+
+    @PluginMethod
     fun applyAudioEffects(call: PluginCall) {
         val enabled = call.getBoolean("enabled") ?: true
         val bands = call.getArray("bands")

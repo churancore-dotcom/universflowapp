@@ -14,7 +14,7 @@ import { noteSongCompleted, primeAdEngine, resetAdCounter } from '@/lib/adEngine
 import { initNativeBridge } from '@/services/NativeBridge';
 import { Capacitor } from '@capacitor/core';
 import { confirmsNativeStart, showsPlayIntent } from '@/lib/nativePlaybackPhase';
-import { isNativePlayerAvailable, ExoPlayerPlugin, resolveNativeMetadataStream, type ExoPlaybackProgress, type ExoPlaybackState, type ExoPlaybackError, type ExoMediaItemTransition, type ExoPlaybackHealth, type NativeQueueTrack, setNativeMiniPlayerState, setNativePlaybackSpeed, setNativeSkipSilence, onNativeMediaButton } from '@/lib/nativePlayer';
+import { isNativePlayerAvailable, ExoPlayerPlugin, resolveNativeMetadataStream, type ExoPlaybackProgress, type ExoPlaybackState, type ExoPlaybackError, type ExoMediaItemTransition, type ExoPlaybackHealth, type NativeQueueTrack, setNativeMiniPlayerState, setNativePlaybackSpeed, setNativeSkipSilence, setNativeBitPerfect, onNativeMediaButton } from '@/lib/nativePlayer';
 import { readLocalRecent } from '@/lib/localRecentlyPlayed';
 import { prewarmSongs } from '@/lib/instantPlay';
 import { isAiGeneratedTrack } from '@/lib/aiSlopFilter';
@@ -3894,6 +3894,7 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   useEffect(() => {
     void setNativeMiniPlayerState({ shuffle, repeat });
     if (localStorage.getItem('uf_skip_silence') === 'true') void setNativeSkipSilence(true);
+    if (localStorage.getItem('uf_bit_perfect') === 'true') void setNativeBitPerfect(true);
   }, [shuffle, repeat]);
 
   useEffect(() => {
