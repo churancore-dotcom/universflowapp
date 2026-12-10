@@ -439,7 +439,7 @@ jobs:
             "https://universflow.in/api/public/apk-upload" \
             -H "Authorization: Bearer $APK_UPLOAD_SECRET" \
             -H "Content-Type: application/vnd.android.package-archive" \
-            --data-binary @"android/app/build/outputs/apk/debug/renamed/Univers Flow.apk")
+            --data-binary @"android/app/build/outputs/apk/release/renamed/Univers Flow.apk")
           if [ "$HTTP_CODE" = "200" ]; then
             echo "APK published to website download endpoint."
           else
