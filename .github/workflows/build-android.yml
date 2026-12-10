@@ -326,7 +326,7 @@ jobs:
           echo "Notification icon installed."
 
 
-      - name: Configure APK (universal ABI, no splits, debug unminified)
+      - name: Configure APK (universal ABI, no splits)
         run: |
           APP_GRADLE="android/app/build.gradle"
 
@@ -341,23 +341,60 @@ jobs:
             sed -i "s|android {|android {\n    splits {\n        abi { enable false }\n    }|" "$APP_GRADLE"
           fi
 
-          # Debug build = unminified so stack traces are readable.
-          if ! grep -q "buildTypes {" "$APP_GRADLE"; then
-            sed -i "s|android {|android {\n    buildTypes {\n        debug {\n            minifyEnabled false\n            shrinkResources false\n            debuggable true\n        }\n    }|" "$APP_GRADLE"
-          fi
-
           echo "=== Patched app build.gradle ==="
           sed -n '1,80p' "$APP_GRADLE"
 
-      - name: Build Debug APK
-        working-directory: android
-        run: ./gradlew testDebugUnitTest assembleDebug
-
-      - name: Verify built APK manifest
+      - name: Apply auto-incrementing version and permanent signing key
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KSP: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KA: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KP: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          RUN_NUM: ${{ github.run_number }}
         run: |
-          AAPT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n1)/aapt"
-          APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          MISSING=0
+          for V in KS KSP KA KP; do
+            if [ -z "${!V}" ]; then
+              echo "::error::Missing Android signing secret ($V) — refusing to ship an unsigned or ephemeral-key APK."
+              MISSING=1
+            fi
+          done
+          test "$MISSING" -eq 0
+
+          # Strictly increasing versionCode on every build so Android allows
+          # in-place updates instead of rejecting with a version conflict.
+          VERSION_CODE="${RUN_NUM:-1000}"
+          VERSION_NAME="1.0.${VERSION_CODE}"
+          APP_GRADLE="android/app/build.gradle"
+          sed -i "s|versionCode .*|versionCode ${VERSION_CODE}|" "$APP_GRADLE"
+          sed -i "s|versionName .*|versionName \"${VERSION_NAME}\"|" "$APP_GRADLE"
+
+          echo "$KS" | base64 -d > android/app/upload-keystore.jks
+          cat > android/keystore.properties <<EOF
+          storeFile=upload-keystore.jks
+          storePassword=${KSP}
+          keyAlias=${KA}
+          keyPassword=${KP}
+          EOF
+
+          grep -n "versionCode\|versionName" "$APP_GRADLE"
+
+      - name: Build Signed Release APK
+        working-directory: android
+        run: ./gradlew testDebugUnitTest assembleRelease --no-daemon
+
+      - name: Verify built APK manifest and signature
+        run: |
+          BUILD_TOOLS="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n1)"
+          AAPT="$BUILD_TOOLS/aapt"
+          APKSIGNER="$BUILD_TOOLS/apksigner"
+          APK="android/app/build/outputs/apk/release/app-release.apk"
           BAD=0
+          if [ ! -f "$APK" ]; then
+            echo "::error::Signed release APK missing at $APK"
+            exit 1
+          fi
+          "$APKSIGNER" verify --verbose "$APK"
           "$AAPT" dump badging "$APK" | tee /tmp/apk-badging.txt
           if ! grep -q "package: name='com.universeflow.app'" /tmp/apk-badging.txt; then
             echo "::error::Built APK has wrong package name"
@@ -376,16 +413,16 @@ jobs:
 
       - name: Rename APK to Univers Flow.apk
         run: |
-          mkdir -p android/app/build/outputs/apk/debug/renamed
-          cp android/app/build/outputs/apk/debug/app-debug.apk "android/app/build/outputs/apk/debug/renamed/Univers Flow.apk"
-          ls -la "android/app/build/outputs/apk/debug/renamed/"
+          mkdir -p android/app/build/outputs/apk/release/renamed
+          cp android/app/build/outputs/apk/release/app-release.apk "android/app/build/outputs/apk/release/renamed/Univers Flow.apk"
+          ls -la "android/app/build/outputs/apk/release/renamed/"
 
       - name: Upload APK
         uses: actions/upload-artifact@v7
         with:
           # archive: false uploads the raw .apk (no ZIP wrapper)
           archive: false
-          path: "android/app/build/outputs/apk/debug/renamed/Univers Flow.apk"
+          path: "android/app/build/outputs/apk/release/renamed/Univers Flow.apk"
           retention-days: 1
 
       - name: Publish APK to website download
@@ -412,4 +449,8 @@ jobs:
           # The repo secret was first saved as APK_UPLOAD_SECRE (missing the
           # trailing T); accept that spelling until it is renamed.
           APK_UPLOAD_SECRET: ${{ secrets.APK_UPLOAD_SECRET || secrets.APK_UPLOAD_SECRE }}
+
+      - name: Remove signing material from the runner
+        if: always()
+        run: rm -f android/app/upload-keystore.jks android/keystore.properties
 
