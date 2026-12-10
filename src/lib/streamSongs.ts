@@ -248,7 +248,9 @@ export const loadPlaylistSongs = async (playlistId: string) => {
     .from('playlist_songs')
     .select('id, song_id, position, track_source')
     .eq('playlist_id', playlistId)
-    .order('position', { ascending: true });
+    .order('position', { ascending: true })
+    .order('added_at', { ascending: true })
+    .order('id', { ascending: true });
 
   if (error || !rows?.length) return [];
 

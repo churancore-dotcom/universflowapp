@@ -133,6 +133,6 @@
 - [x] Reconnect GitHub API + Search Console (workspace move 2)
 
 ## Smart queue and playlist ordering
-- [ ] Add Play Next and safe upcoming-only queue controls.
-- [ ] Add touch/keyboard playlist reordering with atomic owner-only saving.
-- [ ] Run regressions and verify saved ordering in the signed-in app.
+- [x] Add Play Next and safe upcoming-only queue controls.
+- [x] Add touch/keyboard playlist reordering with atomic owner-only saving.
+- [x] Run regressions and verify saved ordering in the signed-in app (25 tests; phone-layout drag/save/reload and queue clear checked; APK device testing not available).
