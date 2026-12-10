@@ -16,9 +16,29 @@ const Toaster = ({ ...props }: ToasterProps) => {
       style={{ zIndex: 2147483000 }}
       icons={{
         success: (
-          <span className="uf-toast-tick uf-hud-big" aria-hidden>
-            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M7 12.5l3.2 3.2L17 9" /></svg>
+          <span className="uf-toast-tick" aria-hidden>
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M7.5 12.5l3 3L16.5 9" /></svg>
           </span>
+        ),
+        info: (
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <circle cx="12" cy="12" r="9.5" />
+            <path d="M12 16v-4.5" />
+            <path d="M12 8h.01" />
+          </svg>
+        ),
+        warning: (
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="M12 3.5L21 19.5H3L12 3.5z" />
+            <path d="M12 10v4" />
+            <path d="M12 17h.01" />
+          </svg>
+        ),
+        error: (
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <circle cx="12" cy="12" r="9.5" />
+            <path d="M15 9l-6 6M9 9l6 6" />
+          </svg>
         ),
       }}
       toastOptions={{
@@ -34,8 +54,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
           closeButton: "hidden",
         },
         style: {
-          // Honor mobile safe-area when the OS bar overlaps the toast.
-          marginTop: "env(safe-area-inset-top)",
+          marginTop: 0,
         },
       }}
       {...props}
