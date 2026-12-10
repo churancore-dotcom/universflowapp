@@ -138,6 +138,6 @@
 - [x] Run regressions and verify saved ordering in the signed-in app (25 tests; phone-layout drag/save/reload and queue clear checked; APK device testing not available).
 
 ## Notification popup & workspace move
-- [ ] Replace center-screen notification popup with a clean top-center black pill and verify visually.
-- [ ] Connect GitHub API in the new workspace.
-- [ ] Connect Google Search Console in the new workspace.
+- [x] Replace center-screen notification popup with a clean top-center black pill and verify visually.
+- [x] Connect GitHub API in the new workspace.
+- [x] Connect Google Search Console in the new workspace.
