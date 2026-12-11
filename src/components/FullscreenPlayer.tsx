@@ -108,6 +108,7 @@ const FullscreenPlayer = memo(function FullscreenPlayer() {
   const [showMomentPremium, setShowMomentPremium] = useState(false);
   const [momentPositionMs, setMomentPositionMs] = useState(0);
   const [showLyrics, setShowLyrics] = useState(false);
+  const bigCover = useBigCoverEnabled();
   const [direction, setDirection] = useState(0);
   // Local seek-drag state — prevents the live `progress` updates from snapping
   // the slider thumb back while the user is dragging it.
@@ -288,7 +289,6 @@ const FullscreenPlayer = memo(function FullscreenPlayer() {
   const showDownloadAction = canDownloadSong(currentSong);
   const isPlaybackOnlyStream = isIndexedSong(currentSong);
 
-  const bigCover = useBigCoverEnabled();
   return (
     <>
       <AnimatePresence>
