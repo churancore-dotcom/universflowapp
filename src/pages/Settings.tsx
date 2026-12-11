@@ -37,7 +37,6 @@ import { setHapticsEnabled, getHapticsEnabled, triggerHaptic } from '@/hooks/use
 import { emitPrefsChanged } from '@/lib/userPrefs';
 import SEOHead from '@/components/SEOHead';
 import { isNativePlayerAvailable, setNativePlaybackSpeed, setNativeSkipSilence, setNativeBitPerfect, type BitPerfectStatus } from '@/lib/nativePlayer';
-import { useMotionCanvasEnabled, setMotionCanvasEnabled } from '@/lib/motionCanvas';
 import { APP_RELEASE, getInstalledAppVersion } from '@/lib/buildInfo';
 import { cancelAccountDeletion } from '@/lib/accountDeletion.functions';
 import { useServerFn } from '@tanstack/react-start';
@@ -269,7 +268,6 @@ const Settings = () => {
   };
 
   const [skipSilence, setSkipSilence] = useState(() => localStorage.getItem('uf_skip_silence') === 'true');
-  const motionCanvas = useMotionCanvasEnabled();
   const [bitPerfect, setBitPerfect] = useState(() => localStorage.getItem('uf_bit_perfect') === 'true');
   const bitPerfectMessages: Record<BitPerfectStatus, string> = {
     active: 'Bit-perfect on: your USB DAC gets the untouched signal',
@@ -584,12 +582,6 @@ const Settings = () => {
                 right={<Switch checked={bitPerfect} onCheckedChange={(v) => void handleBitPerfect(v)} className="data-[state=checked]:bg-primary scale-90" aria-label="Toggle bit-perfect USB DAC output" />}
               />
             )}
-            <Row
-              icon={<PlayCircle className="w-4 h-4" />}
-              label="Motion Canvas"
-              sub="Animated cover art in the full-screen player"
-              right={<Switch checked={motionCanvas} onCheckedChange={setMotionCanvasEnabled} className="data-[state=checked]:bg-primary scale-90" aria-label="Toggle motion canvas" />}
-            />
             <Row
               icon={<PlayCircle className="w-4 h-4" />}
               label="Autoplay"

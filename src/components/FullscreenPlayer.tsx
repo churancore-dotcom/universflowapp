@@ -21,7 +21,6 @@ import PremiumLockOverlay from './PremiumLockOverlay';
 import QueueDrawer from './QueueDrawer';
 import FollowArtistButton from './FollowArtistButton';
 import SongArtwork from './SongArtwork';
-import { useMotionCanvasEnabled } from '@/lib/motionCanvas';
 import type { Song } from '@/contexts/PlayerContext';
 import { fetchLyrics } from '@/lib/lyrics';
 import { triggerHaptic } from '@/hooks/useHaptics';
@@ -278,7 +277,6 @@ const FullscreenPlayer = memo(function FullscreenPlayer() {
   }, [prevSong]);
 
   const coverGlow = useCoverGlow(currentSong?.cover_url);
-  const motionCanvas = useMotionCanvasEnabled();
   if (!currentSong || !isExpanded) return null;
 
   const liveProgress = isFinite(progress) ? progress : 0;
@@ -318,11 +316,6 @@ const FullscreenPlayer = memo(function FullscreenPlayer() {
                   background: `radial-gradient(140% 70% at 50% 30%, rgba(${coverGlow.primary},0.8) 0%, rgba(${coverGlow.primary},0.35) 50%, transparent 82%), radial-gradient(90% 45% at 80% 68%, rgba(${coverGlow.secondary},0.35) 0%, transparent 70%)`,
                 }}
               />
-              {motionCanvas && (
-                <div className="uf-motion-backdrop absolute inset-0 pointer-events-none" data-playing={isPlaying ? 'true' : 'false'}>
-                  <SongArtwork song={currentSong} size={300} alt="" className="w-full h-full" />
-                </div>
-              )}
               <div className="absolute inset-x-0 bottom-0 h-1/3 bg-linear-to-t from-black to-transparent" />
             </motion.div>
           </AnimatePresence>
@@ -408,7 +401,7 @@ const FullscreenPlayer = memo(function FullscreenPlayer() {
                       animate="animate"
                       exit="exit"
                     >
-                      <div className={motionCanvas ? 'uf-motion-canvas w-full h-full' : 'w-full h-full'} data-playing={isPlaying ? 'true' : 'false'}>
+                      <div className="w-full h-full">
                         <SongArtwork song={currentSong} size={760} alt={currentSong.title} className="w-full h-full" fetchPriority="high" />
                       </div>
                     </motion.div>
