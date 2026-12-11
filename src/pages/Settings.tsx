@@ -14,6 +14,7 @@ import { useNavigate } from '@/lib/router-compat';
 import BottomNav from '@/components/BottomNav';
 import PageTransition from '@/components/PageTransition';
 import { Slider } from '@/components/ui/slider';
+import { useBigCoverEnabled, setBigCoverEnabled } from '@/lib/bigCover';
 import { Switch } from '@/components/ui/switch';
 import { usePremium } from '@/hooks/usePremium';
 import { usePlayer } from '@/contexts/PlayerContext';
@@ -269,6 +270,7 @@ const Settings = () => {
 
   const [skipSilence, setSkipSilence] = useState(() => localStorage.getItem('uf_skip_silence') === 'true');
   const [bitPerfect, setBitPerfect] = useState(() => localStorage.getItem('uf_bit_perfect') === 'true');
+  const bigCover = useBigCoverEnabled();
   const bitPerfectMessages: Record<BitPerfectStatus, string> = {
     active: 'Bit-perfect on: your USB DAC gets the untouched signal',
     off: 'Bit-perfect off',
@@ -582,6 +584,12 @@ const Settings = () => {
                 right={<Switch checked={bitPerfect} onCheckedChange={(v) => void handleBitPerfect(v)} className="data-[state=checked]:bg-primary scale-90" aria-label="Toggle bit-perfect USB DAC output" />}
               />
             )}
+            <Row
+              icon={<PlayCircle className="w-4 h-4" />}
+              label="Big Cover"
+              sub="Show the song cover across the top of the full-screen player"
+              right={<Switch checked={bigCover} onCheckedChange={setBigCoverEnabled} className="data-[state=checked]:bg-primary scale-90" aria-label="Toggle big cover" />}
+            />
             <Row
               icon={<PlayCircle className="w-4 h-4" />}
               label="Autoplay"

@@ -1,3 +1,4 @@
+import { useBigCoverEnabled } from '@/lib/bigCover';
 import { useCoverGlow } from "@/hooks/useCoverGlow";
 import { useState, memo, useCallback, useRef, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence, useMotionValue, animate } from 'framer-motion';
@@ -287,6 +288,7 @@ const FullscreenPlayer = memo(function FullscreenPlayer() {
   const showDownloadAction = canDownloadSong(currentSong);
   const isPlaybackOnlyStream = isIndexedSong(currentSong);
 
+  const bigCover = useBigCoverEnabled();
   return (
     <>
       <AnimatePresence>
@@ -319,6 +321,28 @@ const FullscreenPlayer = memo(function FullscreenPlayer() {
               <div className="absolute inset-x-0 bottom-0 h-1/3 bg-linear-to-t from-black to-transparent" />
             </motion.div>
           </AnimatePresence>
+
+          {/* Big Cover: full-bleed artwork melting into black, no box edges. */}
+          {bigCover && !showLyrics && (
+            <AnimatePresence initial={false}>
+              <motion.div
+                key={currentSong.id + '-big'}
+                className="absolute inset-x-0 top-0 pointer-events-none"
+                style={{
+                  height: 'min(100vw, 64dvh)',
+                  maskImage: 'linear-gradient(to bottom, #000 0%, #000 62%, transparent 100%)',
+                  WebkitMaskImage: 'linear-gradient(to bottom, #000 0%, #000 62%, transparent 100%)',
+                }}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.4, ease: 'easeOut' }}
+              >
+                <SongArtwork song={currentSong} size={760} alt={currentSong.title} className="w-full h-full object-cover" fetchPriority="high" />
+                <div className="absolute inset-x-0 top-0 h-28 bg-linear-to-b from-black/60 to-transparent" />
+              </motion.div>
+            </AnimatePresence>
+          )}
 
           {/* Main content - uses flex to fill space like screenshot */}
           <div ref={scrollRef} className="relative flex flex-col h-full px-5 pt-2 pb-3 overflow-y-auto overflow-x-hidden overscroll-contain hide-scrollbar" style={{ touchAction: 'pan-y' }}>
@@ -372,6 +396,8 @@ const FullscreenPlayer = memo(function FullscreenPlayer() {
                     bare
                   />
                 </div>
+              ) : bigCover ? (
+                <div className="w-full h-full" aria-hidden />
               ) : (
               <div
                 className="relative"
@@ -384,13 +410,8 @@ const FullscreenPlayer = memo(function FullscreenPlayer() {
                 }}
               >
                 <motion.div
-                  className="absolute inset-0 rounded-2xl overflow-hidden shadow-2xl z-10 bg-muted"
+                  className="absolute inset-0 rounded-[28px] overflow-hidden z-10"
                   transition={{ duration: 0.18, ease: 'easeOut' }}
-                  style={{
-                    boxShadow: isPlaying
-                      ? `0 0 90px 30px rgba(${coverGlow.primary},0.55)`
-                      : `0 0 70px 18px rgba(${coverGlow.primary},0.35)`,
-                  }}
                 >
                   <AnimatePresence mode="popLayout" initial={false}>
                     <motion.div
