@@ -982,8 +982,8 @@ class ExoPlayerService : MediaSessionService() {
         } catch (_: Throwable) { "rejected" }
     }
 
-    fun applyPlaybackSpeed(speed: Float) {
-        val params = androidx.media3.common.PlaybackParameters(speed)
+    fun applyPlaybackSpeed(speed: Float, pitch: Float = 1f) {
+        val params = androidx.media3.common.PlaybackParameters(speed, pitch)
         try { player?.playbackParameters = params } catch (_: Throwable) {}
         try { tailPlayer?.playbackParameters = params } catch (_: Throwable) {}
     }

@@ -147,6 +147,7 @@ const NEUTRAL_PATCH: Partial<EQSettings> = {
   bassBoost: 0,
   reverb: 0,
   playbackSpeed: 1,
+  vibe: "normal",
   spatialAudio: false,
   studioSpace: 'off',
   lateNight: false,
@@ -261,6 +262,7 @@ const EqualizerModal = ({ isOpen, onClose }: EqualizerModalProps) => {
       lateNight: !!target.lateNight,
       headphoneSurround: !!target.headphoneSurround,
       playbackSpeed: 1,
+      vibe: "normal",
       activePreset: preset.id === 'auto' ? 'auto' : target.id,
     });
   }, [currentSong]);
@@ -470,6 +472,13 @@ const EqualizerModal = ({ isOpen, onClose }: EqualizerModalProps) => {
                   options={REVERB_LEVELS}
                   value={nearestLevel(REVERB_LEVELS, settings.reverb)}
                   onChange={(value) => setEQSettings({ reverb: value, studioSpace: 'off', activePreset: 'custom' })}
+                />
+                <ChoiceRow
+                  icon={Radio}
+                  label="Vibe"
+                  options={VIBE_LEVELS}
+                  value={VIBE_ORDER.indexOf(settings.vibe ?? 'normal')}
+                  onChange={(i) => setEQSettings({ vibe: VIBE_ORDER[i] ?? 'normal', activePreset: 'custom' })}
                 />
                 <ControlSlider
                   icon={Radio}
@@ -692,6 +701,12 @@ const TREBLE_LEVELS = [
   { value: 2, label: '+2 dB' },
   { value: 4, label: '+4 dB' },
   { value: 6, label: '+6 dB' },
+];
+const VIBE_ORDER = ['normal', 'slowed', 'nightcore'] as const;
+const VIBE_LEVELS = [
+  { value: 0, label: 'Normal' },
+  { value: 1, label: 'Slowed' },
+  { value: 2, label: 'Nightcore' },
 ];
 const REVERB_LEVELS = [
   { value: 0, label: 'Off' },

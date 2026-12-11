@@ -137,9 +137,10 @@ interface ExoPlayerPluginShape {
     vocalMix: number;
     instrumentalMix: number;
     playbackSpeed: number;
+    playbackPitch?: number;
   }) => Promise<void>;
 
-  setPlaybackSpeed: (opts: { speed: number }) => Promise<void>;
+  setPlaybackSpeed: (opts: { speed: number; pitch?: number }) => Promise<void>;
   setSkipSilence: (opts: { enabled: boolean }) => Promise<void>;
   setBitPerfect: (opts: { enabled: boolean }) => Promise<{ status: BitPerfectStatus }>;
   setMiniPlayerState: (opts: { liked?: boolean; shuffle?: boolean; repeat?: 'off' | 'all' | 'one' }) => Promise<void>;
@@ -356,11 +357,11 @@ export async function setNativeStemMix(vocalMix: number, instrumentalMix: number
   } catch {}
 }
 
-export async function setNativePlaybackSpeed(speed: number): Promise<void> {
+export async function setNativePlaybackSpeed(speed: number, pitch = 1): Promise<void> {
   if (!isNativePlayerAvailable()) return;
   const clamped = Math.max(0.5, Math.min(2, Number.isFinite(speed) ? speed : 1));
   playerProgressStore.setRate(clamped);
-  try { await ExoPlayerPlugin.setPlaybackSpeed({ speed: clamped }); } catch {}
+  try { await ExoPlayerPlugin.setPlaybackSpeed({ speed: clamped, pitch: Math.max(0.5, Math.min(2, Number.isFinite(pitch) ? pitch : 1)) }); } catch {}
 }
 
 /** Trim dead air at song starts/ends (APK only). */
@@ -444,6 +445,7 @@ export async function applyNativeAudioEffects(opts: {
   vocalMix: number;
   instrumentalMix: number;
   playbackSpeed: number;
+  playbackPitch?: number;
 }): Promise<void> {
   if (!isNativePlayerAvailable()) return;
   // Never block an audible EQ change on device-capability discovery. The
@@ -484,6 +486,7 @@ export async function applyNativeAudioEffects(opts: {
       vocalMix: Math.max(0, Math.min(100, Math.round(opts.vocalMix))),
       instrumentalMix: Math.max(0, Math.min(100, Math.round(opts.instrumentalMix))),
       playbackSpeed: Math.max(0.5, Math.min(2, opts.playbackSpeed)),
+      playbackPitch: Math.max(0.5, Math.min(2, opts.playbackPitch ?? 1)),
     });
   } catch {}
 }

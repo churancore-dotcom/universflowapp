@@ -6,7 +6,7 @@ import { resolveIndexedTrack, prefetchIndexedTrack, prefetchYouTubeVideoStream, 
 import { playerProgressStore, usePlayerProgress } from '@/lib/playerProgressStore';
 import { recordPerfEvent } from '@/lib/perfMonitor';
 import { resume as resumeAudioEngine, connectOverlapElement, disconnectOverlapElement, connectAudioElement } from '@/lib/audioEngine';
-import { EQ_SETTINGS_KEY, getEQSettings, hasWebAudioEffects, isEqActive } from '@/lib/eqSettings';
+import { EQ_SETTINGS_KEY, getEQSettings, hasWebAudioEffects, isEqActive, effectivePlayback } from '@/lib/eqSettings';
 import { wrapStreamUrl, isStreamProxyUrl } from '@/lib/streamProxy';
 import { signStorageAudioUrl } from '@/lib/storageAudio';
 import { getRuntimePremium, subscribeRuntimePremium } from '@/lib/premiumState';
@@ -2469,7 +2469,7 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             artworkUrl: refreshed.cover_url || undefined,
           });
           reapplyNativeEqSoon();
-          void setNativePlaybackSpeed(getEQSettings().playbackSpeed);
+          void (() => { const e = effectivePlayback(getEQSettings()); return setNativePlaybackSpeed(e.speed, e.pitch); })();
           return;
         }
 
@@ -2668,7 +2668,7 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           if (nextIdx < 0) return;
           if (nextIdx === currentIndexRef.current) {
             reapplyNativeEqSoon();
-            void setNativePlaybackSpeed(getEQSettings().playbackSpeed);
+            void (() => { const e = effectivePlayback(getEQSettings()); return setNativePlaybackSpeed(e.speed, e.pitch); })();
             return;
           }
           const nextSong = q[nextIdx];
@@ -2702,7 +2702,7 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           // ExoPlayer may allocate a new audio session id when transitioning
           // media items; re-push the user's EQ so it survives the swap.
           reapplyNativeEqSoon();
-          void setNativePlaybackSpeed(getEQSettings().playbackSpeed);
+          void (() => { const e = effectivePlayback(getEQSettings()); return setNativePlaybackSpeed(e.speed, e.pitch); })();
         });
         // Silent evidence of mid-song break-ups on real phones (already rate
         // limited natively): stream ran dry vs audio starved vs load failure.
@@ -3088,7 +3088,7 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             window.dispatchEvent(new CustomEvent('uf-native-playback-failed', { detail: { seq: mySeq, message: 'native startup timeout' } }));
           }, 15000);
           reapplyNativeEqSoon();
-          void setNativePlaybackSpeed(getEQSettings().playbackSpeed);
+          void (() => { const e = effectivePlayback(getEQSettings()); return setNativePlaybackSpeed(e.speed, e.pitch); })();
           return;
         }
 

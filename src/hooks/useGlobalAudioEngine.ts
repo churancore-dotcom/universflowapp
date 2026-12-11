@@ -1,7 +1,7 @@
 import { playerProgressStore } from '@/lib/playerProgressStore';
 import { useEffect, useState } from 'react';
 import { bypassAudioElement, connectAudioElement, getState, setBands, setReverb, setSpatial, setLateNight, setHeadphoneSurround, setStudioSpace as engineSetStudioSpace, setVocalMix, setInstrumentalMix, resume, subscribe } from '@/lib/audioEngine';
-import { getEQSettings, hasWebAudioEffects, roomStrengthFactor } from '@/lib/eqSettings';
+import { getEQSettings, hasWebAudioEffects, roomStrengthFactor, effectivePlayback } from '@/lib/eqSettings';
 import { getRuntimePremium } from '@/lib/premiumState';
 import { getActiveStemMix, isDefaultMix } from '@/lib/stemLab';
 import {
@@ -132,7 +132,8 @@ export function useGlobalAudioEngine(
 
           vocalMix: stem.vocals,
           instrumentalMix: stem.backing,
-          playbackSpeed: s.playbackSpeed,
+          playbackSpeed: effectivePlayback(s).speed,
+          playbackPitch: effectivePlayback(s).pitch,
         });
         await setNativeStemMix(100, 100, 0, 50);
         return;
@@ -164,12 +165,13 @@ export function useGlobalAudioEngine(
         virtualizerStrength: space.virt,
         ...nativeSpatialSettings(s),
         loudnessGainMb: Math.max(lateNightMb, space.loud, stemMakeupMb),
-        reverbAmount: Math.max(s.reverb, space.reverb),
+        reverbAmount: Math.max(effectivePlayback(s).reverb, space.reverb),
         space: space.geo ? { ...space.geo, wet: Math.min(100, Math.round(space.geo.wet * roomStrengthFactor(s.roomStrength))), kind: s.studioSpace } : null,
 
         vocalMix: stem.vocals,
         instrumentalMix: stem.backing,
-        playbackSpeed: s.playbackSpeed,
+        playbackSpeed: effectivePlayback(s).speed,
+        playbackPitch: effectivePlayback(s).pitch,
       });
       if (revision !== nativeApplyRevision) return;
       // The PCM stem processor is the only thing that can hear these four, so
@@ -238,12 +240,15 @@ export function useGlobalAudioEngine(
         ? saved
         : { ...saved, bands: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], bassBoost: 0, reverb: 0,
             spatialAudio: false, studioSpace: 'off' as const, lateNight: false,
-            headphoneSurround: false, harmonicExciter: 0, stereoWidth: 50, playbackSpeed: 1 };
+            headphoneSurround: false, harmonicExciter: 0, stereoWidth: 50, playbackSpeed: 1, vibe: 'normal' as const };
       const stem = premium ? getActiveStemMix() : { vocals: 100, backing: 100, shine: 0, width: 50 };
 
       // Always honor playback rate — native <audio> property, no graph needed.
-      audioElement.playbackRate = s.playbackSpeed;
-      playerProgressStore.setRate(s.playbackSpeed);
+      const eff = effectivePlayback(s);
+      // Vibes are tape-style: pitch follows speed (deep Slowed, bright Nightcore).
+      audioElement.preservesPitch = s.vibe === 'normal' || !s.vibe;
+      audioElement.playbackRate = eff.speed;
+      playerProgressStore.setRate(eff.speed);
 
       // Always push the native AudioEffect chain on Android — that path is
       // what's actually audible while ExoPlayer is active. Cheap no-op on web.

@@ -1045,8 +1045,9 @@ class ExoPlayerPlugin : Plugin() {
     @PluginMethod
     fun setPlaybackSpeed(call: PluginCall) {
         val speed = (call.getDouble("speed") ?: 1.0).coerceIn(0.5, 2.0).toFloat()
+        val pitch = (call.getDouble("pitch") ?: 1.0).coerceIn(0.5, 2.0).toFloat()
         runWhenReady(5_000L, { call.reject("Audio service unavailable") }) {
-            service()?.applyPlaybackSpeed(speed)
+            service()?.applyPlaybackSpeed(speed, pitch)
             call.resolve()
         }
     }
@@ -1089,6 +1090,7 @@ class ExoPlayerPlugin : Plugin() {
         val vocal = (call.getInt("vocalMix") ?: 100).coerceIn(0, 100)
         val instrumental = (call.getInt("instrumentalMix") ?: 100).coerceIn(0, 100)
         val speed = (call.getDouble("playbackSpeed") ?: 1.0).coerceIn(0.5, 2.0).toFloat()
+        val pitch = (call.getDouble("playbackPitch") ?: 1.0).coerceIn(0.5, 2.0).toFloat()
 
         runWhenReady(5_000L, { call.reject("Audio service unavailable") }) {
             val svc = service()
@@ -1122,7 +1124,7 @@ class ExoPlayerPlugin : Plugin() {
             // Stem Lab owns the native stem processor independently. Reapplying
             // EQ must never overwrite the active per-song remix.
             svc.ensureEffectsBound(forceReapply = true)
-            svc.applyPlaybackSpeed(speed)
+            svc.applyPlaybackSpeed(speed, pitch)
             svc.applyReverb(reverb)
             svc.persistEffectState()
 

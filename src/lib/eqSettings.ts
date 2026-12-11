@@ -2,6 +2,8 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import type { StudioSpaceId } from '@/lib/audioEngine';
 
+export type SoundVibe = 'normal' | 'slowed' | 'nightcore';
+
 export const EQ_SETTINGS_KEY = 'eq_settings';
 
 export interface EQSettings {
@@ -20,6 +22,8 @@ export interface EQSettings {
   /** 0..100 — how strongly the chosen Studio Space is heard. 0 = light, 50 = normal, 100 = full. */
   roomStrength: number;
   activePreset: string;
+  /** Slowed + Reverb / Nightcore: changes speed AND pitch together (tape style). */
+  vibe: SoundVibe;
 }
 
 export const DEFAULT_EQ_SETTINGS: EQSettings = {
@@ -35,7 +39,15 @@ export const DEFAULT_EQ_SETTINGS: EQSettings = {
   stereoWidth: 50,
   roomStrength: 50,
   activePreset: 'flat',
+  vibe: 'normal',
 };
+
+/** Effective playback for a vibe: tape-style speed+pitch, plus a reverb floor for Slowed. */
+export function effectivePlayback(s: Pick<EQSettings, 'playbackSpeed' | 'vibe' | 'reverb'>) {
+  if (s.vibe === 'slowed') return { speed: 0.85, pitch: 0.85, reverb: Math.max(s.reverb, 30) };
+  if (s.vibe === 'nightcore') return { speed: 1.2, pitch: 1.2, reverb: s.reverb };
+  return { speed: s.playbackSpeed, pitch: 1, reverb: s.reverb };
+}
 
 const listeners = new Set<() => void>();
 let currentSettings: EQSettings = readLocalSettings();
@@ -61,6 +73,7 @@ export function normalizeEQSettings(input: Partial<EQSettings> | null | undefine
     stereoWidth: clamp(input?.stereoWidth, 0, 100, DEFAULT_EQ_SETTINGS.stereoWidth),
     roomStrength: clamp(input?.roomStrength, 0, 100, DEFAULT_EQ_SETTINGS.roomStrength),
     activePreset: input?.activePreset || DEFAULT_EQ_SETTINGS.activePreset,
+    vibe: input?.vibe === 'slowed' || input?.vibe === 'nightcore' ? input.vibe : 'normal',
   };
 }
 
@@ -111,6 +124,7 @@ export function useEQSettings() {
 export function isEqActive(settings = currentSettings): boolean {
   if (hasWebAudioEffects(settings)) return true;
   if (settings.playbackSpeed && settings.playbackSpeed !== 1) return true;
+  if (settings.vibe && settings.vibe !== 'normal') return true;
   return false;
 }
 
