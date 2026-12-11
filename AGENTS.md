@@ -53,3 +53,5 @@
 - EQ sliders map 1:1 to native bands using analog-matched (Vicanek) peaking; RBJ near Nyquist made treble inert.
 - APK server-function calls go through `nativeServerFetch` (start.ts serverFns.fetch) to the live site with its own origin header, because the bundled https://localhost shell has no server and returns HTML; client code must still validate server-function reply shapes before rendering.
 - googlevideo loads in bounded ranges; reopens reuse the URL until expiry/rejection.
+
+- Rule: Sound vibes (Slowed/Nightcore) set speed and pitch together via eqSettings.effectivePlayback; native PlaybackParameters(speed, pitch), web preservesPitch=false.
