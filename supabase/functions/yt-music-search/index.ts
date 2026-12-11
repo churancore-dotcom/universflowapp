@@ -851,8 +851,8 @@ serve(async (req) => {
       const gl = typeof country === 'string' && /^[A-Z]{2}$/i.test(country) ? country.toUpperCase() : 'US';
       const results = await getLocalizedNewReleases(gl, limit);
       if (results.length === 0) {
-        return new Response(JSON.stringify({ success: false, error: 'No new releases' }), {
-          status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        return new Response(JSON.stringify({ success: true, results: [], source: 'youtube-music-new-releases' }), {
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         });
       }
       await persistSearchResults(adminClient, results);
