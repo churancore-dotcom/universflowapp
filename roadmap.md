@@ -144,3 +144,6 @@
 
 ## Workspace connections
 - [x] GitHub API and Google Search Console linked in new workspace
+
+- [x] Big Cover player option + softer cover edges
+- [x] Reconnect GitHub API and Google Search Console in new workspace
