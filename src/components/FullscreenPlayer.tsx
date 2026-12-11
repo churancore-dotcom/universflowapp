@@ -20,7 +20,7 @@ import EqualizerModal from './EqualizerModal';
 import PremiumLockOverlay from './PremiumLockOverlay';
 import QueueDrawer from './QueueDrawer';
 import FollowArtistButton from './FollowArtistButton';
-import SongArtwork from './SongArtwork';
+import SongArtwork, { preloadArtwork } from './SongArtwork';
 import type { Song } from '@/contexts/PlayerContext';
 import { fetchLyrics } from '@/lib/lyrics';
 import { triggerHaptic } from '@/hooks/useHaptics';
@@ -49,9 +49,9 @@ const songInfoVariants = {
 };
 
 const albumArtVariants = {
-  initial: { opacity: 0, scale: 0.88, rotate: -2 },
-  animate: { opacity: 1, scale: 1, rotate: 0, transition: { type: "spring" as const, stiffness: 300, damping: 25, mass: 0.8 } },
-  exit: { opacity: 0, scale: 0.92, rotate: 2, transition: { duration: 0.25 } },
+  initial: { opacity: 0, scale: 0.97 },
+  animate: { opacity: 1, scale: 1, transition: { duration: 0.22, ease: [0.22, 1, 0.36, 1] as const } },
+  exit: { opacity: 0, transition: { duration: 0.18, ease: 'easeOut' as const } },
 };
 
 const VolumeSlider = memo(function VolumeSlider({
@@ -107,6 +107,14 @@ const FullscreenPlayer = memo(function FullscreenPlayer() {
   const [showMomentPremium, setShowMomentPremium] = useState(false);
   const [momentPositionMs, setMomentPositionMs] = useState(0);
   const [showLyrics, setShowLyrics] = useState(false);
+  // Warm the next two covers so skipping songs swaps artwork instantly.
+  useEffect(() => {
+    if (!currentSong) return;
+    const i = queue.findIndex((s) => s.id === currentSong.id);
+    if (i < 0) return;
+    for (const next of queue.slice(i + 1, i + 3)) preloadArtwork(next, 760);
+    if (i > 0) preloadArtwork(queue[i - 1], 760);
+  }, [currentSong?.id, queue]);
   const [direction, setDirection] = useState(0);
   // Local seek-drag state — prevents the live `progress` updates from snapping
   // the slider thumb back while the user is dragging it.

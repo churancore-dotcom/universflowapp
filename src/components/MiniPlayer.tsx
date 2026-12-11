@@ -22,9 +22,9 @@ const songInfoVariants = {
 };
 
 const albumArtVariants = {
-  initial: { opacity: 0, scale: 0.8, rotate: -5 },
-  animate: { opacity: 1, scale: 1, rotate: 0, transition: { type: "spring" as const, stiffness: 400, damping: 25 } },
-  exit: { opacity: 0, scale: 0.8, rotate: 5, transition: { duration: 0.15 } },
+  initial: { opacity: 0, scale: 0.97 },
+  animate: { opacity: 1, scale: 1, transition: { duration: 0.22, ease: [0.22, 1, 0.36, 1] as const } },
+  exit: { opacity: 0, transition: { duration: 0.18, ease: 'easeOut' as const } },
 };
 
 const MiniPlayer = memo(function MiniPlayer() {

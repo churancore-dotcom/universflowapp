@@ -22,6 +22,15 @@ interface Props {
  * (upgraded provider URL → YouTube hq → mq → default) before falling back to a
  * labelled note tile, so a queue never shows a blank square.
  */
+export function preloadArtwork(song: Props['song'], size: number): void {
+  if (typeof Image === 'undefined') return;
+  const first = candidatesFor(song, size)[0];
+  if (!first) return;
+  const img = new Image();
+  img.decoding = 'async';
+  img.src = first;
+}
+
 function candidatesFor(song: Props['song'], size: number): string[] {
   const out: string[] = [];
   const cover = song.cover_url || '';
