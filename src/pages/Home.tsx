@@ -357,7 +357,7 @@ const Home = () => {
                 {hydrated ? greetingForHour(signals.hour) : 'Welcome'}
               </p>
               <h1 className="font-display text-[26px] leading-none tracking-[0.06em] uppercase text-foreground mt-1.5">
-                UNIVERS FLOW
+                UNIVERS <span className="text-primary">FLOW</span>
               </h1>
 
             </div>

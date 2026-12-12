@@ -192,7 +192,7 @@ const Auth = () => {
               className="mt-6 text-[38px] leading-none font-display tracking-wide text-foreground"
               transition={{ type: 'spring', stiffness: 260, damping: 32, mass: 0.7 }}
             >
-              Universflow
+              Univers<span className="text-primary">Flow</span>
               <span className="sr-only"> — Sign in to stream and download music</span>
             </motion.h1>
             <p className="mt-2 text-[10.5px] tracking-[0.28em] uppercase text-muted-foreground/80">
@@ -377,7 +377,7 @@ const Auth = () => {
         </motion.div>
 
         <p className="relative z-10 text-[10px] tracking-[0.22em] uppercase text-muted-foreground/50 mt-8">
-          Universflow · Built for music lovers
+          Univers<span className="text-primary">Flow</span> · Built for music lovers
         </p>
       </main>
       <ForgotPasswordModal

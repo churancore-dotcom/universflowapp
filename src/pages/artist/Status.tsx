@@ -401,7 +401,7 @@ function Shell({ children, backTo = '/artist/status' }: { children: React.ReactN
           )}
           <h1 className="text-[15px] font-semibold tracking-tight">Artist Verification</h1>
           <span className="ml-1 text-[9.5px] tracking-[0.28em] uppercase text-muted-foreground/55 font-semibold">
-            Universflow
+            Univers<span className="text-primary">Flow</span>
           </span>
         </div>
       </header>

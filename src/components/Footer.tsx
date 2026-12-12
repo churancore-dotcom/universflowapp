@@ -29,7 +29,7 @@ const Footer = () => {
         </div>
         <span className="text-sm font-bold">
           <span className="gradient-text">Univers</span>
-          <span className="text-white/90">Flow</span>
+          <span className="text-primary">Flow</span>
         </span>
       </div>
 

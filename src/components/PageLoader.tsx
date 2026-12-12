@@ -20,7 +20,7 @@ export default function PageLoader() {
           </g>
         </svg>
       </div>
-      <p className="uf-loading-name">UNIVERS FLOW</p>
+      <p className="uf-loading-name">UNIVERS <span className="text-primary">FLOW</span></p>
     </div>
   );
 }

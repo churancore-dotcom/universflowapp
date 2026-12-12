@@ -279,7 +279,7 @@ const ArtistAuth = () => {
             Back
           </Link>
           <span className="text-[9.5px] tracking-[0.32em] uppercase text-muted-foreground/60 font-semibold">
-            Universflow / Artists
+            Univers<span className="text-primary">Flow</span> / Artists
           </span>
         </div>
 
@@ -826,7 +826,7 @@ const ArtistAuth = () => {
           </p>
 
           <p className="text-[10px] tracking-[0.22em] uppercase text-muted-foreground/40 mt-6 mb-2 text-center">
-            Universflow for Artists
+            Univers<span className="text-primary">Flow</span> for Artists
           </p>
         </section>
       </div>

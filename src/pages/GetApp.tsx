@@ -86,7 +86,7 @@ const GetApp = () => {
             </div>
 
             <h1 className="mt-6 text-[40px] leading-[1.05] font-black tracking-tight">
-              Universflow <br />
+              Univers<span className="text-primary">Flow</span> <br />
               <span className="bg-gradient-to-r from-[#FF2D55] via-[#FF6A88] to-[#FF2D55] bg-clip-text text-transparent">
                 for Android.
               </span>
@@ -198,7 +198,7 @@ const GetApp = () => {
         <footer className="px-5 py-8 text-center text-[11px] text-white/60 border-t border-white/5">
           <div className="flex items-center justify-center gap-2 mb-3">
             <img src={appLogo} alt="" className="w-4 h-4 rounded-full object-contain" />
-            <span className="font-bold tracking-widest text-white/80">UNIVERS FLOW</span>
+            <span className="font-bold tracking-widest text-white/80">UNIVERS <span className="text-primary">FLOW</span></span>
           </div>
           <div className="space-x-3">
             <Link to="/premium" className="hover:text-white">Premium</Link>

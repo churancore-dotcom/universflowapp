@@ -70,7 +70,7 @@ const SplashScreen = forwardRef<HTMLDivElement, SplashScreenProps>(({ onComplete
         <div
           className="mt-5 font-display text-xl font-semibold text-foreground"
         >
-          UNIVERS FLOW
+          UNIVERS <span className="text-primary">FLOW</span>
         </div>
       </div>
     </div>

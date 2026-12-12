@@ -115,7 +115,7 @@ const VerifyEmail = () => {
           >
             Univers
           </span>
-          <span className="text-foreground ml-1.5 font-light">Flow</span>
+          <span className="text-primary ml-1.5 font-light">Flow</span>
           <span className="sr-only"> — Verify your email</span>
         </h1>
 
