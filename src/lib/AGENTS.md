@@ -6,3 +6,4 @@
 - Queue helpers preserve active playback; Play Next overrides shuffle so explicit choices win.
 - Playlist reorder saves atomically against owner-checked expected row IDs to reject stale writes; reads use position, added_at, then id.
 - Sound vibes set speed+pitch together via effectivePlayback (tape style).
+- Discover shelf seeds from saved + recently played songs and never shows songs the listener already knows (discoveryShelf).

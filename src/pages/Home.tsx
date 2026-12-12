@@ -245,6 +245,36 @@ const Home = () => {
       return out;
     },
   });
+  // Discover: NEW songs similar to what this listener saved and played.
+  const { data: discoverRaw = [] } = useQuery({
+    queryKey: ['home', 'discover-v1', user?.id ?? 'anon'],
+    enabled: !isOffline && !!user?.id,
+    staleTime: 30 * 60 * 1000,
+    gcTime: 2 * 60 * 60 * 1000,
+    queryFn: async (): Promise<Song[]> => {
+      const [{ loadLibrarySongs }, { fetchSongMix }, { interleaveSeeds, buildDiscoveryShelf }] = await Promise.all([
+        import('@/lib/streamSongs'), import('@/lib/similarSongs'), import('@/lib/discoveryShelf'),
+      ]);
+      const saved = ((await loadLibrarySongs(user!.id).catch(() => [])) || []) as Song[];
+      const played = readLocalRecent(user?.id ?? null).map((e) => e.song).filter(Boolean) as Song[];
+      const seeds = interleaveSeeds(saved, played, 4);
+      if (!seeds.length) return [];
+      const mixes = await Promise.allSettled(seeds.map((seed) => {
+        const videoId = /^yt-video:([\w-]{11})/.exec(seed.audio_url || '')?.[1];
+        return fetchSongMix(videoId ? { title: seed.title, artist: seed.artist, videoId } : { title: seed.title, artist: seed.artist }, 15);
+      }));
+      type T = { id: string; title: string; artist: string; album?: string; cover_url?: string; audio_url?: string; videoId?: string; duration?: number };
+      const lists = mixes.map((r) => (r.status === 'fulfilled' ? r.value : [])) as T[][];
+      return buildDiscoveryShelf(lists, [...saved, ...played], 24).map((t) => ({
+        id: t.id, title: t.title, artist: t.artist, album: t.album,
+        cover_url: upgradeThumb(t.cover_url),
+        audio_url: t.audio_url || (t.videoId ? `yt-video:${t.videoId}` : 'resolving'),
+        duration: t.duration,
+      } as Song));
+    },
+  });
+  const discover = useMemo(() => cleanRail(discoverRaw.filter((s) => !isSpamSong(s)), { requireCover: true }), [discoverRaw]);
+
   const personal = useMemo(() => {
     const own = cleanRail(tasteSongs.filter((s) => !isSpamSong(s)), { requireCover: true });
     const chart = clean.length ? clean : allSongs;
@@ -399,6 +429,7 @@ const Home = () => {
                 subtitle={taste.signalCount >= 5 ? 'Based on what you play' : 'Start here — it learns as you listen'}
               />
               {artistRails[0] && <SongCardRail eyebrow="Because you listen to" title={artistRails[0][0]} songs={artistRails[0][1]} size="lg" />}
+              {discover.length >= 4 && <SongCardRail eyebrow="New to you" title="Discover" songs={discover} size="lg" />}
               <SongCardRail eyebrow="Keep exploring" title="More in your mix" songs={deeperPicks} />
               {artistRails.slice(1).map(([name, list]) => (
                 <SongCardRail key={name} eyebrow="More from" title={name} songs={list} />
