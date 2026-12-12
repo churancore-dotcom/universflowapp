@@ -50,7 +50,7 @@ export default function AccessHub() {
   return (
     <FadeTransition>
       <SEOHead
-        title="Get access to Univers Flow for Artists"
+        title="Get access to UNIVERS FLOW for Artists"
         description="Claim your artist profile, join an artist's team, or request label access on Univers Flow."
       />
       <div className="min-h-[100dvh] bg-background text-white overflow-x-hidden">
@@ -64,7 +64,7 @@ export default function AccessHub() {
             <div className="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-[0.18em]
                             text-[#FF2D55] bg-[#FF2D55]/10 border border-[#FF2D55]/25
                             px-2.5 py-1 rounded-full mb-4">
-              <Music2 className="w-3 h-3" /> Univers Flow for Artists
+              <Music2 className="w-3 h-3" /> UNIVERS FLOW for Artists
             </div>
             <h1 className="text-[34px] leading-[1.05] font-bold tracking-tight">
               Get access to<br/>your artist tools.

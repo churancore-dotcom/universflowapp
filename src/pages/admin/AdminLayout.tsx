@@ -113,7 +113,7 @@ const SidebarContent = memo(({ currentPath, onNavigate, onClose, onLogout, showC
             <Music className="w-5 h-5 text-primary-foreground" />
           </div>
           <div>
-            <h1 className="font-display font-bold text-lg">Univers Flow</h1>
+            <h1 className="font-display font-bold text-lg">UNIVERS FLOW</h1>
             <p className="text-xs text-muted-foreground">Admin Panel</p>
           </div>
         </div>

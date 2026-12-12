@@ -198,7 +198,7 @@ const GetApp = () => {
         <footer className="px-5 py-8 text-center text-[11px] text-white/60 border-t border-white/5">
           <div className="flex items-center justify-center gap-2 mb-3">
             <img src={appLogo} alt="" className="w-4 h-4 rounded-full object-contain" />
-            <span className="font-bold tracking-widest text-white/80">UNIVERSFLOW</span>
+            <span className="font-bold tracking-widest text-white/80">UNIVERS FLOW</span>
           </div>
           <div className="space-x-3">
             <Link to="/premium" className="hover:text-white">Premium</Link>
