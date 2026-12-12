@@ -11,7 +11,7 @@ const SongCardRail = ({ title, eyebrow, songs, size = 'md', hidePlayAll = false 
   if (songs.length < 4) return null;
   const w = size === 'lg' ? 'w-[200px]' : 'w-[148px]';
   return (
-    <section className="uf-rail mt-10 relative z-10">
+    <section className="uf-rail-section mt-10 relative z-10">
       <div className="px-6 flex items-end justify-between">
         <div className="min-w-0">
           {eyebrow && <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-primary">{eyebrow}</p>}
