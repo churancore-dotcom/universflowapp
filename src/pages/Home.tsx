@@ -364,21 +364,24 @@ const Home = () => {
 
 
             <button
-              onClick={() => { triggerHaptic('selection'); setQueueOpen(true); }}
+              onPointerDown={() => triggerHaptic('selection')}
+              onClick={() => setQueueOpen(true)}
               aria-label="Open queue"
               className="w-9 h-9 rounded-full flex items-center justify-center text-muted-foreground active:scale-90 transition-transform"
             >
               <ListMusic className="w-[18px] h-[18px]" />
             </button>
             <button
-              onClick={() => { triggerHaptic('selection'); setEqOpen(true); }}
+              onPointerDown={() => triggerHaptic('selection')}
+              onClick={() => setEqOpen(true)}
               aria-label="Open equalizer"
               className="w-9 h-9 rounded-full flex items-center justify-center text-muted-foreground active:scale-90 transition-transform"
             >
               <SlidersHorizontal className="w-[18px] h-[18px]" />
             </button>
             <motion.button
-              onClick={() => { triggerHaptic('selection'); navigate('/profile'); }}
+              onPointerDown={() => triggerHaptic('selection')}
+              onClick={() => navigate('/profile')}
               aria-label="Open profile"
               className="w-9 h-9 shrink-0 rounded-full overflow-hidden bg-card border border-border/70 flex items-center justify-center"
               whileTap={{ scale: 0.92 }}

@@ -258,7 +258,6 @@ const FullscreenPlayer = memo(function FullscreenPlayer() {
   }, [hasPlayer, sheetY, setExpanded]);
 
   const handleNext = useCallback(() => {
-    triggerHaptic('impactMedium');
     setDirection(1);
     nextSong();
   }, [nextSong]);

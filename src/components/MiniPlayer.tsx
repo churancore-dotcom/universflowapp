@@ -51,32 +51,25 @@ const MiniPlayer = memo(function MiniPlayer() {
 
   const handleTogglePlay = useCallback((e: React.MouseEvent) => {
     e.stopPropagation();
-    triggerHaptic('impactMedium');
     togglePlay();
   }, [togglePlay]);
 
   const handleNextSong = useCallback((e?: React.MouseEvent) => {
     e?.stopPropagation();
-    triggerHaptic('impactLight');
     nextSong();
   }, [nextSong]);
 
   const handlePrevSong = useCallback(() => {
-    triggerHaptic('impactLight');
     prevSong();
   }, [prevSong]);
 
   const handleStopSong = useCallback((e: React.MouseEvent) => {
     e.stopPropagation();
-    triggerHaptic('impactLight');
     stopSong();
   }, [stopSong]);
 
   const handleExpand = useCallback(() => {
-    if (!isDragging) {
-      triggerHaptic('impactLight');
-      setExpanded(true);
-    }
+    if (!isDragging) setExpanded(true);
   }, [setExpanded, isDragging]);
 
   const handleDragStart = useCallback(() => {

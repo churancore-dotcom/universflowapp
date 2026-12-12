@@ -101,10 +101,8 @@ const BottomNav = memo(function BottomNav() {
                 aria-selected={isActive}
                 aria-current={isActive ? 'page' : undefined}
                 tabIndex={isActive || (activeIndex === -1 && idx === 0) ? 0 : -1}
-                onClick={() => {
-                  triggerHaptic('selection');
-                  navigate(item.path);
-                }}
+                onPointerDown={() => triggerHaptic('selection')}
+                onClick={() => navigate(item.path)}
                 onKeyDown={(e) => handleKeyDown(e, idx)}
                 onPointerEnter={() => { void router.preloadRoute({ to: item.path }); }}
                 onFocus={() => { void router.preloadRoute({ to: item.path }); }}

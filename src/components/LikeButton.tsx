@@ -34,9 +34,12 @@ const LikeButton = memo(({ songId, song, size = 'md', className = '' }: LikeButt
       aria-label={isLiked ? 'Unlike song' : 'Like song'}
       aria-pressed={isLiked}
       className={`rounded-full flex items-center justify-center relative transition-colors ${sizeClasses[size]} ${className}`}
-      onClick={(e) => {
+      onPointerDown={(e) => {
         e.stopPropagation();
         triggerHaptic(isLiked ? 'impactLight' : 'impactMedium');
+      }}
+      onClick={(e) => {
+        e.stopPropagation();
         toggleLike();
       }}
       whileTap={{ scale: 0.9 }}

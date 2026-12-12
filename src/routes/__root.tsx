@@ -60,7 +60,10 @@ if (typeof window !== "undefined" && !window.__ufBooted) {
   void import("@/lib/median");
   void import("@/lib/sentry").then((m) => m.initSentry());
   void import("@/lib/capacitorBoot").then((m) => m.initCapacitorNative());
-  void import("@/hooks/useHaptics").then((m) => m.getHapticsEnabled());
+  void import("@/hooks/useHaptics").then((m) => {
+    m.getHapticsEnabled();
+    m.preloadHaptics();
+  });
   void import("@/lib/buildInfo").then(({ BUILD_INFO }) => {
     document.documentElement.dataset.appVersion = BUILD_INFO.version;
     document.documentElement.dataset.appRefresh = BUILD_INFO.refreshedAt;

@@ -109,10 +109,10 @@ export function prewarmSongs(songs?: Array<WarmableSong | null | undefined> | nu
 }
 
 /** Spread onto any tappable song element to warm on finger-down. */
-export function prewarmIntentProps(song?: WarmableSong | null) {
+export function prewarmIntentProps(song?: WarmableSong | null, onPress?: () => void) {
   const warm = () => prewarmSong(song);
   return {
-    onPointerDown: warm,
+    onPointerDown: () => { warm(); onPress?.(); },
     onPointerEnter: warm,
     onTouchStart: warm,
   } as const;

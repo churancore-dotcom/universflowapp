@@ -1,39 +1,75 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
+import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 import { isMedianApp, getMedian } from '@/lib/median';
 
 type HapticStyle = 'impactLight' | 'impactMedium' | 'impactHeavy' | 'selection' | 'success' | 'warning' | 'error';
 
 const isCapacitorNative = Capacitor.isNativePlatform();
 
+const vibrationPatterns: Record<HapticStyle, number | number[]> = {
+  impactLight: 10,
+  impactMedium: 20,
+  impactHeavy: 30,
+  selection: 5,
+  success: [10, 50, 10],
+  warning: [20, 40, 20],
+  error: [30, 50, 30, 50, 30],
+};
 
-async function triggerCapacitorHaptic(style: HapticStyle): Promise<boolean> {
+const vibrateFallback = (style: HapticStyle) => {
+  if (typeof navigator === 'undefined' || !('vibrate' in navigator)) return;
+  try { navigator.vibrate(vibrationPatterns[style]); } catch { /* Vibration is unsupported or blocked. */ }
+};
+
+// The plugin is imported once with this module, not fetched after a finger lands.
+// Every bridge call starts synchronously; only its completion is observed later.
+function triggerCapacitorHaptic(style: HapticStyle): boolean {
   if (!isCapacitorNative) return false;
   try {
-    const { Haptics, ImpactStyle, NotificationType } = await import('@capacitor/haptics');
+    let completion: Promise<void>;
     switch (style) {
       case 'impactLight':
-        await Haptics.impact({ style: ImpactStyle.Light }); return true;
+        completion = Haptics.impact({ style: ImpactStyle.Light });
+        break;
       case 'impactMedium':
-        await Haptics.impact({ style: ImpactStyle.Medium }); return true;
+        completion = Haptics.impact({ style: ImpactStyle.Medium });
+        break;
       case 'impactHeavy':
-        await Haptics.impact({ style: ImpactStyle.Heavy }); return true;
+        completion = Haptics.impact({ style: ImpactStyle.Heavy });
+        break;
       case 'selection':
-        await Haptics.selectionStart(); await Haptics.selectionEnd(); return true;
+        // selectionStart/End alone never vibrate on Android. The changed call
+        // between them is the actual light tick.
+        void Haptics.selectionStart().catch(() => {});
+        completion = Haptics.selectionChanged();
+        void Haptics.selectionEnd().catch(() => {});
+        break;
       case 'success':
-        await Haptics.notification({ type: NotificationType.Success }); return true;
+        completion = Haptics.notification({ type: NotificationType.Success });
+        break;
       case 'warning':
-        await Haptics.notification({ type: NotificationType.Warning }); return true;
+        completion = Haptics.notification({ type: NotificationType.Warning });
+        break;
       case 'error':
-        await Haptics.notification({ type: NotificationType.Error }); return true;
+        completion = Haptics.notification({ type: NotificationType.Error });
+        break;
     }
+    void completion.catch(() => vibrateFallback(style));
+    return true;
   } catch {
     return false;
   }
-  return false;
 }
 
-
+/** Warm the native plugin without making a sound or vibration. */
+export const preloadHaptics = () => {
+  if (!isCapacitorNative) return;
+  try {
+    void Haptics.selectionStart().catch(() => {});
+    void Haptics.selectionEnd().catch(() => {});
+  } catch { /* The web fallback remains available if the plugin is absent. */ }
+};
 
 // Global haptics enabled state (can be toggled from settings)
 let hapticsEnabled = true;
@@ -49,7 +85,10 @@ export const getHapticsEnabled = () => {
   if (typeof window !== 'undefined') {
     const stored = localStorage.getItem('haptics_enabled');
     if (stored !== null) {
-      hapticsEnabled = JSON.parse(stored);
+      try {
+        const parsed: unknown = JSON.parse(stored);
+        if (typeof parsed === 'boolean') hapticsEnabled = parsed;
+      } catch { /* Keep the default when storage contains malformed JSON. */ }
     }
   }
   return hapticsEnabled;
@@ -61,6 +100,13 @@ if (typeof window !== 'undefined') {
 }
 
 type MedianType = Awaited<ReturnType<typeof getMedian>>;
+
+const triggerMedianHaptic = (median: MedianType, style: HapticStyle) => {
+  const medianStyle = style === 'selection' || style === 'success' || style === 'warning' || style === 'error'
+    ? 'impactLight'
+    : style;
+  median.haptics.trigger({ style: medianStyle });
+};
 
 export const useHaptics = () => {
   const [median, setMedian] = useState<MedianType | null>(null);
@@ -75,44 +121,22 @@ export const useHaptics = () => {
 
     // 1) Capacitor native (preferred on installed app)
     if (isCapacitorNative) {
-      triggerCapacitorHaptic(style).then((ok) => {
-        if (ok) return;
-        if ('vibrate' in navigator) { try { navigator.vibrate(10); } catch { /* noop */ } }
-      });
+      if (!triggerCapacitorHaptic(style)) vibrateFallback(style);
       return;
     }
 
     // 2) Median bridge (legacy native shell)
     if (isMedianApp && median) {
       try {
-        const medianStyle = style === 'selection' || style === 'success' || style === 'warning' || style === 'error'
-          ? 'impactLight'
-          : style;
-        median.haptics.trigger({ style: medianStyle });
+        triggerMedianHaptic(median, style);
         return;
       } catch (error) {
         console.warn('Median haptics failed:', error);
       }
     }
 
-
     // Web Vibration API fallback
-    if ('vibrate' in navigator) {
-      try {
-        const patterns: Record<HapticStyle, number | number[]> = {
-          impactLight: 10,
-          impactMedium: 20,
-          impactHeavy: 30,
-          selection: 5,
-          success: [10, 50, 10],
-          warning: [20, 40, 20],
-          error: [30, 50, 30, 50, 30],
-        };
-        navigator.vibrate(patterns[style]);
-      } catch {
-        // Vibration not supported or blocked
-      }
-    }
+    vibrateFallback(style);
   }, [median]);
 
   const light = useCallback(() => trigger('impactLight'), [trigger]);
@@ -142,48 +166,22 @@ export const triggerHaptic = (style: HapticStyle = 'impactLight') => {
   if (!hapticsEnabled) return;
 
   if (isCapacitorNative) {
-    triggerCapacitorHaptic(style).then((ok) => {
-      if (!ok && 'vibrate' in navigator) {
-        try { navigator.vibrate(10); } catch { /* noop */ }
-      }
-    });
+    if (!triggerCapacitorHaptic(style)) vibrateFallback(style);
     return;
   }
 
   if (isMedianApp) {
     getMedian().then((Median) => {
       try {
-        const medianStyle = style === 'selection' || style === 'success' || style === 'warning' || style === 'error'
-          ? 'impactLight'
-          : style;
-        Median.haptics.trigger({ style: medianStyle });
+        triggerMedianHaptic(Median, style);
       } catch {
-        // Fallback to vibration
-        if ('vibrate' in navigator) {
-          navigator.vibrate(10);
-        }
+        vibrateFallback(style);
       }
-    });
+    }).catch(() => vibrateFallback(style));
     return;
   }
 
-
-  if ('vibrate' in navigator) {
-    try {
-      const patterns: Record<HapticStyle, number | number[]> = {
-        impactLight: 10,
-        impactMedium: 20,
-        impactHeavy: 30,
-        selection: 5,
-        success: [10, 50, 10],
-        warning: [20, 40, 20],
-        error: [30, 50, 30, 50, 30],
-      };
-      navigator.vibrate(patterns[style]);
-    } catch {
-      // Vibration not supported
-    }
-  }
+  vibrateFallback(style);
 };
 
 export default useHaptics;

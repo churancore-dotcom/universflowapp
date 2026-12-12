@@ -1,4 +1,5 @@
 import { memo, useCallback, useRef, useState } from 'react';
+import { triggerHaptic } from '@/hooks/useHaptics';
 
 interface Props {
   seed: string;
@@ -15,6 +16,8 @@ export const WaveSeekBar = memo(function WaveSeekBar({ seed: _seed, progress, du
   const safeDur = duration > 0 ? duration : 0;
   const shown = scrub ?? progress;
   const ratio = safeDur > 0 ? Math.min(1, Math.max(0, shown / safeDur)) : 0;
+  const lastHapticBucket = useRef<number | null>(null);
+  const lastHapticAt = useRef(Number.NEGATIVE_INFINITY);
 
   const timeAt = useCallback((clientX: number) => {
     const el = ref.current;
@@ -25,12 +28,24 @@ export const WaveSeekBar = memo(function WaveSeekBar({ seed: _seed, progress, du
 
   const scrubRef = useRef<number | null>(null);
   const update = (t: number | null) => { scrubRef.current = t; setScrub(t); onScrub?.(t); };
+  const tickAt = (time: number) => {
+    if (safeDur <= 0) return;
+    // Forty small detents across the song, rate-limited so fast drags do not
+    // queue overlapping native vibrations.
+    const bucket = Math.round((time / safeDur) * 40);
+    const now = performance.now();
+    if (bucket === lastHapticBucket.current || now - lastHapticAt.current < 35) return;
+    lastHapticBucket.current = bucket;
+    lastHapticAt.current = now;
+    triggerHaptic('selection');
+  };
   // Commit the last dragged position even when Android cancels the touch
   // (pointercancel / lost capture) instead of silently dropping the seek.
   const commit = (t?: number) => {
     const target = t ?? scrubRef.current;
     if (target === null || target === undefined) return;
     update(null);
+    lastHapticBucket.current = null;
     onSeek(target);
   };
 
@@ -48,11 +63,15 @@ export const WaveSeekBar = memo(function WaveSeekBar({ seed: _seed, progress, du
       onPointerDown={(e) => {
         if (safeDur <= 0) return;
         e.currentTarget.setPointerCapture(e.pointerId);
-        update(timeAt(e.clientX));
+        const time = timeAt(e.clientX);
+        tickAt(time);
+        update(time);
       }}
       onPointerMove={(e) => {
         if (scrubRef.current === null) return;
-        update(timeAt(e.clientX));
+        const time = timeAt(e.clientX);
+        tickAt(time);
+        update(time);
       }}
       onPointerUp={(e) => {
         if (scrubRef.current === null) return;
@@ -62,8 +81,14 @@ export const WaveSeekBar = memo(function WaveSeekBar({ seed: _seed, progress, du
       onLostPointerCapture={() => commit()}
       onKeyDown={(e) => {
         if (safeDur <= 0) return;
-        if (e.key === 'ArrowRight') onSeek(Math.min(safeDur, progress + 5));
-        if (e.key === 'ArrowLeft') onSeek(Math.max(0, progress - 5));
+        if (e.key === 'ArrowRight') {
+          triggerHaptic('selection');
+          onSeek(Math.min(safeDur, progress + 5));
+        }
+        if (e.key === 'ArrowLeft') {
+          triggerHaptic('selection');
+          onSeek(Math.max(0, progress - 5));
+        }
       }}
     >
       {/* Played part: a moving water-style wave. Remaining part: flat line. */}

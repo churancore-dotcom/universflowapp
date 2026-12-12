@@ -45,7 +45,6 @@ const SongCard = memo(({ song, index = 0, sectionSongs }: SongCardProps) => {
   }, [index, song]);
 
   const handleClick = useCallback(() => {
-    triggerHaptic('impactLight');
     if (isCurrentSong) {
       togglePlay();
     } else {
@@ -56,7 +55,6 @@ const SongCard = memo(({ song, index = 0, sectionSongs }: SongCardProps) => {
 
   const handleAddToPlaylist = useCallback((e: React.MouseEvent) => {
     e.stopPropagation();
-    triggerHaptic('selection');
     setShowAddToPlaylist(true);
   }, []);
 

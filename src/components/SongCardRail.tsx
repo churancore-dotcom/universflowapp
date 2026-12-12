@@ -18,7 +18,8 @@ const SongCardRail = ({ title, eyebrow, songs, size = 'md', hidePlayAll = false 
           <h2 className="font-display text-[22px] leading-none uppercase mt-1 truncate">{title}</h2>
         </div>
         {!hidePlayAll && <button
-          onClick={() => { triggerHaptic('selection'); playSong(songs[0], null, songs); }}
+          onPointerDown={() => triggerHaptic('selection')}
+          onClick={() => playSong(songs[0], null, songs)}
           className="uf-rail-play shrink-0 rounded-full border border-border/70 px-3.5 py-1.5 text-[12px] font-semibold active:scale-95 transition-transform"
         >
           Play all
@@ -29,7 +30,8 @@ const SongCardRail = ({ title, eyebrow, songs, size = 'md', hidePlayAll = false 
           {songs.slice(0, 12).map((song, i) => (
             <button
               key={songFingerprint(song)}
-              onClick={() => { triggerHaptic('selection'); playSong(song, null, [...songs.slice(i), ...songs.slice(0, i)]); }}
+              onPointerDown={() => triggerHaptic('selection')}
+              onClick={() => playSong(song, null, [...songs.slice(i), ...songs.slice(0, i)])}
               className={`${w} shrink-0 text-left active:scale-[0.97] transition-transform`}
             >
               <div className="uf-song-art relative aspect-square rounded-[18px] overflow-hidden bg-muted">
