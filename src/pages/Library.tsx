@@ -270,7 +270,7 @@ const Library = () => {
         <header className="flex-shrink-0 z-30 px-3 pt-3 pb-2 safe-area-pt">
           
           <RoseHero
-            eyebrow="Universflow"
+            eyebrow="UNIVERS FLOW"
             title="YOUR LIBRARY"
             subtitle={
               <span>

@@ -350,14 +350,14 @@ const Home = () => {
         />
 
         {/* ── Header: real personal stat, no generic greeting ── */}
-        <header className="shrink-0 z-30 px-6 pt-6 pb-4 safe-area-pt bg-background/70 backdrop-blur-2xl border-b border-border/40">
+        <header className="uf-home-header flex-shrink-0 z-30 px-6 pt-6 pb-4 safe-area-pt">
           <div className="flex items-center gap-3">
             <div className="min-w-0 flex-1">
-              <p className="text-[13px] font-semibold text-muted-foreground">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-muted-foreground/70">
                 {hydrated ? greetingForHour(signals.hour) : 'Welcome'}
               </p>
-              <h1 className="text-[32px] font-extrabold leading-none tracking-[-0.03em] text-foreground mt-1">
-                Univers<span className="text-primary">flow</span>
+              <h1 className="font-display text-[26px] leading-none tracking-[0.06em] uppercase text-foreground mt-1.5">
+                UNIVERS FLOW
               </h1>
 
             </div>
@@ -366,21 +366,21 @@ const Home = () => {
             <button
               onClick={() => { triggerHaptic('selection'); setQueueOpen(true); }}
               aria-label="Open queue"
-              className="w-9 h-9 rounded-full flex items-center justify-center text-foreground/80 border border-border/60 bg-card/40 backdrop-blur-md active:scale-90 transition-transform"
+              className="w-9 h-9 rounded-full flex items-center justify-center text-muted-foreground active:scale-90 transition-transform"
             >
               <ListMusic className="w-[18px] h-[18px]" />
             </button>
             <button
               onClick={() => { triggerHaptic('selection'); setEqOpen(true); }}
               aria-label="Open equalizer"
-              className="w-9 h-9 rounded-full flex items-center justify-center text-foreground/80 border border-border/60 bg-card/40 backdrop-blur-md active:scale-90 transition-transform"
+              className="w-9 h-9 rounded-full flex items-center justify-center text-muted-foreground active:scale-90 transition-transform"
             >
               <SlidersHorizontal className="w-[18px] h-[18px]" />
             </button>
             <motion.button
               onClick={() => { triggerHaptic('selection'); navigate('/profile'); }}
               aria-label="Open profile"
-              className="w-9 h-9 shrink-0 rounded-full overflow-hidden bg-card border border-border/70 ring-2 ring-primary/40 ring-offset-2 ring-offset-background flex items-center justify-center"
+              className="w-9 h-9 shrink-0 rounded-full overflow-hidden bg-card border border-border/70 flex items-center justify-center"
               whileTap={{ scale: 0.92 }}
             >
               {userAvatar ? (

@@ -1935,3 +1935,57 @@ html.ios-glass-lite .bg-secondary {
 }
 
 /* Motion Canvas: slow living cover (Ken Burns drift) + drifting blurred backdrop. */
+
+/* ========== Liquid Glass mode: A–Z surface pass (html.ios-glass only) ========== */
+html.ios-glass .uf-home-header,
+html.ios-glass header.sticky,
+html.ios-glass header.fixed {
+  background: var(--lg-fill), var(--lg-base);
+  backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat));
+  border-bottom: 0.5px solid var(--lg-rim);
+  box-shadow: var(--lg-inner);
+}
+html.ios-glass .uf-rail-play,
+html.ios-glass button.rounded-full.border,
+html.ios-glass a.rounded-full.border {
+  background: var(--lg-fill), var(--lg-base);
+  backdrop-filter: blur(20px) saturate(var(--lg-sat));
+  border-color: var(--lg-rim) !important;
+  box-shadow: var(--lg-inner), 0 8px 24px -12px hsl(0 0% 0% / 0.6);
+  color: var(--foreground);
+}
+html.ios-glass .uf-song-art {
+  border-radius: 22px;
+  box-shadow: inset 0 0 0 0.5px var(--lg-rim), 0 18px 40px -18px hsl(0 0% 0% / 0.85);
+}
+html.ios-glass .uf-song-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(160deg, hsl(0 0% 100% / 0.22) 0%, transparent 35%, transparent 70%, hsl(0 0% 100% / 0.06) 100%);
+  box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.35);
+}
+html.ios-glass input,
+html.ios-glass textarea,
+html.ios-glass select {
+  background: var(--lg-fill), var(--lg-base) !important;
+  backdrop-filter: blur(24px) saturate(var(--lg-sat));
+  border-color: var(--lg-rim) !important;
+  border-radius: 16px;
+}
+html.ios-glass [role="dialog"],
+html.ios-glass [role="menu"],
+html.ios-glass [data-sonner-toast] {
+  background: var(--lg-fill), var(--lg-base) !important;
+  backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat));
+  border: 0.5px solid var(--lg-rim) !important;
+  box-shadow: var(--lg-shadow), var(--lg-inner);
+}
+html.ios-glass h1, html.ios-glass h2 { letter-spacing: -0.02em; }
+html.ios-glass button, html.ios-glass a {
+  transition: transform 0.35s cubic-bezier(0.32, 0.72, 0, 1), background-color 0.25s ease;
+}
+html.ios-glass-lite .uf-home-header,
+html.ios-glass-lite input, html.ios-glass-lite [role="dialog"] { backdrop-filter: blur(14px); }
