@@ -14,14 +14,14 @@ const SongCardRail = ({ title, eyebrow, songs, size = 'md' }: { title: string; e
     <section className="mt-10 relative z-10">
       <div className="px-6 flex items-end justify-between">
         <div className="min-w-0">
-          {eyebrow && <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-primary">{eyebrow}</p>}
+          {eyebrow && <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.24em] text-primary"><span className="w-1.5 h-1.5 rounded-full bg-primary shadow-[0_0_8px_var(--primary)]" />{eyebrow}</p>}
           <h2 className="font-display text-[22px] leading-none uppercase mt-1 truncate">{title}</h2>
         </div>
         <button
           onClick={() => { triggerHaptic('selection'); playSong(songs[0], null, songs); }}
-          className="shrink-0 rounded-full border border-border/70 px-3.5 py-1.5 text-[12px] font-semibold active:scale-95 transition-transform"
+          className="shrink-0 inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 text-primary px-3.5 py-1.5 text-[12px] font-semibold active:scale-95 transition-transform"
         >
-          Play all
+          <Play className="w-3 h-3" fill="currentColor" />Play all
         </button>
       </div>
       <div className="mt-4 overflow-x-auto hide-scrollbar" style={{ WebkitOverflowScrolling: 'touch' }}>
@@ -32,9 +32,10 @@ const SongCardRail = ({ title, eyebrow, songs, size = 'md' }: { title: string; e
               onClick={() => { triggerHaptic('selection'); playSong(song, null, [...songs.slice(i), ...songs.slice(0, i)]); }}
               className={`${w} shrink-0 text-left active:scale-[0.97] transition-transform`}
             >
-              <div className="relative aspect-square rounded-[18px] overflow-hidden bg-muted">
+              <div className="relative aspect-square rounded-[18px] overflow-hidden bg-muted ring-1 ring-inset ring-foreground/10 shadow-[0_12px_30px_-14px_rgba(0,0,0,0.9)]">
                 <OptimizedImage src={song.cover_url} alt={song.title} className="w-full h-full" />
-                <span className="absolute right-2 bottom-2 w-8 h-8 rounded-full bg-primary text-primary-foreground grid place-items-center shadow-lg">
+                <span className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-linear-to-t from-background/70 to-transparent" />
+                <span className="absolute right-2 bottom-2 w-8 h-8 rounded-full bg-primary text-primary-foreground grid place-items-center shadow-[0_6px_18px_-4px_var(--primary)]">
                   <Play className="w-3.5 h-3.5 ml-0.5" fill="currentColor" />
                 </span>
               </div>

@@ -357,7 +357,7 @@ const Home = () => {
                 {hydrated ? greetingForHour(signals.hour) : 'Welcome'}
               </p>
               <h1 className="font-display text-[26px] leading-none tracking-[0.06em] uppercase text-foreground mt-1.5">
-                Universflow
+                Univers<span className="text-primary">flow</span>
               </h1>
 
             </div>
@@ -366,21 +366,21 @@ const Home = () => {
             <button
               onClick={() => { triggerHaptic('selection'); setQueueOpen(true); }}
               aria-label="Open queue"
-              className="w-9 h-9 rounded-full flex items-center justify-center text-muted-foreground active:scale-90 transition-transform"
+              className="w-9 h-9 rounded-full flex items-center justify-center text-foreground/80 border border-border/60 bg-card/40 backdrop-blur-md active:scale-90 transition-transform"
             >
               <ListMusic className="w-[18px] h-[18px]" />
             </button>
             <button
               onClick={() => { triggerHaptic('selection'); setEqOpen(true); }}
               aria-label="Open equalizer"
-              className="w-9 h-9 rounded-full flex items-center justify-center text-muted-foreground active:scale-90 transition-transform"
+              className="w-9 h-9 rounded-full flex items-center justify-center text-foreground/80 border border-border/60 bg-card/40 backdrop-blur-md active:scale-90 transition-transform"
             >
               <SlidersHorizontal className="w-[18px] h-[18px]" />
             </button>
             <motion.button
               onClick={() => { triggerHaptic('selection'); navigate('/profile'); }}
               aria-label="Open profile"
-              className="w-9 h-9 shrink-0 rounded-full overflow-hidden bg-card border border-border/70 flex items-center justify-center"
+              className="w-9 h-9 shrink-0 rounded-full overflow-hidden bg-card border border-border/70 ring-2 ring-primary/40 ring-offset-2 ring-offset-background flex items-center justify-center"
               whileTap={{ scale: 0.92 }}
             >
               {userAvatar ? (
