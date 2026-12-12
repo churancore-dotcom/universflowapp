@@ -350,13 +350,13 @@ const Home = () => {
         />
 
         {/* ── Header: real personal stat, no generic greeting ── */}
-        <header className="flex-shrink-0 z-30 px-6 pt-6 pb-4 safe-area-pt">
+        <header className="shrink-0 z-30 px-6 pt-6 pb-4 safe-area-pt bg-background/70 backdrop-blur-2xl border-b border-border/40">
           <div className="flex items-center gap-3">
             <div className="min-w-0 flex-1">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-muted-foreground/70">
+              <p className="text-[13px] font-semibold text-muted-foreground">
                 {hydrated ? greetingForHour(signals.hour) : 'Welcome'}
               </p>
-              <h1 className="font-display text-[26px] leading-none tracking-[0.06em] uppercase text-foreground mt-1.5">
+              <h1 className="text-[32px] font-extrabold leading-none tracking-[-0.03em] text-foreground mt-1">
                 Univers<span className="text-primary">flow</span>
               </h1>
 
@@ -429,7 +429,7 @@ const Home = () => {
                 subtitle={taste.signalCount >= 5 ? 'Based on what you play' : 'Start here — it learns as you listen'}
               />
               {artistRails[0] && <SongCardRail eyebrow="Because you listen to" title={artistRails[0][0]} songs={artistRails[0][1]} size="lg" />}
-              {discover.length >= 4 && <SongCardRail eyebrow="New to you" title="Discover" songs={discover} size="lg" />}
+              {discover.length >= 4 && <SongCardRail eyebrow="New to you" title="Discover" songs={discover} size="lg" hidePlayAll />}
               <SongCardRail eyebrow="Keep exploring" title="More in your mix" songs={deeperPicks} />
               {artistRails.slice(1).map(([name, list]) => (
                 <SongCardRail key={name} eyebrow="More from" title={name} songs={list} />
