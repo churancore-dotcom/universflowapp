@@ -1,5 +1,11 @@
 # Roadmap
 
+## Current request — Whole Android audit
+- [ ] Audit native playback, lifecycle, downloads, startup and Android bridge behavior without changing the layout or sound tuning.
+- [ ] Fix confirmed defects and add focused regression coverage.
+- [ ] Run available app/native checks and inspect the preview build.
+- [ ] Report physical-phone checks separately; no Android SDK, emulator or phone is available in this sandbox.
+
 ## Current request — Navigation and workspace connections
 - [x] Recheck and relink GitHub API and Google Search Console after the additional workspace move at 12:35 UTC; both live reads succeeded.
 - [x] Extend touch feedback to menu actions, Settings Back and Library tabs without duplicate ticks.
