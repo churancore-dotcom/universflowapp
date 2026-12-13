@@ -83,8 +83,10 @@ const MiniPlayer = memo(function MiniPlayer() {
       triggerHaptic('impactMedium');
       setExpanded(true);
     } else if (offset.x < -SWIPE_HORIZONTAL_THRESHOLD || velocity.x < -500) {
+      triggerHaptic('impactLight');
       handleNextSong();
     } else if (offset.x > SWIPE_HORIZONTAL_THRESHOLD || velocity.x > 500) {
+      triggerHaptic('impactLight');
       handlePrevSong();
     }
 
@@ -124,6 +126,7 @@ const MiniPlayer = memo(function MiniPlayer() {
           dragElastic={{ left: 0.3, right: 0.3, top: 0.2, bottom: 0 }}
           onDragStart={handleDragStart}
           onDragEnd={handleDragEnd}
+          onPointerDown={() => triggerHaptic('selection')}
           onClick={handleExpand}
           whileTap={{ scale: isDragging ? 1 : 0.99 }}
         >
@@ -196,6 +199,7 @@ const MiniPlayer = memo(function MiniPlayer() {
             <div className="flex items-center gap-0">
               <motion.button
                 className="w-10 h-10 min-w-[40px] rounded-full flex items-center justify-center"
+                onPointerDown={(e) => { e.stopPropagation(); triggerHaptic('impactLight'); }}
                 onClick={(e) => { e.stopPropagation(); handlePrevSong(); }}
                 aria-label="Previous song"
                 whileTap={{ scale: 0.85, x: -3 }}
@@ -205,6 +209,7 @@ const MiniPlayer = memo(function MiniPlayer() {
               </motion.button>
               <motion.button
                 className="w-12 h-12 min-w-[48px] rounded-full flex items-center justify-center bg-primary shadow-md"
+                onPointerDown={(e) => { e.stopPropagation(); triggerHaptic('impactMedium'); }}
                 onClick={handleTogglePlay}
                 aria-label={isPlaying ? 'Pause' : 'Play'}
                 whileTap={{ scale: 0.85 }}
@@ -226,6 +231,7 @@ const MiniPlayer = memo(function MiniPlayer() {
               
               <motion.button
                 className="w-12 h-12 min-w-[48px] rounded-full flex items-center justify-center"
+                onPointerDown={(e) => { e.stopPropagation(); triggerHaptic('impactLight'); }}
                 onClick={handleNextSong}
                 aria-label="Next song"
                 whileTap={{ scale: 0.85, x: 3 }}
@@ -236,6 +242,7 @@ const MiniPlayer = memo(function MiniPlayer() {
 
               <motion.button
                 className="w-10 h-10 min-w-[40px] rounded-full flex items-center justify-center"
+                onPointerDown={(e) => { e.stopPropagation(); triggerHaptic('impactLight'); }}
                 onClick={handleStopSong}
                 aria-label="Close player"
                 whileTap={{ scale: 0.85 }}

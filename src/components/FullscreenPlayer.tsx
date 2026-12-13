@@ -278,7 +278,6 @@ const FullscreenPlayer = memo(function FullscreenPlayer() {
   }, [currentSong, user, nextSong]);
 
   const handlePrev = useCallback(() => {
-    triggerHaptic('impactMedium');
     setDirection(-1);
     prevSong();
   }, [prevSong]);
@@ -489,7 +488,8 @@ const FullscreenPlayer = memo(function FullscreenPlayer() {
               <div className="flex items-center justify-center gap-5">
                 <motion.button 
                   className={`w-11 h-11 flex items-center justify-center rounded-full transition-colors ${shuffle ? 'text-primary bg-primary/15' : 'text-muted-foreground'}`} 
-                  onClick={() => { triggerHaptic('impactLight'); toggleShuffle(); }}
+                  onPointerDown={() => triggerHaptic('selection')}
+                  onClick={() => { toggleShuffle(); }}
                   whileTap={{ scale: 0.85 }}
                   aria-label={shuffle ? 'Disable shuffle' : 'Enable shuffle'}
                   aria-pressed={shuffle}
@@ -499,6 +499,7 @@ const FullscreenPlayer = memo(function FullscreenPlayer() {
 
                 <motion.button 
                   className="w-14 h-14 flex items-center justify-center" 
+                  onPointerDown={() => triggerHaptic('impactLight')}
                   onClick={handlePrev}
                   whileTap={{ scale: 0.8, x: -4 }}
                   aria-label="Previous track"
@@ -508,7 +509,8 @@ const FullscreenPlayer = memo(function FullscreenPlayer() {
                 
                 <motion.button 
                   className="w-[74px] h-[74px] rounded-full bg-primary flex items-center justify-center shadow-xl ring-2 ring-primary/30"
-                  onClick={() => { triggerHaptic('impactHeavy'); togglePlay(); }}
+                  onPointerDown={() => triggerHaptic('impactMedium')}
+                  onClick={() => { togglePlay(); }}
                   whileTap={{ scale: 0.9 }}
                   aria-label={isPlaying ? 'Pause' : 'Play'}
                 >
@@ -531,6 +533,7 @@ const FullscreenPlayer = memo(function FullscreenPlayer() {
                 
                 <motion.button 
                   className="w-14 h-14 flex items-center justify-center" 
+                  onPointerDown={() => triggerHaptic('impactLight')}
                   onClick={handleNext}
                   whileTap={{ scale: 0.8, x: 4 }}
                   aria-label="Next track"
@@ -540,7 +543,8 @@ const FullscreenPlayer = memo(function FullscreenPlayer() {
 
                 <motion.button 
                   className={`w-11 h-11 flex items-center justify-center rounded-full transition-colors ${repeat !== 'off' ? 'text-primary bg-primary/15' : 'text-muted-foreground'}`} 
-                  onClick={() => { triggerHaptic('impactLight'); toggleRepeat(); }}
+                  onPointerDown={() => triggerHaptic('selection')}
+                  onClick={() => { toggleRepeat(); }}
                   whileTap={{ scale: 0.85 }}
                   aria-label={`Repeat mode: ${repeat}`}
                 >

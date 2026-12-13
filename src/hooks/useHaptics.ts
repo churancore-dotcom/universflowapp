@@ -41,9 +41,9 @@ function triggerCapacitorHaptic(style: HapticStyle): boolean {
       case 'selection':
         // selectionStart/End alone never vibrate on Android. The changed call
         // between them is the actual light tick.
-        void Haptics.selectionStart().catch(() => {});
-        completion = Haptics.selectionChanged();
-        void Haptics.selectionEnd().catch(() => {});
+        completion = Haptics.selectionStart()
+          .then(() => Haptics.selectionChanged())
+          .finally(() => Haptics.selectionEnd());
         break;
       case 'success':
         completion = Haptics.notification({ type: NotificationType.Success });
@@ -66,8 +66,9 @@ function triggerCapacitorHaptic(style: HapticStyle): boolean {
 export const preloadHaptics = () => {
   if (!isCapacitorNative) return;
   try {
-    void Haptics.selectionStart().catch(() => {});
-    void Haptics.selectionEnd().catch(() => {});
+    void Haptics.selectionStart()
+      .then(() => Haptics.selectionEnd())
+      .catch(() => {});
   } catch { /* The web fallback remains available if the plugin is absent. */ }
 };
 
@@ -112,8 +113,10 @@ export const useHaptics = () => {
   const [median, setMedian] = useState<MedianType | null>(null);
 
   useEffect(() => {
-    if (!isMedianApp) return;
-    getMedian().then(setMedian);
+    if (!isMedianApp || isCapacitorNative) return;
+    let active = true;
+    void getMedian().then(value => { if (active) setMedian(value); }).catch(() => {});
+    return () => { active = false; };
   }, []);
 
   const trigger = useCallback((style: HapticStyle = 'impactLight') => {

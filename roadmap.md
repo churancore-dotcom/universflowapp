@@ -1,5 +1,11 @@
 # Roadmap
 
+## Current request — Native haptic touches
+- [x] Load the native feedback plugin ahead of taps and fix missing selection ticks.
+- [x] Add finger-down feedback to song cards, navigation, hearts, and playback controls; keep visuals and seeking unchanged.
+- [x] Nine touch-feedback regressions passed; signed-in Home-to-Search navigation verified at 427×764 with no page errors.
+- [ ] Verify vibration feel on an installed Android APK: requires a physical phone.
+
 ## Current request — 9 December: do all updates reach GitHub and the APK
 - [x] Confirm every change is pushed to GitHub automatically and each push to main starts an APK build that replaces the website download on success.
 - [ ] Confirm build #1098 (bass fix + hall reverb) finishes and universflow.in serves the new APK: watcher running, phone listening still needed.

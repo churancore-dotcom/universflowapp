@@ -67,7 +67,7 @@ const SongCard = memo(({ song, index = 0, sectionSongs }: SongCardProps) => {
       <motion.div
         className="relative aspect-square rounded-3xl overflow-hidden cursor-pointer"
         onClick={handleClick}
-        {...prewarmIntentProps(song)}
+        {...prewarmIntentProps(song, () => triggerHaptic(isCurrentSong ? 'impactMedium' : 'selection'))}
         whileTap={{ scale: 0.95 }}
         transition={{ type: "spring", stiffness: 400, damping: 25 }}
         style={{
@@ -135,6 +135,7 @@ const SongCard = memo(({ song, index = 0, sectionSongs }: SongCardProps) => {
             className="w-8 h-8 rounded-full bg-black/50 backdrop-blur-md"
           />
           <button
+            onPointerDown={(e) => { e.stopPropagation(); triggerHaptic('selection'); }}
             onClick={handleAddToPlaylist}
             className="w-8 h-8 rounded-full bg-black/50 backdrop-blur-md flex items-center justify-center text-foreground/80 active:bg-black/70 transition-colors"
           >
