@@ -320,7 +320,7 @@ const Profile = () => {
         path="/profile"
       />
       <div className="h-[100dvh] flex flex-col overflow-hidden bg-background">
-        <main id="main-scrollable-area" className="flex-1 overflow-y-auto pb-36 safe-area-pt" style={{ WebkitOverflowScrolling: 'touch' }}>
+        <main id="main-scrollable-area" className="flex-1 overflow-y-auto pb-36 safe-area-pt" style={{ WebkitOverflowScrolling: 'touch', overflowAnchor: 'none' }}>
           <header className="px-5 pt-4 flex items-center justify-between">
             <h1 className="text-[28px] font-bold tracking-tight">Profile</h1>
             <button onClick={() => navigate('/settings')} aria-label="Settings"

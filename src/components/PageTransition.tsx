@@ -1,6 +1,7 @@
 import { motion, Transition, useReducedMotion } from 'framer-motion';
 import { ReactNode, forwardRef, useRef, useMemo } from 'react';
 import { useLocation } from '@/lib/router-compat';
+import { usePageScroll } from '@/hooks/usePageScroll';
 import { primaryTabIndex } from '@/lib/navigation';
 import { NavDirectionContext, useNavDirection } from '@/contexts/NavDirectionContext';
 
@@ -90,10 +91,13 @@ FadeTransition.displayName = 'FadeTransition';
 
 export const TabTransition = ({ children, className = '' }: PageTransitionProps) => {
   useNavDirection();
+  const root = useRef<HTMLDivElement>(null);
+  usePageScroll(root);
   const reducedMotion = useReducedMotion();
   return (
     <motion.div
       className={className}
+      ref={root}
       style={{ willChange: 'transform, opacity' }}
       initial={reducedMotion ? false : { opacity: 0, y: 4 }}
       animate={{ opacity: 1, y: 0 }}

@@ -1,6 +1,7 @@
 import PageLoader from "./components/PageLoader";
 import { QueryClient } from "@tanstack/react-query";
 import { createRouter } from "@tanstack/react-router";
+import { primaryTabIndex } from "./lib/navigation";
 import { routeTree } from "./routeTree.gen";
 
 export const getRouter = () => {
@@ -21,10 +22,10 @@ export const getRouter = () => {
   const router = createRouter({
     routeTree,
     context: { queryClient },
-    scrollRestoration: true,
+    // Listener screens mount after their access gate; usePageScroll owns them.
+    scrollRestoration: ({ location }) => primaryTabIndex(location.pathname) === -1,
     defaultPreload: 'intent',
     defaultPreloadDelay: 0,
-    scrollToTopSelectors: ['#main-scrollable-area'],
     defaultPendingComponent: PageLoader,
     defaultPendingMs: 0,
     defaultPendingMinMs: 0,

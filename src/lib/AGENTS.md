@@ -8,4 +8,4 @@
 - Sound vibes set speed+pitch together via effectivePlayback (tape style).
 - Discover shelf seeds from saved + recently played songs and never shows songs the listener already knows (discoveryShelf).
 
-- Primary navigation uses navigation.ts for aliases and reselect scrolling; stable main-scrollable-area IDs let the router restore content scroll without affecting sheets.
+- Primary navigation uses navigation.ts for aliases and reselect scrolling; stable main-scrollable-area IDs and usePageScroll restore lazy listener content per history entry with a bounded session-only cache, never affecting sheets.

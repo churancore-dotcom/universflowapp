@@ -404,7 +404,7 @@ const Home = () => {
           id="main-scrollable-area"
           data-scroll-container
           className="flex-1 overflow-y-auto overflow-x-hidden pb-40 relative z-10"
-          style={{ WebkitOverflowScrolling: 'touch' }}
+          style={{ WebkitOverflowScrolling: 'touch', overflowAnchor: 'none' }}
           {...pullToRefresh.handlers}
         >
           <PullToRefreshIndicator
