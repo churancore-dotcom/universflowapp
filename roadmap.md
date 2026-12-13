@@ -1,5 +1,12 @@
 # Roadmap
 
+## Current request — Navigation and workspace connections
+- [ ] Extend touch feedback to menus, back controls and Library tabs without duplicate ticks.
+- [ ] Add current-tab scroll-to-top and improve page preloading/scroll restoration without changing the look.
+- [ ] Run navigation regressions and check signed-in page switching.
+- [x] Link and verify GitHub API and Google Search Console in the new workspace (both live reads succeeded).
+- [ ] Verify vibration feel on Android: requires a physical phone.
+
 ## Current request — Native haptic touches
 - [x] Load the native feedback plugin ahead of taps and fix missing selection ticks.
 - [x] Add finger-down feedback to song cards, navigation, hearts, and playback controls; keep visuals and seeking unchanged.

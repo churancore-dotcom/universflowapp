@@ -7,3 +7,5 @@
 - Playlist reorder saves atomically against owner-checked expected row IDs to reject stale writes; reads use position, added_at, then id.
 - Sound vibes set speed+pitch together via effectivePlayback (tape style).
 - Discover shelf seeds from saved + recently played songs and never shows songs the listener already knows (discoveryShelf).
+
+- Primary navigation uses navigation.ts for aliases and reselect scrolling; stable main-scrollable-area IDs let the router restore content scroll without affecting sheets.

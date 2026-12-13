@@ -310,7 +310,7 @@ const Library = () => {
             </TabsList>
 
             {/* Content — scrollable */}
-            <div ref={scrollRef} className="flex-1 overflow-y-auto pb-32" style={{ WebkitOverflowScrolling: 'touch' }}>
+            <div id="main-scrollable-area" ref={scrollRef} className="flex-1 overflow-y-auto pb-32" style={{ WebkitOverflowScrolling: 'touch' }}>
               <TabsContent value="liked" className="mt-0 h-full">
                 <h2 className="font-display text-[32px] font-black uppercase tracking-[0.04em] leading-none mb-3 px-1">Liked Songs</h2>
                 {loading ? (

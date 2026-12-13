@@ -432,7 +432,7 @@ const Settings = () => {
             WebkitBackdropFilter: 'blur(40px)',
           }}
         >
-          <button onClick={() => navigate(-1)} className="flex items-center gap-0.5 px-2 py-2 -ml-1 text-primary">
+          <button onPointerDown={() => triggerHaptic('selection')} onClick={(event) => { if (event.detail === 0) triggerHaptic('selection'); navigate(-1); }} className="flex items-center gap-0.5 px-2 py-2 -ml-1 text-primary">
             <ChevronLeft className="w-5 h-5" />
             <span className="text-sm">Back</span>
           </button>

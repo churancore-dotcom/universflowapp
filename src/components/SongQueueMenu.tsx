@@ -15,8 +15,8 @@ export function SongQueueMenu({ song }: { song: Song }) {
       onPointerDown={e => { e.stopPropagation(); triggerHaptic('selection'); }}
       onClick={e => e.stopPropagation()}><MoreHorizontal /></Button></DropdownMenuTrigger>
     <DropdownMenuContent align="end" className="z-[90]" onClick={e => e.stopPropagation()}>
-      <DropdownMenuItem disabled={isCurrent} onSelect={() => { triggerHaptic('selection'); playNext(song); toast.success('Set to play next'); }}><ListEnd className="mr-2 size-4" />Play Next</DropdownMenuItem>
-      <DropdownMenuItem onSelect={() => { triggerHaptic('selection'); addToQueue(song); }}><ListPlus className="mr-2 size-4" />Add to Queue</DropdownMenuItem>
+      <DropdownMenuItem disabled={isCurrent} onSelect={() => { playNext(song); toast.success('Set to play next'); }}><ListEnd className="mr-2 size-4" />Play Next</DropdownMenuItem>
+      <DropdownMenuItem onSelect={() => { addToQueue(song); }}><ListPlus className="mr-2 size-4" />Add to Queue</DropdownMenuItem>
     </DropdownMenuContent>
   </DropdownMenu>;
 }

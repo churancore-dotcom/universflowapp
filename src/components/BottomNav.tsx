@@ -1,11 +1,14 @@
 import { useEffect, useRef, memo, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import { Headphones, Search, Library, User } from 'lucide-react';
-import { useLocation, useNavigate } from '@/lib/router-compat';
+import { Link, useLocation } from '@/lib/router-compat';
 import { useRouter } from '@tanstack/react-router';
 import { usePlayer } from '@/contexts/PlayerContext';
 import { triggerHaptic } from '@/hooks/useHaptics';
 import { useChromeVisibility } from '@/hooks/useChromeVisibility';
+import { primaryTabIndex, scrollPrimaryPageToTop } from '@/lib/navigation';
+
+const MotionLink = motion.create(Link);
 
 const navItems = [
   { icon: Headphones, label: 'Listen', path: '/' },
@@ -16,11 +19,10 @@ const navItems = [
 
 const BottomNav = memo(function BottomNav() {
   const location = useLocation();
-  const navigate = useNavigate();
   const router = useRouter();
   const { currentSong } = usePlayer();
   const isVisible = useChromeVisibility();
-  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const tabRefs = useRef<Array<HTMLAnchorElement | null>>([]);
 
   useEffect(() => {
     const warmRoutes = () => navItems.forEach((item) => { void router.preloadRoute({ to: item.path }); });
@@ -32,17 +34,18 @@ const BottomNav = memo(function BottomNav() {
       const id = idleWindow.requestIdleCallback(warmRoutes, { timeout: 4000 });
       return () => idleWindow.cancelIdleCallback?.(id);
     }
-    const id = window.setTimeout(warmRoutes, 3000);
+    const id = window.setTimeout(warmRoutes, 0);
     return () => window.clearTimeout(id);
   }, [router]);
 
-  const activeIndex = navItems.findIndex((item) => {
-    const path = location.pathname;
-    const isHome = path === '/' || path === '/index' || path === '/home';
-    return item.path === '/' ? isHome : path === item.path || path.startsWith(item.path + '/');
-  });
+  const activeIndex = primaryTabIndex(location.pathname);
 
-  const handleKeyDown = useCallback((e: React.KeyboardEvent, idx: number) => {
+  const handleKeyDown = useCallback((e: React.KeyboardEvent<HTMLAnchorElement>, idx: number) => {
+    if (e.key === ' ') {
+      e.preventDefault();
+      if (!e.repeat) e.currentTarget.click();
+      return;
+    }
     let next = -1;
     if (e.key === 'ArrowRight') next = (idx + 1) % navItems.length;
     else if (e.key === 'ArrowLeft') next = (idx - 1 + navItems.length) % navItems.length;
@@ -86,26 +89,31 @@ const BottomNav = memo(function BottomNav() {
           )}
 
           {navItems.map((item, idx) => {
-            const path = location.pathname;
-            const isHomeRoute = path === '/' || path === '/index' || path === '/home';
-            const isActive = item.path === '/' ? isHomeRoute : path === item.path || path.startsWith(item.path + '/');
+            const isActive = idx === activeIndex;
             const Icon = item.icon;
 
             return (
-              <motion.button
+              <MotionLink
                 key={item.path}
                 ref={(el) => { tabRefs.current[idx] = el; }}
-                type="button"
+                to={item.path}
+                preload="intent"
                 role="tab"
                 aria-label={item.label}
                 aria-selected={isActive}
                 aria-current={isActive ? 'page' : undefined}
                 tabIndex={isActive || (activeIndex === -1 && idx === 0) ? 0 : -1}
                 onPointerDown={() => triggerHaptic('selection')}
-                onClick={() => navigate(item.path)}
+                onClick={(event) => {
+                  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                  if (event.detail === 0) triggerHaptic('selection');
+                  const atRoot = location.pathname === item.path || (item.path === '/' && ['/home', '/index'].includes(location.pathname));
+                  if (atRoot) {
+                    event.preventDefault();
+                    scrollPrimaryPageToTop();
+                  }
+                }}
                 onKeyDown={(e) => handleKeyDown(e, idx)}
-                onPointerEnter={() => { void router.preloadRoute({ to: item.path }); }}
-                onFocus={() => { void router.preloadRoute({ to: item.path }); }}
                 whileTap={{ scale: 0.9 }}
                 className="relative flex items-center justify-center h-11 min-w-11 rounded-full shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2 focus-visible:ring-offset-black/60"
                 animate={{
@@ -149,7 +157,7 @@ const BottomNav = memo(function BottomNav() {
                     </motion.span>
                   )}
                 </div>
-              </motion.button>
+              </MotionLink>
             );
           })}
         </div>

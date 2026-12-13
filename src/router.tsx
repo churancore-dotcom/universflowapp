@@ -23,6 +23,8 @@ export const getRouter = () => {
     context: { queryClient },
     scrollRestoration: true,
     defaultPreload: 'intent',
+    defaultPreloadDelay: 0,
+    scrollToTopSelectors: ['#main-scrollable-area'],
     defaultPendingComponent: PageLoader,
     defaultPendingMs: 0,
     defaultPendingMinMs: 0,

@@ -1,6 +1,7 @@
 import { motion, Transition, useReducedMotion } from 'framer-motion';
 import { ReactNode, forwardRef, useRef, useMemo } from 'react';
 import { useLocation } from '@/lib/router-compat';
+import { primaryTabIndex } from '@/lib/navigation';
 import { NavDirectionContext, useNavDirection } from '@/contexts/NavDirectionContext';
 
 interface PageTransitionProps {
@@ -20,15 +21,12 @@ const pageTiming: Transition = {
   ease: [0.25, 0.46, 0.45, 0.94],
 };
 
-// Tab order for directional transitions
-const TAB_ORDER = ['/home', '/search', '/library', '/profile'];
-
 export const NavDirectionProvider = ({ children }: { children: ReactNode }) => {
   const location = useLocation();
-  const prevIndexRef = useRef(TAB_ORDER.indexOf(location.pathname));
+  const prevIndexRef = useRef(primaryTabIndex(location.pathname));
 
   const direction = useMemo(() => {
-    const currentIndex = TAB_ORDER.indexOf(location.pathname);
+    const currentIndex = primaryTabIndex(location.pathname);
     if (currentIndex === -1) return 0;
     const prev = prevIndexRef.current;
     prevIndexRef.current = currentIndex;
