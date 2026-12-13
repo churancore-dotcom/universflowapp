@@ -1,6 +1,7 @@
 # Roadmap
 
 ## Current request — Navigation and workspace connections
+- [ ] Recheck GitHub API and Google Search Console after the additional workspace move at 12:35 UTC.
 - [ ] Extend touch feedback to menus, back controls and Library tabs without duplicate ticks.
 - [ ] Add current-tab scroll-to-top and improve page preloading/scroll restoration without changing the look.
 - [ ] Run navigation regressions and check signed-in page switching.
