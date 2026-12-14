@@ -19,7 +19,8 @@ export function getOfflineUrl(songId: string | null | undefined): string | null 
   return urls.get(songId) ?? null;
 }
 
-export function unregisterOfflineUrl(songId: string): void {
+export function unregisterOfflineUrl(songId: string, expectedUrl?: string): void {
+  if (expectedUrl !== undefined && urls.get(songId) !== expectedUrl) return;
   urls.delete(songId);
 }
 

@@ -121,6 +121,26 @@ object OverlapMix {
     }
 }
 
+/** Queue edits use stable content identity; the positional prefix may change. */
+object NativeQueueIdentity {
+    private fun fingerprint(mediaId: String): String =
+        mediaId.substringAfter("::", mediaId).takeIf { it.isNotBlank() } ?: ""
+
+    fun matches(currentMediaId: String, suppliedMediaId: String): Boolean {
+        val expected = fingerprint(suppliedMediaId)
+        return expected.isNotEmpty() && fingerprint(currentMediaId) == expected
+    }
+}
+
+/** Invalidates a posted seek when native playback changes to another item. */
+class ItemTransitionEpoch {
+    private val value = java.util.concurrent.atomic.AtomicLong(0L)
+
+    fun snapshot(): Long = value.get()
+    fun onTransition(): Long = value.incrementAndGet()
+    fun isCurrent(snapshot: Long): Boolean = value.get() == snapshot
+}
+
 /** Briefly restarting audio is not proof that a failing stream recovered. */
 class PlaybackRetryBudget(private val maxRetries: Int = 2, private val stableMs: Long = 30_000L) {
     private var attempts = 0

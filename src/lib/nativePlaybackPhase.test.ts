@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { confirmsNativeStart, showsPlayIntent } from './nativePlaybackPhase';
+import { confirmsNativeStart, isNativeRepeatTransition, NativeRecoveryStability, showsPlayIntent } from './nativePlaybackPhase';
 
 describe('native starting vs playing', () => {
   it('starting shows intent but does not confirm audio', () => {

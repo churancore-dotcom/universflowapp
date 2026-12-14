@@ -71,3 +71,16 @@ export const findNativeQueueIndex = <T extends QueueSongIdentity>(songs: T[], me
   if (!fingerprint) return -1;
   return songs.findIndex((song) => getQueueFingerprint(song) === fingerprint);
 };
+
+/** Keep a delayed queue edit tied to the song that was current when scheduled. */
+export const resolveNativeQueueSync = <T extends QueueSongIdentity>(
+  songs: T[],
+  currentSong: T | null,
+): { songs: T[]; currentIndex: number } | null => {
+  if (!currentSong) return null;
+  const fingerprint = getQueueFingerprint(currentSong);
+  const currentIndex = songs.findIndex((song) => getQueueFingerprint(song) === fingerprint);
+  return currentIndex >= 0
+    ? { songs, currentIndex }
+    : { songs: [currentSong], currentIndex: 0 };
+};
