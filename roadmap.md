@@ -1,15 +1,15 @@
 # Roadmap
 
 ## Current request — Workspace connections
-- [ ] Relink and verify GitHub API after the latest workspace move.
-- [ ] Relink and verify Google Search Console after the latest workspace move.
+- [x] Relink and verify GitHub API after the latest workspace move; live account read succeeded.
+- [x] Relink and verify Google Search Console after the latest workspace move; verified properties read succeeded.
 - [x] Both connections passed live reads after the preceding workspace move.
 
 ## Current request — Whole Android audit
-- [ ] Audit native playback, lifecycle, downloads, startup and Android bridge behavior without changing the layout or sound tuning.
-- [ ] Fix confirmed defects and add focused regression coverage.
-- [ ] Run available app/native checks and inspect the preview build.
-- [ ] Report physical-phone checks separately; no Android SDK, emulator or phone is available in this sandbox.
+- [x] Audit native playback, lifecycle, downloads, startup and Android bridge behavior without changing the layout or sound tuning.
+- [x] Fix 14 confirmed defects across offline startup, queue/seek identity, recovery, event reconnection, listener cleanup, downloads and empty-service notifications; add focused regression coverage and run native tests for Play AABs.
+- [x] 270 app tests, focused reruns, compiled Kotlin state-machine smoke checks, preview build, signed-in online/offline/reconnect browser flow and independent review passed.
+- [ ] Verify a full APK build and real-phone lock-screen/background playback, activity recreation, Bluetooth/audio focus, download migration and update installation; no Android SDK emulator or physical phone is available here.
 
 ## Current request — Navigation and workspace connections
 - [x] Recheck and relink GitHub API and Google Search Console after the additional workspace move at 12:35 UTC; both live reads succeeded.
