@@ -11,14 +11,14 @@ import OptimizedImage from '@/components/OptimizedImage';
 const DISMISS_KEY = (uid: string) => `uf:remote-resume-dismissed:${uid}`;
 
 export default function CrossDeviceResume() {
-  const { user, isOffline } = useAuth();
+  const { user, isOffline, isConnectivityReady } = useAuth();
   const { currentSong, playSong, seek } = usePlayer();
   const { duration } = usePlayerProgress();
   const [row, setRow] = useState<RemotePlaybackRow | null>(null);
   const [pending, setPending] = useState<{ id: string; at: number } | null>(null);
 
   useEffect(() => {
-    if (!user || isOffline) { setRow(null); return; }
+    if (!user || isOffline || !isConnectivityReady) { setRow(null); return; }
     let alive = true;
     void supabase.from('playback_state')
       .select('song, queue, position_seconds, device_id, device_label, updated_at')
@@ -31,7 +31,7 @@ export default function CrossDeviceResume() {
       });
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.id, isOffline]);
+  }, [user?.id, isOffline, isConnectivityReady]);
 
   useEffect(() => {
     if (!pending || currentSong?.id !== pending.id || duration <= 0) return;

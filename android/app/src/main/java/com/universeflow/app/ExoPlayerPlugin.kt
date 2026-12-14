@@ -52,6 +52,7 @@ class ExoPlayerPlugin : Plugin() {
     private var playerListener: Player.Listener? = null
     @Volatile private var isStartingUp = false
     private val playGeneration = AtomicLong(0L)
+    private val itemTransitionEpoch = ItemTransitionEpoch()
     /** True while the app's screen is hidden behind another app. */
     @Volatile private var hostInBackground = false
     private var analyticsListener: AnalyticsListener? = null
@@ -164,7 +165,24 @@ class ExoPlayerPlugin : Plugin() {
         override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
             Log.d("ExoPlayerPlugin", "ServiceConnection.onServiceConnected")
             serviceConnected = true
+            runOnMain {
+                ensureListener(null)
+                service()?.player?.let { player ->
+                    emitPlaybackState(player)
+                    if (player.isPlaying) startProgress()
+                }
+            }
             drainPending()
+        }
+        override fun onNullBinding(name: ComponentName?) {
+            Log.w("ExoPlayerPlugin", "ServiceConnection.onNullBinding")
+            onServiceDisconnected(name)
+            try { context.applicationContext.unbindService(this) } catch (_: Throwable) {}
+        }
+        override fun onBindingDied(name: ComponentName?) {
+            Log.w("ExoPlayerPlugin", "ServiceConnection.onBindingDied")
+            onServiceDisconnected(name)
+            try { context.applicationContext.unbindService(this) } catch (_: Throwable) {}
         }
         override fun onServiceDisconnected(name: ComponentName?) {
             Log.d("ExoPlayerPlugin", "ServiceConnection.onServiceDisconnected")
@@ -189,6 +207,12 @@ class ExoPlayerPlugin : Plugin() {
     override fun load() {
         super.load()
         ensureServiceAvailable()
+        // A recreated WebView must reattach to the surviving player without
+        // issuing another play command or interrupting the current song.
+        runOnMain {
+            ensureListener(null)
+            service()?.player?.let { if (it.isPlaying) startProgress() }
+        }
         // Lock-screen / Control-Center mini player buttons (like, shuffle,
         // repeat) are handled by the MediaSession; forward each press to the
         // web layer so in-app state stays in sync.
@@ -246,8 +270,7 @@ class ExoPlayerPlugin : Plugin() {
         }
         if (!serviceBindAttempted) {
             try {
-                serviceBindAttempted = true
-                ctx.bindService(intent, connection, Context.BIND_AUTO_CREATE)
+                serviceBindAttempted = ctx.bindService(intent, connection, Context.BIND_AUTO_CREATE)
             } catch (t: Throwable) {
                 Log.w("ExoPlayerPlugin", "bindService failed: ${t.message}")
                 serviceBindAttempted = false
@@ -411,6 +434,7 @@ class ExoPlayerPlugin : Plugin() {
                 if (reason == Player.DISCONTINUITY_REASON_SEEK) lastSeekAt = android.os.SystemClock.elapsedRealtime()
             }
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                itemTransitionEpoch.onTransition()
                 readyItemId = null
                 // Retry allowance belongs to one media item. Without resetting
                 // here, failures on earlier songs eventually disabled recovery
@@ -537,8 +561,11 @@ class ExoPlayerPlugin : Plugin() {
             val p = service()?.player
             val count = p?.mediaItemCount ?: 0
             if (p == null || count == 0 || isStartingUp) { call.resolve(); return@runOnMain }
-            val curTitle = p.currentMediaItem?.mediaMetadata?.title?.toString() ?: ""
-            if (curTitle != tracks[currentIndex].title) { call.resolve(); return@runOnMain }
+            val currentMediaId = p.currentMediaItem?.mediaId ?: ""
+            if (!NativeQueueIdentity.matches(currentMediaId, tracks[currentIndex].id)) {
+                call.resolve()
+                return@runOnMain
+            }
             val cur = p.currentMediaItemIndex
             val before = tracks.take(currentIndex).mapNotNull { t -> playbackUriFor(t)?.let { mediaItemFor(t, it) } }
             val after = tracks.drop(currentIndex + 1).mapNotNull { t -> playbackUriFor(t)?.let { mediaItemFor(t, it) } }
@@ -684,6 +711,7 @@ class ExoPlayerPlugin : Plugin() {
                     .apply { if (!artwork.isNullOrBlank()) setArtworkUri(Uri.parse(artwork)) }
                     .build()
                 val item = MediaItem.Builder()
+                    .setMediaId(call.getString("id") ?: "")
                     .setUri(Uri.parse(url))
                     .setMediaMetadata(metadata)
                     .build()
@@ -818,8 +846,9 @@ class ExoPlayerPlugin : Plugin() {
         val positionMs = BridgeSeekPosition.parse(call.data.opt("positionMs"))
             ?: run { call.reject("invalid positionMs"); return }
         val generation = playGeneration.get()
+        val itemEpoch = itemTransitionEpoch.snapshot()
         runOnMain {
-            if (playGeneration.get() != generation) {
+            if (playGeneration.get() != generation || !itemTransitionEpoch.isCurrent(itemEpoch)) {
                 call.reject("track changed before seek")
                 return@runOnMain
             }
@@ -1140,6 +1169,8 @@ class ExoPlayerPlugin : Plugin() {
         playGeneration.incrementAndGet()
         stopProgress()
         playerListener?.let { listenerPlayer?.removeListener(it) }
+        analyticsListener?.let { (listenerPlayer as? ExoPlayer)?.removeAnalyticsListener(it) }
+        analyticsListener = null
         playerListener = null
         listenerPlayer = null
         listenerAttached = false

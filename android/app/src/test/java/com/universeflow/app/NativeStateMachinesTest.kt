@@ -71,6 +71,29 @@ class NativeStateMachinesTest {
         assertEquals(Math.pow(10.0, -6.0 / 20).toFloat(), EqHeadroom.preGain(12.0), 0.0001f)
     }
 
+    @Test fun emptyPlayerDoesNotPromoteButLoadedPausedPlayerKeepsControls() {
+        assertFalse(PlaybackNotificationPolicy.shouldForeground(0))
+        assertTrue(PlaybackNotificationPolicy.shouldForeground(1))
+    }
+
+    @Test fun queueIdentityRejectsSameTitleFromAnotherArtist() {
+        val first = "q0::faded~alanwalker"
+        val wrongSong = "q0::faded~anotherartist"
+        val reordered = "q8::faded~alanwalker"
+        assertFalse(NativeQueueIdentity.matches(first, wrongSong))
+        assertTrue(NativeQueueIdentity.matches(first, reordered))
+        assertFalse(NativeQueueIdentity.matches(first, ""))
+    }
+
+    @Test fun nativeTransitionInvalidatesPostedSeek() {
+        val epoch = ItemTransitionEpoch()
+        val seek = epoch.snapshot()
+        assertTrue(epoch.isCurrent(seek))
+        epoch.onTransition()
+        assertFalse(epoch.isCurrent(seek))
+        assertTrue(epoch.isCurrent(epoch.snapshot()))
+    }
+
     @Test fun briefPlaybackCannotRearmEndlessNetworkRetries() {
         val budget = PlaybackRetryBudget()
         assertEquals(1000L, budget.nextDelay(0))

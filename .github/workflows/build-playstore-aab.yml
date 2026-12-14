@@ -198,11 +198,11 @@ jobs:
 
           grep -n "versionCode\|versionName" "$APP_GRADLE"
 
-      - name: Build signed AAB
+      - name: Test Android and build signed AAB
         working-directory: android
         run: |
           chmod +x ./gradlew
-          ./gradlew bundleRelease --no-daemon
+          ./gradlew testDebugUnitTest bundleRelease --no-daemon
 
       - name: Verify the bundle is signed
         run: |

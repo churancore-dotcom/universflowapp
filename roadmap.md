@@ -1,8 +1,8 @@
 # Roadmap
 
 ## Current request — Workspace connections
-- [ ] Link and verify GitHub API in the new workspace.
-- [ ] Link and verify Google Search Console in the new workspace.
+- [x] Link and verify GitHub API in the new workspace; live account read succeeded.
+- [x] Link and verify Google Search Console in the new workspace; verified properties read succeeded.
 
 ## Current request — Whole Android audit
 - [ ] Audit native playback, lifecycle, downloads, startup and Android bridge behavior without changing the layout or sound tuning.

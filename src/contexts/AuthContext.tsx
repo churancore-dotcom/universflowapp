@@ -16,6 +16,7 @@ interface AuthContextType {
   emailVerified: boolean | null;
   isLoading: boolean;
   isOffline: boolean;
+  isConnectivityReady: boolean;
   signIn: (email: string, password: string) => Promise<{ error: Error | null; isAdmin?: boolean }>;
   signUp: (
     email: string,
@@ -95,14 +96,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // Resolve after hydration; native Network is authoritative because localhost
   // serves APK assets even in airplane mode.
   const [isOffline, setIsOffline] = useState(false);
+  const [isConnectivityReady, setIsConnectivityReady] = useState(false);
 
   // Native connectivity is authoritative in the APK; navigator.onLine is a
-  // fallback until the native monitor reports.
+  // fallback until the native monitor reports. Unknown is treated as offline
+  // for remote work, while route guards show the shared loader briefly.
   const isOfflineRef = useRef(false);
-  const deviceOffline = () => isOfflineRef.current || !navigator.onLine;
+  const connectivityReadyRef = useRef(false);
+  const deviceOffline = () => !connectivityReadyRef.current || isOfflineRef.current || !navigator.onLine;
   useEffect(() => watchOfflineConnectivity((offline) => {
     isOfflineRef.current = offline;
     setIsOffline(offline);
+  }, () => {
+    connectivityReadyRef.current = true;
+    setIsConnectivityReady(true);
   }), []);
   // Identity guard: async role/verification answers for a previous account
   // must never land on the current one.
@@ -249,15 +256,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setUser(nextSession?.user ?? null);
       setSentryUser(nextSession?.user ? { id: nextSession.user.id, email: nextSession.user.email } : null);
 
-      if (nextSession?.user) {
-        setTimeout(() => {
-          void Promise.allSettled([
-            ensureUserProfile(nextSession.user),
-            checkAdminRole(nextSession.user.id),
-            loadEmailVerified(nextSession.user.id),
-          ]);
-        }, 0);
-      } else {
+      if (!nextSession?.user) {
         setIsAdmin(false);
         setEmailVerified(null);
       }
@@ -274,27 +273,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setUser(existingSession?.user ?? null);
       setIsLoading(false);
 
-      if (existingSession?.user && !deviceOffline()) {
-        void Promise.allSettled([
-          ensureUserProfile(existingSession.user),
-          checkAdminRole(existingSession.user.id),
-          loadEmailVerified(existingSession.user.id),
-        ]);
-
-        // Validate the session while online, but NEVER sign out on a transient
-        // failure. The old code called refreshSession() on every boot and signed
-        // out on any error — inside the Capacitor WebView that fires constantly
-        // (cold-start with no network yet, DNS not ready, VPN handoff, or the
-        // SDK's own autoRefreshToken rotating the token first → "Already Used").
-        // The APK therefore booted signed-out, which emptied Home, avatars,
-        // recently played and blocked authenticated stream URLs, while the web
-        // build kept working. Only a confirmed, repeated auth rejection signs out.
-        if (!deviceOffline()) {
-          void validateSessionOrSignOut();
-        }
-
-      }
-
     }).catch(() => { if (!cancelled) setIsLoading(false); });
 
     return () => {
@@ -303,6 +281,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       subscription.unsubscribe();
     };
   }, [checkAdminRole, ensureUserProfile, loadEmailVerified]);
+
+  // Remote profile/role/verification work starts only after native connectivity
+  // is known online. This also runs when a cold offline launch later reconnects.
+  useEffect(() => {
+    if (!isConnectivityReady || isOffline || !user) return;
+    void Promise.allSettled([
+      ensureUserProfile(user),
+      checkAdminRole(user.id),
+      loadEmailVerified(user.id),
+    ]);
+    // Only repeated definitive server rejections can clear the cached session.
+    void validateSessionOrSignOut();
+  }, [isConnectivityReady, isOffline, user, ensureUserProfile, checkAdminRole, loadEmailVerified]);
 
   const signIn = useCallback(async (email: string, password: string) => {
     try {
@@ -424,7 +415,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   return (
     <AuthContext.Provider
-      value={{ user, session, isAdmin, emailVerified, isLoading, isOffline, signIn, signUp, signOut, refreshEmailVerified }}
+      value={{ user, session, isAdmin, emailVerified, isLoading, isOffline, isConnectivityReady, signIn, signUp, signOut, refreshEmailVerified }}
     >
       {children}
     </AuthContext.Provider>

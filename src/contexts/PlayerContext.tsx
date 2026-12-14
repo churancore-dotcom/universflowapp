@@ -13,14 +13,14 @@ import { getRuntimePremium, subscribeRuntimePremium } from '@/lib/premiumState';
 import { noteSongCompleted, primeAdEngine, resetAdCounter } from '@/lib/adEngine';
 import { initNativeBridge } from '@/services/NativeBridge';
 import { Capacitor } from '@capacitor/core';
-import { confirmsNativeStart, showsPlayIntent } from '@/lib/nativePlaybackPhase';
+import { confirmsNativeStart, isNativeRepeatTransition, NativeListenerHandles, NativeRecoveryStability, nativeSeekProgressAction, showsPlayIntent } from '@/lib/nativePlaybackPhase';
 import { isNativePlayerAvailable, ExoPlayerPlugin, resolveNativeMetadataStream, type ExoPlaybackProgress, type ExoPlaybackState, type ExoPlaybackError, type ExoMediaItemTransition, type ExoPlaybackHealth, type NativeQueueTrack, setNativeMiniPlayerState, setNativePlaybackSpeed, setNativeSkipSilence, setNativeBitPerfect, onNativeMediaButton } from '@/lib/nativePlayer';
 import { readLocalRecent } from '@/lib/localRecentlyPlayed';
 import { prewarmSongs } from '@/lib/instantPlay';
 import { isAiGeneratedTrack } from '@/lib/aiSlopFilter';
 import { markAudible, markPlayStage, startPlayTrace } from '@/lib/playTrace';
 import { insertPlayNext } from '@/lib/queueManagement';
-import { dedupePlayerQueue, findNativeQueueIndex, getNativeQueueMediaId, getQueueFingerprint } from '@/lib/playerQueue';
+import { dedupePlayerQueue, findNativeQueueIndex, getNativeQueueMediaId, getQueueFingerprint, resolveNativeQueueSync } from '@/lib/playerQueue';
 import { applyStemMix } from '@/hooks/useStemLab';
 import { getRemixForSong, loadMix } from '@/lib/stemLab';
 import { detectCountrySilently } from '@/lib/geoCountry';
@@ -55,15 +55,6 @@ declare global {
     YT?: YouTubeAPI;
     onYouTubeIframeAPIReady?: () => void;
   }
-}
-
-interface CapacitorAppModule {
-  App?: {
-    addListener: (
-      eventName: 'appStateChange',
-      callback: (state: { isActive: boolean }) => void,
-    ) => Promise<{ remove?: () => void }>;
-  };
 }
 
 export interface Song {
@@ -572,7 +563,7 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     playerProgressStore.setProgress(next);
   };
   const setDuration = (v: number) => playerProgressStore.setDuration(v);
-  const pendingSeekRef = useRef<{ time: number; at: number } | null>(null);
+  const pendingSeekRef = useRef<{ time: number; at: number; identity: string | null } | null>(null);
   const [volume, setVolumeState] = useState(0.8);
   const [queue, setQueueState] = useState<Song[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -665,6 +656,7 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const nativeRestoreAttemptedRef = useRef(false);
   const currentSongRef = useRef<Song | null>(null);
   const nativeRecoveryAttemptedRef = useRef<Set<string>>(new Set());
+  const nativeRecoveryStabilityRef = useRef(new NativeRecoveryStability());
   useEffect(() => { currentSongRef.current = currentSong; }, [currentSong]);
 
   const clearNativeStartupTimer = useCallback(() => {
@@ -1012,9 +1004,8 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     let appResumeCancelled = false;
     (async () => {
       try {
-        const modName = '@capacitor/app';
-        const mod = await import(/* @vite-ignore */ modName).catch(() => null) as CapacitorAppModule | null;
-        if (!mod?.App) return;
+        const mod = await import('@capacitor/app');
+        if (!mod.App) return;
         const handle = await mod.App.addListener('appStateChange', (state: { isActive: boolean }) => {
           if (isNativePlayerAvailable()) {
             if (!state?.isActive) {
@@ -1920,6 +1911,7 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     const intendedIdentity = getSongIdentity(song);
     activeSongIdentityRef.current = intendedIdentity;
     nativeRecoveryAttemptedRef.current.delete(intendedIdentity);
+    nativeRecoveryStabilityRef.current.reset();
 
     // Stop whatever is currently playing IMMEDIATELY so we never have two
     // <audio> elements racing to set src and emit events.
@@ -1998,6 +1990,7 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           setCurrentSong(updatedSong);
           currentSongRef.current = updatedSong;
           await ExoPlayerPlugin.play({
+            id: getNativeQueueMediaId(updatedSong, index),
             url: playUrl,
             title: updatedSong.title || '',
             artist: updatedSong.artist || '',
@@ -2431,6 +2424,9 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       // A timeout/failure from an older play request must not touch the new song.
       if (typeof failedDetail?.seq === 'number' && failedDetail.seq !== seqAtRecoveryStart) return;
       const failedUrl = failedDetail?.url;
+      if (activeIdentity && nativeRecoveryStabilityRef.current.shouldReplenish(Date.now())) {
+        nativeRecoveryAttemptedRef.current.delete(activeIdentity);
+      }
       if (activeIdentity && nativeRecoveryAttemptedRef.current.has(activeIdentity)) {
         if (seqAtRecoveryStart === playRequestSeqRef.current && activeSongIdentityRef.current === activeIdentity) {
           const nextIdx = getNextIndex(activeIndex, activeQueue.length, shuffleRef.current, repeatRef.current);
@@ -2463,6 +2459,7 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           setIsPlaying(true);
           wasPlayingRef.current = true;
           await ExoPlayerPlugin.play({
+            id: getNativeQueueMediaId(refreshed, activeIndex),
             url: fresh,
             title: refreshed.title || '',
             artist: refreshed.artist || '',
@@ -2535,12 +2532,7 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   // ── Android: subscribe to ExoPlayer events and drive React state directly.
   useEffect(() => {
     if (!isNativePlayerAvailable()) return;
-    let progressHandle: { remove: () => void } | undefined;
-    let stateHandle: { remove: () => void } | undefined;
-    let errorHandle: { remove: () => void } | undefined;
-    let transitionHandle: { remove: () => void } | undefined;
-    let healthHandle: { remove: () => void } | undefined;
-    let cancelled = false;
+    const listenerHandles = new NativeListenerHandles();
 
     (async () => {
       try {
@@ -2561,7 +2553,8 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           // doesn't jump back to the old spot after the user moves it.
           const pending = pendingSeekRef.current;
           if (pending) {
-            if (Math.abs(posSec - pending.time) > 1.5 && Date.now() - pending.at < 2500) {
+            const action = nativeSeekProgressAction(pending, activeSongIdentityRef.current, posSec, Date.now());
+            if (action === 'suppress') {
               if (durSec > 0) setDuration(durSec);
               return;
             }
@@ -2572,6 +2565,7 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
 
         });
+        if (!listenerHandles.retain(p)) return;
 
         const s = await ExoPlayerPlugin.addListener('playbackStateChange', (d) => {
           const data = d as ExoPlaybackState;
@@ -2584,8 +2578,7 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           const progressMovingRecently = Date.now() - nativeLastProgressAtRef.current < 1500;
           if (confirmsNativeStart(data.state)) {
             if (nativeUserPausedRef.current) return;
-            const identity = activeSongIdentityRef.current;
-            if (identity) nativeRecoveryAttemptedRef.current.delete(identity);
+            nativeRecoveryStabilityRef.current.onPlayingChanged(true, Date.now());
             nativeStartedForSeqRef.current = playRequestSeqRef.current;
             nativeStartupSeqRef.current = null;
             clearNativeStartupTimer();
@@ -2602,6 +2595,7 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             wasPlayingRef.current = true;
           }
           else if (data.state === 'paused' || data.state === 'stopped') {
+            nativeRecoveryStabilityRef.current.onPlayingChanged(false, Date.now());
             if (data.state === 'stopped') { nativeStartupSeqRef.current = null; clearNativeStartupTimer(); }
             if (startupPending) return;
             if (recentPlayIntent || progressMovingRecently) {
@@ -2623,6 +2617,7 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             wasPlayingRef.current = false;
           }
           else if (data.state === 'ended') {
+            nativeRecoveryStabilityRef.current.onPlayingChanged(false, Date.now());
             nativeStartupSeqRef.current = null;
             clearNativeStartupTimer();
                     const activeRepeat = repeatRef.current;
@@ -2651,6 +2646,7 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             wasPlayingRef.current = false;
           }
         });
+        if (!listenerHandles.retain(s)) return;
         const e = await ExoPlayerPlugin.addListener('playbackError', (d) => {
           const data = d as ExoPlaybackError;
           console.warn('[player/native] ExoPlayer error:', data.message);
@@ -2660,6 +2656,7 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           wasPlayingRef.current = false;
           window.dispatchEvent(new CustomEvent('uf-native-playback-failed', { detail: { message: data.message } }));
         });
+        if (!listenerHandles.retain(e)) return;
         const t = await ExoPlayerPlugin.addListener('mediaItemTransition', (d) => {
           const data = d as ExoMediaItemTransition;
           if (!data.mediaId) return;
@@ -2667,6 +2664,12 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           const nextIdx = findNativeQueueIndex(q, data.mediaId);
           if (nextIdx < 0) return;
           if (nextIdx === currentIndexRef.current) {
+            if (isNativeRepeatTransition(data.reason)) {
+              pendingSeekRef.current = null;
+              nativeLastPositionMsRef.current = 0;
+              nativeLastProgressAtRef.current = Date.now();
+              setProgress(0);
+            }
             reapplyNativeEqSoon();
             void (() => { const e = effectivePlayback(getEQSettings()); return setNativePlaybackSpeed(e.speed, e.pitch); })();
             return;
@@ -2690,6 +2693,8 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             setShowPrerollAd(true);
             return;
           }
+          pendingSeekRef.current = null;
+          nativeRecoveryStabilityRef.current.reset();
           activeSongIdentityRef.current = getSongIdentity(nextSong);
           currentSongRef.current = nextSong;
           currentIndexRef.current = nextIdx;
@@ -2704,6 +2709,7 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           reapplyNativeEqSoon();
           void (() => { const e = effectivePlayback(getEQSettings()); return setNativePlaybackSpeed(e.speed, e.pitch); })();
         });
+        if (!listenerHandles.retain(t)) return;
         // Silent evidence of mid-song break-ups on real phones (already rate
         // limited natively): stream ran dry vs audio starved vs load failure.
         const h = await ExoPlayerPlugin.addListener('playbackHealth', (d) => {
@@ -2728,21 +2734,14 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             if (duration > 0) setDuration(duration / 1000);
           })
           .catch(() => undefined);
-        if (cancelled) { p.remove(); s.remove(); e.remove(); t.remove(); h.remove(); return; }
-        progressHandle = p; stateHandle = s; errorHandle = e; transitionHandle = t; healthHandle = h;
+        if (!listenerHandles.retain(h)) return;
       } catch (err) {
+        listenerHandles.drain();
         console.warn('[player/native] failed to attach listeners', (err as Error)?.message);
       }
     })();
 
-    return () => {
-      cancelled = true;
-      try { progressHandle?.remove(); } catch { /* noop */ }
-      try { stateHandle?.remove(); } catch { /* noop */ }
-      try { errorHandle?.remove(); } catch { /* noop */ }
-      try { transitionHandle?.remove(); } catch { /* noop */ }
-      try { healthHandle?.remove(); } catch { /* noop */ }
-    };
+    return () => listenerHandles.cancel();
   // Listeners are attached once; playSongAtIndex/extend are read via refs so
   // re-renders never tear down ExoPlayer listeners (which dropped `ended` and
   // progress events — the "next song never starts / bar frozen" bug).
@@ -2969,9 +2968,11 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     // resolver wins and a different song plays than the one the user tapped.
     startPlayTrace(`${song.artist ?? ''} - ${song.title ?? ''}`);
     const mySeq = ++playRequestSeqRef.current;
+    pendingSeekRef.current = null;
     const intendedIdentity = getSongIdentity(song);
     activeSongIdentityRef.current = intendedIdentity;
     nativeRecoveryAttemptedRef.current.delete(intendedIdentity);
+    nativeRecoveryStabilityRef.current.reset();
 
     // Cancel any ongoing crossfade and stale preloaded next-track audio
     if (crossfadeIntervalRef.current) {
@@ -3097,6 +3098,7 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         if (!playUrl || isYouTubeFallbackUrl(playUrl)) throw new Error('no native playable url');
         const refreshedSong = { ...song, audio_url: playUrl };
         await ExoPlayerPlugin.play({
+          id: getNativeQueueMediaId(refreshedSong, currentIndexRef.current),
           url: playUrl,
           title: refreshedSong.title || '',
           artist: refreshedSong.artist || '',
@@ -3440,6 +3442,8 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setCurrentIndex(0);
     setExpanded(false);
     activeSongIdentityRef.current = null;
+    pendingSeekRef.current = null;
+    nativeRecoveryStabilityRef.current.reset();
   }, [teardownYouTubePlayback, markIntentionalPause, clearNativeStartupTimer]);
 
   const nextSong = useCallback(async () => {
@@ -3550,10 +3554,10 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     if (isNativePlayerAvailable()) {
       const previous = playerProgressStore.getProgress();
       const playRequest = playRequestSeqRef.current;
-      const pending = { time, at: Date.now() };
+      const pending = { time, at: Date.now(), identity: activeSongIdentityRef.current };
       pendingSeekRef.current = pending;
       void ExoPlayerPlugin.seekTo({ positionMs: Math.max(0, Math.round(time * 1000)) }).catch(() => {
-        if (playRequestSeqRef.current !== playRequest || pendingSeekRef.current !== pending) return;
+        if (playRequestSeqRef.current !== playRequest || pendingSeekRef.current !== pending || activeSongIdentityRef.current !== pending.identity) return;
         pendingSeekRef.current = null;
         setProgress(previous);
         recordPerfEvent({ event_type: 'playback_seek_error', severity: 'error', source: 'android', message: 'Native seek rejected' });
@@ -3651,16 +3655,12 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   useEffect(() => {
     if (!isNativePlayerAvailable()) return;
     const t = window.setTimeout(() => {
-      let songs = queueRef.current;
-      let idx = currentSong ? songs.findIndex((s) => getQueueFingerprint(s) === getQueueFingerprint(currentSong)) : -1;
-      // Queue cleared (or the playing song removed): keep only the current
-      // song on the phone so cleared songs can never auto-play afterwards.
-      if (idx < 0) {
-        if (!currentSong) return;
-        songs = [currentSong];
-        idx = 0;
-      }
-      void ExoPlayerPlugin.syncQueue?.({ tracks: buildNativeQueuePayload(songs, idx), currentIndex: idx }).catch(() => undefined);
+      const sync = resolveNativeQueueSync(queueRef.current, currentSongRef.current);
+      if (!sync) return;
+      void ExoPlayerPlugin.syncQueue?.({
+        tracks: buildNativeQueuePayload(sync.songs, sync.currentIndex),
+        currentIndex: sync.currentIndex,
+      }).catch(() => undefined);
     }, 600);
     return () => window.clearTimeout(t);
   }, [queue]); // eslint-disable-line react-hooks/exhaustive-deps

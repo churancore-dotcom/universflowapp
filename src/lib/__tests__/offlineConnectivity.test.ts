@@ -42,6 +42,35 @@ describe('offline startup connectivity', () => {
     stop();
   });
 
+  it('holds native online readiness until the first authoritative status', async () => {
+    let finish: ((status: { connected: boolean }) => void) | undefined;
+    const status = new Promise<{ connected: boolean }>(resolve => { finish = resolve; });
+    const ready = vi.fn();
+    const change = vi.fn();
+    const stop = monitorOfflineConnectivity(change, browser(true), async () => ({
+      getStatus: () => status,
+      addListener: async () => ({ remove: async () => {} }),
+    }), ready);
+    await tick();
+    expect(ready).not.toHaveBeenCalled();
+    expect(change.mock.calls).toEqual([[false]]);
+    finish?.({ connected: false });
+    await tick();
+    expect(ready).toHaveBeenCalledTimes(1);
+    expect(change.mock.calls).toEqual([[false], [true]]);
+    stop();
+  });
+
+  it('uses browser connectivity when native initialization fails', async () => {
+    const ready = vi.fn();
+    const stop = monitorOfflineConnectivity(vi.fn(), browser(true), async () => {
+      throw new Error('plugin unavailable');
+    }, ready);
+    await tick();
+    expect(ready).toHaveBeenCalledTimes(1);
+    stop();
+  });
+
   it('responds to browser reconnect and stops listening on teardown', () => {
     const device = browser(false);
     const change = vi.fn();

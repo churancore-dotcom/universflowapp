@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest';
-import { confirmsNativeStart, isNativeRepeatTransition, NativeRecoveryStability, showsPlayIntent } from './nativePlaybackPhase';
+import { describe, it, expect, vi } from 'vitest';
+import { confirmsNativeStart, isNativeRepeatTransition, NativeListenerHandles, NativeRecoveryStability, nativeSeekProgressAction, showsPlayIntent } from './nativePlaybackPhase';
 
 describe('native starting vs playing', () => {
   it('starting shows intent but does not confirm audio', () => {
@@ -33,5 +33,24 @@ describe('native starting vs playing', () => {
     stability.onPlayingChanged(true, 1_000);
     expect(stability.shouldReplenish(31_000)).toBe(true);
     expect(stability.shouldReplenish(62_000)).toBe(false);
+  });
+
+  it('never applies the previous song seek window to the next song', () => {
+    const pending = { time: 190, at: 1_000, identity: 'song-a' };
+    expect(nativeSeekProgressAction(pending, 'song-b', 0.2, 1_100)).toBe('clear');
+    expect(nativeSeekProgressAction(pending, 'song-a', 100, 1_100)).toBe('suppress');
+    expect(nativeSeekProgressAction(pending, 'song-a', 190.2, 1_100)).toBe('accept');
+  });
+
+  it('cleans up every acquired listener after partial setup failure', () => {
+    const handles = new NativeListenerHandles();
+    const first = { remove: vi.fn() };
+    const second = { remove: vi.fn() };
+    expect(handles.retain(first)).toBe(true);
+    handles.drain();
+    expect(first.remove).toHaveBeenCalledTimes(1);
+    handles.cancel();
+    expect(handles.retain(second)).toBe(false);
+    expect(second.remove).toHaveBeenCalledTimes(1);
   });
 });

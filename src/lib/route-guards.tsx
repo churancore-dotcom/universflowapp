@@ -38,7 +38,8 @@ function OfflineRedirect() {
 }
 
 export const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
-  const { user, isLoading, emailVerified, isOffline } = useAuth();
+  const { user, isLoading, emailVerified, isOffline, isConnectivityReady } = useAuth();
+  if (!isConnectivityReady) return <LazyFallback />;
   if (isOffline) return <OfflineRedirect />;
   if (isLoading) return <LazyFallback />;
   if (!user) return <Navigate to="/auth" replace />;
@@ -48,7 +49,7 @@ export const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
 };
 
 export const ArtistProtectedRoute = ({ children, requireArtistRole = false }: { children: React.ReactNode; requireArtistRole?: boolean }) => {
-  const { user, isLoading, emailVerified } = useAuth();
+  const { user, isLoading, emailVerified, isOffline, isConnectivityReady } = useAuth();
   const [verifiedArtist, setVerifiedArtist] = useUserScopedState<null | boolean>(
     user?.id,
     () => (requireArtistRole ? peekAccess<boolean>(user?.id, 'artist-access') ?? null : true),
@@ -59,6 +60,10 @@ export const ArtistProtectedRoute = ({ children, requireArtistRole = false }: { 
     let cancelled = false;
     if (!requireArtistRole) {
       setVerifiedArtist(true);
+      return;
+    }
+    if (!isConnectivityReady || isOffline) {
+      setVerifiedArtist(null);
       return;
     }
     if (!user || emailVerified !== true) {
@@ -86,8 +91,10 @@ export const ArtistProtectedRoute = ({ children, requireArtistRole = false }: { 
       .then((allowed) => { if (!cancelled) setVerifiedArtist(allowed); })
       .catch(() => { if (!cancelled) setVerifiedArtist(false); });
     return () => { cancelled = true; };
-  }, [user, emailVerified, requireArtistRole, setVerifiedArtist]);
+  }, [user, emailVerified, requireArtistRole, setVerifiedArtist, isOffline, isConnectivityReady]);
 
+  if (!isConnectivityReady) return <LazyFallback />;
+  if (isOffline) return <OfflineRedirect />;
   if (isLoading) return <LazyFallback />;
   if (!user) return <Navigate to="/artist/auth" replace />;
   if (emailVerified === null) return <LazyFallback />;
@@ -98,7 +105,7 @@ export const ArtistProtectedRoute = ({ children, requireArtistRole = false }: { 
 };
 
 export const ListenerRoute = ({ children }: { children: React.ReactNode }) => {
-  const { user, isLoading, emailVerified, isOffline } = useAuth();
+  const { user, isLoading, emailVerified, isOffline, isConnectivityReady } = useAuth();
   const [artistDestination, setArtistDestination] = useUserScopedState<ArtistDestination | undefined>(
     user?.id,
     () => peekAccess<ArtistDestination>(user?.id, 'artist-destination'),
@@ -107,7 +114,7 @@ export const ListenerRoute = ({ children }: { children: React.ReactNode }) => {
 
   useEffect(() => {
     let cancelled = false;
-    if (!user || emailVerified !== true) {
+    if (!isConnectivityReady || isOffline || !user || emailVerified !== true) {
       setArtistDestination(undefined);
       return;
     }
@@ -116,8 +123,9 @@ export const ListenerRoute = ({ children }: { children: React.ReactNode }) => {
       if (!cancelled) setArtistDestination(destination);
     });
     return () => { cancelled = true; };
-  }, [user, emailVerified, setArtistDestination]);
+  }, [user, emailVerified, setArtistDestination, isOffline, isConnectivityReady]);
 
+  if (!isConnectivityReady) return <LazyFallback />;
   if (isOffline) return <OfflineRedirect />;
   if (isLoading) return <LazyFallback />;
   if (!user) return <Navigate to="/auth" replace />;
@@ -128,7 +136,7 @@ export const ListenerRoute = ({ children }: { children: React.ReactNode }) => {
 };
 
 export const AdminRoute = ({ children }: { children: React.ReactNode }) => {
-  const { user, isLoading } = useAuth();
+  const { user, isLoading, isOffline, isConnectivityReady } = useAuth();
   const [verified, setVerified] = useUserScopedState<null | boolean>(
     user?.id,
     () => peekAccess<boolean>(user?.id, 'admin-access') ?? null,
@@ -137,6 +145,7 @@ export const AdminRoute = ({ children }: { children: React.ReactNode }) => {
 
   useEffect(() => {
     let cancelled = false;
+    if (!isConnectivityReady || isOffline) { setVerified(null); return; }
     if (!user) { setVerified(false); return; }
     setVerified(peekAccess<boolean>(user.id, 'admin-access') ?? null);
     getAccess<boolean>(user.id, 'admin-access', async () => {
@@ -149,8 +158,10 @@ export const AdminRoute = ({ children }: { children: React.ReactNode }) => {
       .then((allowed) => { if (!cancelled) setVerified(allowed); })
       .catch(() => { if (!cancelled) setVerified(false); });
     return () => { cancelled = true; };
-  }, [user, setVerified]);
+  }, [user, setVerified, isOffline, isConnectivityReady]);
 
+  if (!isConnectivityReady) return <LazyFallback />;
+  if (isOffline) return <OfflineRedirect />;
   if (isLoading || verified === null) return <LazyFallback />;
   if (!user) return <Navigate to="/auth" replace />;
   if (!verified) return <NotFound />;
@@ -182,7 +193,7 @@ const useHydrated = () => {
 
 
 export const RootGate = () => {
-  const { user, isLoading, emailVerified, isOffline } = useAuth();
+  const { user, isLoading, emailVerified, isOffline, isConnectivityReady } = useAuth();
   const hydrated = useHydrated();
   const [artistDestination, setArtistDestination] = useState<ArtistDestination | undefined>(
     () => peekAccess<ArtistDestination>(user?.id, 'artist-destination'),
@@ -190,7 +201,7 @@ export const RootGate = () => {
 
   useEffect(() => {
     let cancelled = false;
-    if (!user || emailVerified !== true) {
+    if (!isConnectivityReady || isOffline || !user || emailVerified !== true) {
       setArtistDestination(undefined);
       return;
     }
@@ -199,8 +210,9 @@ export const RootGate = () => {
       if (!cancelled) setArtistDestination(destination);
     });
     return () => { cancelled = true; };
-  }, [user, emailVerified]);
+  }, [user, emailVerified, isOffline, isConnectivityReady]);
 
+  if (!isConnectivityReady) return <LazyFallback />;
   if (isOffline) return <OfflineRedirect />;
   if (isLoading) return <LazyFallback />;
   if (user) {

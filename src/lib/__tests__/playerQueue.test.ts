@@ -24,6 +24,18 @@ describe('player queue normalization', () => {
     const staleMediaId = getNativeQueueMediaId(queue[1], 7);
     expect(findNativeQueueIndex(queue, staleMediaId)).toBe(1);
   });
+
+  it('uses the latest current song when a delayed queue edit is applied', () => {
+    const queue = [tracks[0]!, tracks[1]!, tracks[2]!];
+    const sync = resolveNativeQueueSync(queue, tracks[2]!);
+    expect(sync?.currentIndex).toBe(2);
+    expect(sync?.songs).toBe(queue);
+  });
+
+  it('keeps only the current song after the rest of the queue is cleared', () => {
+    expect(resolveNativeQueueSync([], tracks[2]!)).toEqual({ songs: [tracks[2]!], currentIndex: 0 });
+    expect(resolveNativeQueueSync([], null)).toBeNull();
+  });
 });
 describe('song version handling', () => {
   it('keeps genuinely different recordings of the same song', () => {

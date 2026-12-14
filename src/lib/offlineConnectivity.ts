@@ -12,8 +12,15 @@ export function monitorOfflineConnectivity(
   onChange: (offline: boolean) => void,
   browser: Pick<Window, 'addEventListener' | 'removeEventListener'> & { navigator: { onLine: boolean } },
   loadNative?: () => Promise<NativeNetwork>,
+  onReady?: () => void,
 ): () => void {
   let stopped = false;
+  let ready = false;
+  const markReady = () => {
+    if (ready || stopped) return;
+    ready = true;
+    onReady?.();
+  };
   let nativeActive = false;
   let listener: Listener | undefined;
   let revision = 0;
@@ -21,6 +28,9 @@ export function monitorOfflineConnectivity(
   const online = () => { if (!nativeActive) publish(true); };
   const offline = () => publish(false);
   publish(browser.navigator.onLine);
+  // Browser-only sessions are ready immediately. A definite browser-offline
+  // result can also open downloads without waiting for the native plugin.
+  if (!loadNative || !browser.navigator.onLine) markReady();
   browser.addEventListener('online', online);
   browser.addEventListener('offline', offline);
 
@@ -40,8 +50,9 @@ export function monitorOfflineConnectivity(
         if (revision === beforeRead) {
           nativeActive = true;
           publish(status.connected);
+          markReady();
         }
-      } catch { /* Browser connectivity remains available if the plugin fails. */ }
+      } catch { markReady(); /* Browser connectivity remains available if the plugin fails. */ }
     })();
   }
 
@@ -53,10 +64,11 @@ export function monitorOfflineConnectivity(
   };
 }
 
-export function watchOfflineConnectivity(onChange: (offline: boolean) => void) {
+export function watchOfflineConnectivity(onChange: (offline: boolean) => void, onReady?: () => void) {
   return monitorOfflineConnectivity(
     onChange,
     window,
     Capacitor.isNativePlatform() ? () => import('@capacitor/network').then(({ Network }) => Network) : undefined,
+    onReady,
   );
 }

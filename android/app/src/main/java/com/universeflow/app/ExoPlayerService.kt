@@ -496,13 +496,9 @@ class ExoPlayerService : MediaSessionService() {
         RecordedRooms.assets = applicationContext.assets
         try { MeasuredHrtf.load(applicationContext.assets) } catch (_: Throwable) {}
 
-        // Promote to the foreground with a placeholder notification BEFORE the
-        // player and session exist. On Android 12+ a service started from the
-        // background is killed (ForegroundServiceStartNotAllowed / ANR) if it
-        // waits for Media3 to publish its own notification — this is what makes
-        // background playback survive screen-off and app-swipe reliably.
-        promoteToForegroundEarly()
-
+        // Binding at app launch only prepares the player. Foreground promotion
+        // happens on actual play intent below, so opening the app never leaves
+        // an empty ongoing "preparing playback" notification.
         restoreEffectState()
 
 
@@ -552,6 +548,9 @@ class ExoPlayerService : MediaSessionService() {
         }
 
         exo.addListener(object : androidx.media3.common.Player.Listener {
+            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                if (playWhenReady) promoteToForegroundEarly()
+            }
             override fun onPlaybackStateChanged(playbackState: Int) {
                 if (exo.playWhenReady && playbackState == Player.STATE_BUFFERING) acquireLocks()
                 if (playbackState == Player.STATE_ENDED || playbackState == Player.STATE_IDLE) releaseLocks()
@@ -800,7 +799,12 @@ class ExoPlayerService : MediaSessionService() {
      * from the lock screen / shade instead of the player vanishing on pause.
      */
     override fun onUpdateNotification(session: MediaSession, startInForegroundRequired: Boolean) {
-        super.onUpdateNotification(session, true)
+        // Preserve lock-screen resume for a loaded paused song, never for an
+        // empty player created merely by opening the app.
+        super.onUpdateNotification(
+            session,
+            PlaybackNotificationPolicy.shouldForeground(session.player.mediaItemCount),
+        )
     }
 
 

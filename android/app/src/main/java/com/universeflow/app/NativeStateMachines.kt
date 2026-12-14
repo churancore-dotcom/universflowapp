@@ -121,6 +121,11 @@ object OverlapMix {
     }
 }
 
+/** Empty app launches must not show an ongoing playback notification. */
+object PlaybackNotificationPolicy {
+    fun shouldForeground(mediaItemCount: Int): Boolean = mediaItemCount > 0
+}
+
 /** Queue edits use stable content identity; the positional prefix may change. */
 object NativeQueueIdentity {
     private fun fingerprint(mediaId: String): String =

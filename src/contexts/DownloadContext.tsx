@@ -11,6 +11,7 @@ import { retry } from '@/utils/retry';
 import { deleteOfflineAudioFile, offlineAudioFileExists, saveOfflineAudioFile } from '@/lib/offlineFiles';
 import { DownloadObjectUrls } from '@/lib/downloadObjectUrls';
 import { registerOfflineUrl, unregisterOfflineUrl, clearOfflineUrlRegistry } from '@/lib/offlineUrlRegistry';
+import { restoredOfflineAudioUrl } from '@/lib/offlineRestore';
 
 
 // Build a proxy URL for cross-origin streams that fail direct fetch.
@@ -397,6 +398,7 @@ export const DownloadProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const activeControllersRef = useRef<Map<string, AbortController>>(new Map());
   const cancelledIdsRef = useRef<Set<string>>(new Set());
   const objectUrls = useRef(new DownloadObjectUrls());
+  const publishedAudioUrls = useRef(new Map<string, string>());
 
   // Load downloads from IndexedDB on mount
   useEffect(() => {
@@ -435,10 +437,18 @@ export const DownloadProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             }
 
             if (cancelled) return;
-            const playableUrl = nativeUrl || objectUrls.current.create(audioBlob);
+            const playableUrl = restoredOfflineAudioUrl(
+              isNativePlayerAvailable(),
+              nativeUrl,
+              () => objectUrls.current.create(audioBlob),
+            );
+            // Keep the IndexedDB blob for a later repair attempt, but never
+            // advertise a WebView blob as an Android-playable offline file.
+            if (!playableUrl) continue;
             const coverBlobUrl = coverBlob ? objectUrls.current.create(coverBlob) : null;
             urls[song.id] = playableUrl;
             registerOfflineUrl(song.id, playableUrl);
+            publishedAudioUrls.current.set(song.id, playableUrl);
             songs.push({ ...song, blobUrl: playableUrl, nativeUrl, cover_url: coverBlobUrl || song.cover_url });
           } catch (e) {
             console.warn('Failed to create blob URL for song:', song.id);
@@ -459,6 +469,8 @@ export const DownloadProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     // Cleanup blob URLs on unmount
     return () => {
       cancelled = true;
+      for (const [songId, url] of publishedAudioUrls.current) unregisterOfflineUrl(songId, url);
+      publishedAudioUrls.current.clear();
       objectUrls.current.clear();
     };
   }, []);
@@ -649,6 +661,7 @@ export const DownloadProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       setDownloads(prev => [...prev.filter(d => d.id !== song.id), downloadedSong]);
       setBlobUrls(prev => ({ ...prev, [song.id]: playableUrl }));
       registerOfflineUrl(song.id, playableUrl);
+      publishedAudioUrls.current.set(song.id, playableUrl);
 
       setDownloadProgress(prev => ({
         ...prev,
@@ -716,6 +729,7 @@ export const DownloadProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       objectUrls.current.release(blobUrls[songId]);
       objectUrls.current.release(existing?.cover_url);
       unregisterOfflineUrl(songId);
+      publishedAudioUrls.current.delete(songId);
       
       setDownloads(prev => prev.filter(d => d.id !== songId));
       setBlobUrls(prev => {
@@ -756,6 +770,7 @@ export const DownloadProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       await clearDB();
       objectUrls.current.clear();
       clearOfflineUrlRegistry();
+      publishedAudioUrls.current.clear();
       setDownloads([]);
       setBlobUrls({});
     } catch (error: any) {
