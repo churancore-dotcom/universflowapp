@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Disc3 } from 'lucide-react';
-import { triggerHaptic } from '@/hooks/useHaptics';
 import { supabase } from '@/integrations/supabase/client';
 
 const STORAGE_KEY = 'uf_rate_popup_last';
@@ -56,7 +55,6 @@ const RateUsPopup = ({ onOpenReview }: Props) => {
   };
 
   const doIt = () => {
-    triggerHaptic('impactMedium');
     localStorage.setItem(STORAGE_KEY, String(Date.now()));
     setShow(false);
     setTimeout(onOpenReview, 250);

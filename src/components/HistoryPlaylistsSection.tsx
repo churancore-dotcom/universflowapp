@@ -11,7 +11,6 @@ import { usePlayer } from '@/contexts/PlayerContext';
 import { useLocalRecents } from '@/hooks/useLocalRecents';
 import { useTasteProfile } from '@/hooks/useTasteProfile';
 import { historyPlaylists } from '@/lib/personalHome';
-import { triggerHaptic } from '@/hooks/useHaptics';
 import OptimizedImage from './OptimizedImage';
 
 const HistoryPlaylistsSection = () => {
@@ -41,7 +40,6 @@ const HistoryPlaylistsSection = () => {
             transition={{ delay: Math.min(0.2, i * 0.04) }}
             whileTap={{ scale: 0.97 }}
             onClick={() => {
-              triggerHaptic('selection');
               playSong(list.songs[0], null, list.songs.slice(0, 50));
             }}
             className="snap-start shrink-0 w-[150px] text-left"

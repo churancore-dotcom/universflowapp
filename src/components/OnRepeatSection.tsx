@@ -6,7 +6,6 @@ import { usePlayer, type Song } from '@/contexts/PlayerContext';
 import { loadPlayRecords, trackFingerprint, type PlayRecord } from '@/lib/listeningInsights';
 import { readLocalRecent } from '@/lib/localRecentlyPlayed';
 import { prewarmSongs, prewarmIntentProps } from '@/lib/instantPlay';
-import { triggerHaptic } from '@/hooks/useHaptics';
 import OptimizedImage from './OptimizedImage';
 import { RailSkeleton } from './PageSkeletons';
 
@@ -112,7 +111,6 @@ const OnRepeatSection = memo(() => {
   if (!rows.length) return null;
 
   const start = (index: number) => {
-    triggerHaptic('impactLight');
     const song = queue[index];
     if (song) playSong(song, null, queue.slice(index).concat(queue.slice(0, index)));
   };

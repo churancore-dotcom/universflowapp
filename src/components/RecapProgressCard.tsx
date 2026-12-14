@@ -6,7 +6,6 @@
 import { memo } from 'react';
 import { motion } from 'framer-motion';
 import { BarChart3, ChevronRight } from 'lucide-react';
-import { triggerHaptic } from '@/hooks/useHaptics';
 
 /** Recap needs a real amount of listening behind it to be worth showing. */
 export const RECAP_TARGET = 60;
@@ -26,7 +25,7 @@ const RecapProgressCard = memo(({ monthPlays, onOpen }: Props) => {
   return (
     <motion.button
       type="button"
-      onClick={() => { triggerHaptic('selection'); onOpen(); }}
+      onClick={() => { onOpen(); }}
       whileTap={{ scale: 0.98 }}
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}

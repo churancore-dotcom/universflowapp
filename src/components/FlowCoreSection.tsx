@@ -5,7 +5,6 @@ import { useLocalRecents } from '@/hooks/useLocalRecents';
 import { recentSongs } from '@/lib/personalHome';
 import { songFingerprint, isJunkRailTrack } from '@/lib/railQuality';
 import type { LocalRecentEntry } from '@/lib/localRecentlyPlayed';
-import { triggerHaptic } from '@/hooks/useHaptics';
 import OptimizedImage from './OptimizedImage';
 
 /**
@@ -79,7 +78,6 @@ const FlowCoreSection = memo(({ pool }: { pool: Song[] }) => {
 
   const start = (queue: Song[], i = 0) => {
     if (!queue[i]) return;
-    triggerHaptic();
     playSong(queue[i], null, queue);
   };
 

@@ -9,7 +9,6 @@ import PageTransition from '@/components/PageTransition';
 import { iosSpring, iosBounce } from '@/lib/animations';
 import { useDownloads } from '@/contexts/DownloadContext';
 import { usePlayer } from '@/contexts/PlayerContext';
-import { useHaptics } from '@/hooks/useHaptics';
 import { toast } from 'sonner';
 import SEOHead from '@/components/SEOHead';
 
@@ -26,7 +25,6 @@ function formatBytes(bytes: number) {
 
 const DownloadsPage = memo(function DownloadsPage() {
   const navigate = useNavigate();
-  const haptics = useHaptics();
   const { playSong } = usePlayer();
   const {
     downloads,
@@ -56,19 +54,16 @@ const DownloadsPage = memo(function DownloadsPage() {
     const song = downloads.find(d => d.id === songId);
     if (!song) return;
     const url = getDownloadedUrl(songId) || song.audio_url;
-    haptics.light();
     playSong(song, url, downloads, { curated: true });
   };
 
   const handleRemove = (songId: string, title: string) => {
-    haptics.medium();
     removeSong(songId);
     toast.success(`Removed "${title}"`);
   };
 
   const handleClearAll = () => {
     if (downloads.length === 0) return;
-    haptics.medium();
     clearAllDownloads();
     toast.success('All downloads cleared');
   };
@@ -95,7 +90,7 @@ const DownloadsPage = memo(function DownloadsPage() {
           initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} transition={iosSpring}
         >
           <motion.button
-            onClick={() => { haptics.light(); navigate(-1); }}
+            onClick={() => { navigate(-1); }}
             className="flex items-center gap-1 px-2 py-2 -ml-1 text-primary"
             whileTap={{ scale: 0.95, opacity: 0.7 }} transition={iosBounce}
           >
@@ -180,7 +175,7 @@ const DownloadsPage = memo(function DownloadsPage() {
                   )}
                 </div>
                 <button
-                  onClick={() => { haptics.medium(); cancelDownload(currentDownloadId!); }}
+                  onClick={() => { cancelDownload(currentDownloadId!); }}
                   className="w-9 h-9 rounded-full flex items-center justify-center text-destructive shrink-0"
                   style={{ background: 'hsl(var(--destructive) / 0.12)' }}
                   aria-label="Cancel download"
@@ -210,7 +205,7 @@ const DownloadsPage = memo(function DownloadsPage() {
                   Up next ({downloadQueue.filter(q => q.id !== currentDownloadId).length})
                 </p>
                 <button
-                  onClick={() => { haptics.light(); clearQueue(); }}
+                  onClick={() => { clearQueue(); }}
                   className="text-[12px] font-semibold text-destructive"
                 >
                   Clear queue
@@ -246,7 +241,7 @@ const DownloadsPage = memo(function DownloadsPage() {
                           <p className="text-[12px] text-muted-foreground truncate">{song.artist}</p>
                         </div>
                         <button
-                          onClick={() => { haptics.light(); removeFromQueue(song.id); }}
+                          onClick={() => { removeFromQueue(song.id); }}
                           className="w-8 h-8 rounded-full flex items-center justify-center text-muted-foreground hover:text-destructive shrink-0"
                           aria-label="Remove from queue"
                         >

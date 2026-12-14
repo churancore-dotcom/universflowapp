@@ -13,7 +13,6 @@ import {
   nextMilestone,
   type Milestone,
 } from '@/lib/milestones';
-import { triggerHaptic } from '@/hooks/useHaptics';
 
 const ICONS = {
   streak: Flame,
@@ -61,7 +60,6 @@ const MilestoneCelebration = () => {
         if (!found || cancelled) return;
 
         setMilestone(found);
-        triggerHaptic('success');
 
         const minutes = recap?.minutes ?? null;
         if (!isPremium && minutes !== null && minutes >= 60 && canShowPremiumMoment(user.id, found.id)) {

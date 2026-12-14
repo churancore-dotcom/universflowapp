@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Trash2, HelpCircle } from 'lucide-react';
 import { iosSpring } from '@/lib/animations';
-import { triggerHaptic } from '@/hooks/useHaptics';
 import { subscribeConfirm, type ConfirmRequest } from '@/lib/confirmDialog';
 
 /** Renders confirmAction() requests as the app's own bottom sheet. */
@@ -76,7 +75,7 @@ export default function ConfirmDialogHost() {
               <button
                 type="button"
                 autoFocus
-                onClick={() => { triggerHaptic(req.destructive ? 'warning' : 'selection'); req.resolve(true); }}
+                onClick={() => { req.resolve(true); }}
                 className={`py-3.5 rounded-xl font-semibold text-[15px] active:opacity-80 transition-opacity ${
                   req.destructive ? 'bg-destructive text-destructive-foreground' : 'bg-primary text-primary-foreground'
                 }`}

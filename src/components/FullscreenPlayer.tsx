@@ -23,7 +23,6 @@ import FollowArtistButton from './FollowArtistButton';
 import SongArtwork, { preloadArtwork } from './SongArtwork';
 import type { Song } from '@/contexts/PlayerContext';
 import { fetchLyrics } from '@/lib/lyrics';
-import { triggerHaptic } from '@/hooks/useHaptics';
 import { canDownloadSong, canLikeSong, isIndexedSong } from '@/lib/songSupport';
 import { usePremium } from '@/hooks/usePremium';
 import { getEQPresetLabel, useEQSettings } from '@/lib/eqSettings';
@@ -127,7 +126,6 @@ const FullscreenPlayer = memo(function FullscreenPlayer() {
   const navigate = useNavigate();
 
   const handleOpenEqualizer = useCallback(() => {
-    triggerHaptic('selection');
     // Studio EQ is a Premium feature.
     if (!isPremium) { setShowEqPremium(true); return; }
     setShowEqualizer(true);
@@ -135,7 +133,6 @@ const FullscreenPlayer = memo(function FullscreenPlayer() {
 
   // Memory Tape — bookmark the exact second that's playing right now.
   const handleSaveMoment = useCallback(() => {
-    triggerHaptic('selection');
     if (!isPremium) { setShowMomentPremium(true); return; }
     setMomentPositionMs(Math.max(0, Math.round(playerProgressStore.getEstimatedProgress() * 1000)));
     setShowMomentSheet(true);
@@ -238,7 +235,6 @@ const FullscreenPlayer = memo(function FullscreenPlayer() {
       mode = 'idle';
       const offset = sheetY.get();
       if (offset > 100 || velocity > 0.5) {
-        triggerHaptic('impactLight');
         animate(sheetY, window.innerHeight, { duration: 0.22, ease: 'easeOut' })
           .then(() => setExpanded(false));
       } else {
@@ -266,7 +262,6 @@ const FullscreenPlayer = memo(function FullscreenPlayer() {
   const handleNotInterested = useCallback(async () => {
     if (!currentSong) return;
     if (!user) { toast('Sign in to tune your feed'); return; }
-    triggerHaptic('selection');
     try {
       await markNotInterested(user.id, currentSong);
       toast.success("Got it — you'll see less like this");
@@ -337,7 +332,7 @@ const FullscreenPlayer = memo(function FullscreenPlayer() {
             <div className="flex items-center justify-between mb-2 flex-shrink-0">
               <button 
                 className="w-10 h-10 flex items-center justify-center -ml-2 active:scale-90 transition-transform" 
-                onClick={() => { triggerHaptic('impactLight'); setExpanded(false); }}
+                onClick={() => { setExpanded(false); }}
                 aria-label="Close fullscreen player"
               >
                 <ChevronDown className="w-6 h-6 text-foreground" />
@@ -351,14 +346,14 @@ const FullscreenPlayer = memo(function FullscreenPlayer() {
               <div className="flex items-center gap-1 -mr-2">
                 <button
                   className={`w-10 h-10 flex items-center justify-center active:scale-90 transition-transform rounded-full ${showLyrics ? 'bg-primary/20 text-primary' : 'text-foreground'}`}
-                  onClick={() => { triggerHaptic('impactLight'); setShowLyrics((v) => !v); }}
+                  onClick={() => { setShowLyrics((v) => !v); }}
                   aria-label={showLyrics ? 'Hide lyrics' : 'Show lyrics'}
                 >
                   <Mic2 className="w-5 h-5" />
                 </button>
                 <button
                   className="w-10 h-10 flex items-center justify-center active:scale-90 transition-transform"
-                  onClick={() => { triggerHaptic('impactLight'); setShowQueue(true); }}
+                  onClick={() => { setShowQueue(true); }}
                   aria-label="Open queue"
                 >
                   <ListOrdered className="w-5 h-5 text-foreground" />
@@ -446,7 +441,6 @@ const FullscreenPlayer = memo(function FullscreenPlayer() {
                       }}
                       onClick={() => {
                         if (currentSong.artist_id) {
-                          triggerHaptic('selection');
                           setExpanded(false);
                           navigate(`/artist/${currentSong.artist_id}`);
                         }
@@ -488,7 +482,6 @@ const FullscreenPlayer = memo(function FullscreenPlayer() {
               <div className="flex items-center justify-center gap-5">
                 <motion.button 
                   className={`w-11 h-11 flex items-center justify-center rounded-full transition-colors ${shuffle ? 'text-primary bg-primary/15' : 'text-muted-foreground'}`} 
-                  onPointerDown={() => triggerHaptic('selection')}
                   onClick={() => { toggleShuffle(); }}
                   whileTap={{ scale: 0.85 }}
                   aria-label={shuffle ? 'Disable shuffle' : 'Enable shuffle'}
@@ -499,7 +492,6 @@ const FullscreenPlayer = memo(function FullscreenPlayer() {
 
                 <motion.button 
                   className="w-14 h-14 flex items-center justify-center" 
-                  onPointerDown={() => triggerHaptic('impactLight')}
                   onClick={handlePrev}
                   whileTap={{ scale: 0.8, x: -4 }}
                   aria-label="Previous track"
@@ -509,7 +501,6 @@ const FullscreenPlayer = memo(function FullscreenPlayer() {
                 
                 <motion.button 
                   className="w-[74px] h-[74px] rounded-full bg-primary flex items-center justify-center shadow-xl ring-2 ring-primary/30"
-                  onPointerDown={() => triggerHaptic('impactMedium')}
                   onClick={() => { togglePlay(); }}
                   whileTap={{ scale: 0.9 }}
                   aria-label={isPlaying ? 'Pause' : 'Play'}
@@ -533,7 +524,6 @@ const FullscreenPlayer = memo(function FullscreenPlayer() {
                 
                 <motion.button 
                   className="w-14 h-14 flex items-center justify-center" 
-                  onPointerDown={() => triggerHaptic('impactLight')}
                   onClick={handleNext}
                   whileTap={{ scale: 0.8, x: 4 }}
                   aria-label="Next track"
@@ -543,7 +533,6 @@ const FullscreenPlayer = memo(function FullscreenPlayer() {
 
                 <motion.button 
                   className={`w-11 h-11 flex items-center justify-center rounded-full transition-colors ${repeat !== 'off' ? 'text-primary bg-primary/15' : 'text-muted-foreground'}`} 
-                  onPointerDown={() => triggerHaptic('selection')}
                   onClick={() => { toggleRepeat(); }}
                   whileTap={{ scale: 0.85 }}
                   aria-label={`Repeat mode: ${repeat}`}
@@ -562,7 +551,7 @@ const FullscreenPlayer = memo(function FullscreenPlayer() {
                     <button
                       key={song.id}
                       type="button"
-                      onClick={() => { triggerHaptic('selection'); playSong(song, undefined, [song, ...visibleVibeSuggestions.filter((v) => v.id !== song.id)]); }}
+                      onClick={() => { playSong(song, undefined, [song, ...visibleVibeSuggestions.filter((v) => v.id !== song.id)]); }}
                       className="group flex items-center gap-2 flex-shrink-0 rounded-full bg-foreground/5 hover:bg-foreground/10 pl-1 pr-3 py-1 active:scale-[0.96] transition-all max-w-[180px]"
                       aria-label={`Play ${song.title}`}
                     >
@@ -582,7 +571,7 @@ const FullscreenPlayer = memo(function FullscreenPlayer() {
               <div className="flex items-center justify-around">
                 <button 
                   className="w-11 h-11 flex items-center justify-center active:scale-90 transition-transform" 
-                  onClick={() => { triggerHaptic('selection'); setShowShareOptions(true); }}
+                  onClick={() => { setShowShareOptions(true); }}
                   aria-label="Share"
                 >
                   <Share2 className="w-[18px] h-[18px] text-muted-foreground" />
@@ -610,14 +599,14 @@ const FullscreenPlayer = memo(function FullscreenPlayer() {
                 </button>
                 <button
                   className="w-11 h-11 flex items-center justify-center active:scale-90 transition-transform"
-                  onClick={() => { triggerHaptic('selection'); navigate('/stemlab'); }}
+                  onClick={() => { navigate('/stemlab'); }}
                   aria-label="Stem Lab"
                 >
                   <AudioLines className="w-[18px] h-[18px] text-muted-foreground" />
                 </button>
                 <button 
                   className="w-11 h-11 flex items-center justify-center active:scale-90 transition-transform" 
-                  onClick={() => { triggerHaptic('selection'); setShowPlaylistModal(true); }}
+                  onClick={() => { setShowPlaylistModal(true); }}
                 >
                   <ListMusic className="w-[18px] h-[18px] text-muted-foreground" />
                 </button>

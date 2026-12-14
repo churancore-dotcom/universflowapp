@@ -7,7 +7,6 @@ import { useAuth } from '@/contexts/AuthContext';
 import { getUserArtistPrefs } from '@/lib/userArtistPrefs';
 import { getArtistTopTracksByName } from '@/lib/musicIndexer';
 import { supabase } from '@/integrations/supabase/client';
-import { triggerHaptic } from '@/hooks/useHaptics';
 import { isSpamSong } from '@/pages/Search';
 
 interface Props { songs: Song[] }
@@ -167,7 +166,6 @@ const FollowedArtistSongsSection = memo(function FollowedArtistSongsSection({ so
               key={song.id}
               type="button"
               onClick={() => {
-                triggerHaptic('impactLight');
                 if (active) togglePlay();
                 else playSong(song, getDownloadedUrl(song.id), followedSongs);
               }}

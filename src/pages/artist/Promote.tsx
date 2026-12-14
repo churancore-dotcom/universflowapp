@@ -9,7 +9,6 @@ import { supabase } from '@/integrations/supabase/client';
 import { ArtistProfile, ArtistSong, fmt } from './_shared';
 import BentoCard from '@/components/artist/BentoCard';
 import { useToast } from '@/hooks/use-toast';
-import { triggerHaptic } from '@/hooks/useHaptics';
 import { drawUniversFlowWatermark } from '@/lib/shareWatermark';
 
 type Ctx = { profile: ArtistProfile | null; songs: ArtistSong[]; followers: number };
@@ -102,7 +101,7 @@ export default function ArtistPromote() {
                 <button
                   key={s.id}
                   type="button"
-                  onClick={() => { triggerHaptic('selection'); setSelectedId(s.id); }}
+                  onClick={() => { setSelectedId(s.id); }}
                   className={`shrink-0 flex items-center gap-2 pl-1 pr-3 h-10 rounded-full transition ${
                     active ? 'bg-white text-black' : 'bg-white/[0.04] text-white hover:bg-white/[0.07]'
                   }`}
@@ -209,7 +208,6 @@ function CopyRow({ value }: { value: string }) {
         onClick={async () => {
           try {
             await navigator.clipboard.writeText(value);
-            triggerHaptic('selection');
             setCopied(true);
             setTimeout(() => setCopied(false), 1400);
           } catch {/* noop */}
@@ -231,7 +229,6 @@ function ShareNativeButton({ url, title }: { url: string; title: string }) {
       type="button"
       onClick={async () => {
         try {
-          triggerHaptic('selection');
           await (navigator as any).share({ title, url, text: title });
         } catch {/* user cancelled */}
       }}
@@ -265,7 +262,7 @@ function QrPanel({ url, filename }: { url: string; filename: string }) {
         <a
           href={src || '#'}
           download={filename}
-          onClick={(e) => { if (!src) e.preventDefault(); else triggerHaptic('selection'); }}
+          onClick={(e) => { if (!src) e.preventDefault(); }}
           className={`mt-3 inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full text-[12px] font-semibold transition ${
             src ? 'bg-white text-black hover:opacity-90 active:scale-95' : 'bg-white/10 text-white/40 cursor-not-allowed'
           }`}
@@ -302,7 +299,7 @@ function ShareCardGenerator({
           <button
             key={v}
             type="button"
-            onClick={() => { triggerHaptic('selection'); setVariant(v); }}
+            onClick={() => { setVariant(v); }}
             className={`h-7 px-3 rounded-full text-[11px] font-semibold capitalize transition ${
               variant === v ? 'bg-white text-black' : 'bg-white/[0.05] text-muted-foreground'
             }`}
@@ -319,7 +316,7 @@ function ShareCardGenerator({
       <a
         href={previewUrl || '#'}
         download={`${profile.slug}-${song.id.slice(0, 6)}-story.png`}
-        onClick={(e) => { if (!previewUrl) e.preventDefault(); else triggerHaptic('selection'); }}
+        onClick={(e) => { if (!previewUrl) e.preventDefault(); }}
         className={`w-full inline-flex justify-center items-center gap-1.5 h-10 rounded-full text-[12.5px] font-semibold transition ${
           previewUrl ? 'bg-white text-black hover:opacity-90 active:scale-[0.98]' : 'bg-white/10 text-white/40 cursor-not-allowed'
         }`}
@@ -573,7 +570,6 @@ function NotifyFollowers({
       toast({ title: 'No followers yet', description: 'Share your bio link first to grow your audience.' });
       return;
     }
-    triggerHaptic('impactMedium');
     setBusy(true);
     try {
       const { data, error } = await supabase.functions.invoke('artist-notify-followers', {

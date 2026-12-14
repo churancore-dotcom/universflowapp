@@ -5,7 +5,6 @@ import { useNavigate } from '@/lib/router-compat';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { usePremium } from '@/hooks/usePremium';
-import { triggerHaptic } from '@/hooks/useHaptics';
 
 interface Announcement {
   id: string;
@@ -119,7 +118,6 @@ const AnnouncementBanner = () => {
   const { icon: Icon, grad } = styleFor(top.type);
 
   const dismiss = () => {
-    triggerHaptic('selection');
     const next = new Set(dismissed);
     next.add(top.id);
     setDismissed(next);
@@ -127,7 +125,6 @@ const AnnouncementBanner = () => {
   };
 
   const handleClick = async () => {
-    triggerHaptic('impactLight');
     if (user) {
       try {
         await supabase.from('announcement_events').insert({

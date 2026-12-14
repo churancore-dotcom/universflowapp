@@ -172,3 +172,8 @@
 
 - [x] Big Cover player option + softer cover edges
 - [x] Reconnect GitHub API and Google Search Console in new workspace
+
+## Current request — Remove all vibrations
+- [x] Remove vibration from bottom navigation taps.
+- [x] Turn off every vibration: delete the haptics hook and all call sites, the Settings "Haptic Feedback" toggle, direct navigator.vibrate calls, and the Android VIBRATE permission.
+- [ ] Verify on a physical Android phone that nothing vibrates anymore.

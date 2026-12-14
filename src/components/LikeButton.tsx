@@ -3,7 +3,6 @@ import { motion } from 'framer-motion';
 import { Heart } from 'lucide-react';
 import { useLike } from '@/hooks/useLike';
 import { iosBounce } from '@/lib/animations';
-import { triggerHaptic } from '@/hooks/useHaptics';
 import type { Song } from '@/contexts/PlayerContext';
 
 interface LikeButtonProps {
@@ -36,7 +35,6 @@ const LikeButton = memo(({ songId, song, size = 'md', className = '' }: LikeButt
       className={`rounded-full flex items-center justify-center relative transition-colors ${sizeClasses[size]} ${className}`}
       onPointerDown={(e) => {
         e.stopPropagation();
-        triggerHaptic(isLiked ? 'impactLight' : 'impactMedium');
       }}
       onClick={(e) => {
         e.stopPropagation();

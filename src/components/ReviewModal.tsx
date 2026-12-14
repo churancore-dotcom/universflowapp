@@ -4,7 +4,6 @@ import { Star, X, Loader2, Heart } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useEmailVerified } from '@/hooks/useEmailVerified';
-import { triggerHaptic } from '@/hooks/useHaptics';
 import { toast } from 'sonner';
 
 interface Props {
@@ -64,7 +63,6 @@ const ReviewModal = ({ isOpen, onClose, onSubmitted }: Props) => {
       });
       if (error) throw error;
       localStorage.setItem('uf_reviewed', '1');
-      triggerHaptic('success');
       setDone(true);
       onSubmitted?.();
       setTimeout(() => { onClose(); setDone(false); setRating(0); setComment(''); }, 1800);
@@ -133,7 +131,7 @@ const ReviewModal = ({ isOpen, onClose, onSubmitted }: Props) => {
                   {[1, 2, 3, 4, 5].map(n => (
                     <button
                       key={n}
-                      onClick={() => { triggerHaptic('impactLight'); setRating(n); }}
+                      onClick={() => { setRating(n); }}
                       onMouseEnter={() => setHover(n)}
                       onMouseLeave={() => setHover(0)}
                     >

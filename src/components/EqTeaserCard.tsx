@@ -7,7 +7,6 @@
 import { memo, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { SlidersHorizontal } from 'lucide-react';
-import { triggerHaptic } from '@/hooks/useHaptics';
 import { getEQPresetLabel, useEQSettings } from '@/lib/eqSettings';
 
 const BAR_COUNT = 12;
@@ -30,7 +29,7 @@ const EqTeaserCard = memo(({ onOpen }: { onOpen: () => void }) => {
   return (
     <motion.button
       type="button"
-      onClick={() => { triggerHaptic('selection'); onOpen(); }}
+      onClick={() => { onOpen(); }}
       whileTap={{ scale: 0.98 }}
       aria-label="Open the studio equalizer"
       className="w-full rounded-[28px] border border-border/60 bg-card/70 p-4 text-left overflow-hidden"

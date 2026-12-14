@@ -10,7 +10,6 @@ import { useNavigate } from '@/lib/router-compat';
 import { toast } from 'sonner';
 import MiniPlayer from '@/components/MiniPlayer';
 import FullscreenPlayer from '@/components/FullscreenPlayer';
-import { triggerHaptic } from '@/hooks/useHaptics';
 import { iosSpring, staggerContainer, staggerItem } from '@/lib/animations';
 import appLogo from '@/assets/app-logo.webp';
 import { Button } from '@/components/ui/button';
@@ -76,21 +75,18 @@ const OfflinePlayerShell = memo(function OfflinePlayerShell() {
 
   const handlePlayAll = (list = cachedSongs) => {
     if (!list.length) return;
-    triggerHaptic('impactMedium');
     setQueue(list as Song[]);
     playSong(list[0] as Song, list[0].audio_url, list as Song[]);
   };
 
   const handleShuffle = () => {
     if (!cachedSongs.length) return;
-    triggerHaptic('impactMedium');
     const shuffled = [...cachedSongs].sort(() => Math.random() - 0.5);
     setQueue(shuffled as Song[]);
     playSong(shuffled[0] as Song, shuffled[0].audio_url, shuffled as Song[]);
   };
 
   const handlePlaySong = (song: typeof cachedSongs[0]) => {
-    triggerHaptic('impactLight');
     playSong(song as Song, song.audio_url, cachedSongs as Song[]);
   };
 
@@ -239,7 +235,6 @@ const OfflinePlayerShell = memo(function OfflinePlayerShell() {
               <button
                 key={id}
                 onClick={() => {
-                  triggerHaptic('selection');
                   setTab(id);
                 }}
                 className={`relative flex-1 h-9 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors ${

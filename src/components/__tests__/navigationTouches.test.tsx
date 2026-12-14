@@ -7,8 +7,7 @@ vi.mock('react', async () => {
   const react = createRequire(import.meta.url)('react');
   return { ...react, default: react };
 });
-const mocks = vi.hoisted(() => ({ haptic: vi.fn(), scroll: vi.fn(), preload: vi.fn(), path: '/', navigate: vi.fn() }));
-vi.mock('@/hooks/useHaptics', () => ({ triggerHaptic: mocks.haptic }));
+const mocks = vi.hoisted(() => ({ scroll: vi.fn(), preload: vi.fn(), path: '/', navigate: vi.fn() }));
 vi.mock('@/lib/navigation', async importOriginal => ({ ...await importOriginal<object>(), scrollPrimaryPageToTop: mocks.scroll }));
 vi.mock('@/contexts/PlayerContext', () => ({ usePlayer: () => ({ currentSong: null }) }));
 vi.mock('@/hooks/useChromeVisibility', () => ({ useChromeVisibility: () => true }));
@@ -23,12 +22,11 @@ import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuIte
 beforeEach(() => { vi.clearAllMocks(); mocks.path = '/'; });
 afterEach(cleanup);
 describe('navigation touches', () => {
-  it('reselects the current tab without navigation or duplicate feedback', () => {
+  it('reselects the current tab without navigation', () => {
     const view = render(<BottomNav />);
     const listen = view.getByRole('tab', { name: 'Listen' });
     fireEvent.pointerDown(listen, { button: 0 });
     fireEvent.click(listen, { detail: 1 });
-    expect(mocks.haptic).not.toHaveBeenCalled();
     expect(mocks.scroll).toHaveBeenCalledTimes(1);
     expect(mocks.navigate).not.toHaveBeenCalled();
   });
@@ -45,11 +43,10 @@ describe('navigation touches', () => {
     expect(mocks.navigate).toHaveBeenCalledExactlyOnceWith('/library');
     expect(mocks.scroll).not.toHaveBeenCalled();
   });
-  it('moves focus with arrow keys without vibrating', () => {
+  it('moves focus with arrow keys', () => {
     const view = render(<BottomNav />);
     const listen = view.getByRole('tab', { name: 'Listen' });
     fireEvent.click(listen, { detail: 0 });
-    expect(mocks.haptic).not.toHaveBeenCalled();
     fireEvent.keyDown(listen, { key: 'ArrowRight' });
     expect(document.activeElement).toBe(view.getByRole('tab', { name: 'Search' }));
   });
@@ -59,25 +56,25 @@ describe('navigation touches', () => {
     fireEvent.keyDown(search, { key: ' ' });
     fireEvent.keyDown(search, { key: ' ', repeat: true });
     expect(mocks.navigate).toHaveBeenCalledExactlyOnceWith('/search');
-    expect(mocks.haptic).not.toHaveBeenCalled();
   });
   it('does not intercept modified clicks on the current section', () => {
     const view = render(<BottomNav />);
     fireEvent.click(view.getByRole('tab', { name: 'Listen' }), { ctrlKey: true, detail: 1 });
     expect(mocks.scroll).not.toHaveBeenCalled();
   });
-  it('gives keyboard feedback for enabled inner tabs, never disabled tabs', () => {
+  it('activates enabled inner tabs and leaves disabled ones alone', () => {
     const view = render(<Tabs defaultValue="liked"><TabsList><TabsTrigger value="liked">Liked</TabsTrigger><TabsTrigger value="saved" disabled>Saved</TabsTrigger></TabsList></Tabs>);
     fireEvent.keyDown(view.getByRole('tab', { name: 'Liked' }), { key: 'Enter' });
-    expect(mocks.haptic).toHaveBeenCalledExactlyOnceWith('selection');
+    expect(view.getByRole('tab', { name: 'Liked' }).getAttribute('data-state')).toBe('active');
     fireEvent.keyDown(view.getByRole('tab', { name: 'Saved' }), { key: 'Enter' });
-    expect(mocks.haptic).toHaveBeenCalledTimes(1);
+    expect(view.getByRole('tab', { name: 'Saved' }).hasAttribute('disabled')).toBe(true);
   });
-  it('ticks only once when an enabled menu action is selected', () => {
+  it('selects an enabled menu action and ignores a disabled one', () => {
     const select = vi.fn();
     const view = render(<DropdownMenu open><DropdownMenuTrigger>Options</DropdownMenuTrigger><DropdownMenuContent><DropdownMenuItem onSelect={select}>Add to Queue</DropdownMenuItem><DropdownMenuItem disabled>Unavailable</DropdownMenuItem></DropdownMenuContent></DropdownMenu>);
     fireEvent.click(view.getByRole('menuitem', { name: 'Add to Queue' }));
     expect(select).toHaveBeenCalledTimes(1);
-    expect(mocks.haptic).toHaveBeenCalledExactlyOnceWith('selection');
+    fireEvent.click(view.getByRole('menuitem', { name: 'Unavailable' }));
+    expect(select).toHaveBeenCalledTimes(1);
   });
 });

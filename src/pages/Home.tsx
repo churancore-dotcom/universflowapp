@@ -35,7 +35,6 @@ import SongCardRail from '@/components/SongCardRail';
 import OfflineIndicator from '@/components/OfflineIndicator';
 import { TabTransition } from '@/components/PageTransition';
 import { Music, User, ListMusic, SlidersHorizontal } from 'lucide-react';
-import { triggerHaptic } from '@/hooks/useHaptics';
 import { HomeSkeleton } from '@/components/PageSkeletons';
 import SEOHead from '@/components/SEOHead';
 import PullToRefreshIndicator from '@/components/PullToRefresh';
@@ -185,7 +184,6 @@ const Home = () => {
 
   const pullToRefresh = usePullToRefresh({
     onRefresh: async () => {
-      triggerHaptic('impactMedium');
       await queryClient.invalidateQueries({ queryKey: ['home', 'ytm-feed', 'v3-country', country || 'GLOBAL'] });
       await queryClient.refetchQueries({ queryKey: ['home', 'ytm-feed', 'v3-country', country || 'GLOBAL'] });
     },
@@ -364,7 +362,6 @@ const Home = () => {
 
 
             <button
-              onPointerDown={() => triggerHaptic('selection')}
               onClick={() => setQueueOpen(true)}
               aria-label="Open queue"
               className="w-9 h-9 rounded-full flex items-center justify-center text-muted-foreground active:scale-90 transition-transform"
@@ -372,7 +369,6 @@ const Home = () => {
               <ListMusic className="w-[18px] h-[18px]" />
             </button>
             <button
-              onPointerDown={() => triggerHaptic('selection')}
               onClick={() => setEqOpen(true)}
               aria-label="Open equalizer"
               className="w-9 h-9 rounded-full flex items-center justify-center text-muted-foreground active:scale-90 transition-transform"
@@ -380,7 +376,6 @@ const Home = () => {
               <SlidersHorizontal className="w-[18px] h-[18px]" />
             </button>
             <motion.button
-              onPointerDown={() => triggerHaptic('selection')}
               onClick={() => navigate('/profile')}
               aria-label="Open profile"
               className="w-9 h-9 shrink-0 rounded-full overflow-hidden bg-card border border-border/70 flex items-center justify-center"

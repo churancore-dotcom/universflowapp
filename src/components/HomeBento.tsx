@@ -18,7 +18,6 @@ import { rediscoverSongs } from '@/lib/personalHome';
 import { useTasteProfile } from '@/hooks/useTasteProfile';
 import { notInterestedKey } from '@/lib/notInterested';
 import { isSuppressed } from '@/lib/feedPersonalizer';
-import { triggerHaptic } from '@/hooks/useHaptics';
 import { cleanRail, songFingerprint } from '@/lib/railQuality';
 import { isSpamSong } from '@/pages/Search';
 import OptimizedImage from './OptimizedImage';
@@ -71,7 +70,6 @@ function ContinueListeningCard({
 
   const playResume = () => {
     if (!resume) return;
-    triggerHaptic('selection');
     if (resumeIsCurrent) { togglePlay(); return; }
     const at = Math.max(0, Math.floor(resume.at || 0));
     if (at > 5) setPendingSeek({ id: resume.song.id, at });
@@ -81,7 +79,6 @@ function ContinueListeningCard({
   const startListening = () => {
     const pool = cleanRail(songs, { requireCover: true });
     if (!pool.length) return;
-    triggerHaptic('selection');
     playSong(pool[0], null, pool.slice(0, 40));
   };
   const pct = resume && resume.total > 0 ? Math.min(100, (resume.at / resume.total) * 100) : 0;
@@ -167,7 +164,6 @@ const HomeBento = ({ songs }: { songs: Song[]; personalArtist?: string | null })
   const [loadingMood, setLoadingMood] = useState<string | null>(null);
   const playMood = async (mood: { label: string; query: string }) => {
     if (loadingMood) return;
-    triggerHaptic('selection');
     setLoadingMood(mood.label);
     try {
       const { searchYouTubeMusicTracks } = await import('@/lib/musicIndexer');
@@ -204,7 +200,6 @@ const HomeBento = ({ songs }: { songs: Song[]; personalArtist?: string | null })
                   <button
                     key={songFingerprint(song)}
                     onClick={() => {
-                      triggerHaptic('selection');
                       playSong(song, null, [...rediscover.slice(i), ...rediscover.slice(0, i)]);
                     }}
                     className="flex items-center gap-2.5 w-full text-left active:opacity-60 transition-opacity"

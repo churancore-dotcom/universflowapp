@@ -466,18 +466,6 @@ export default function ArtistApply() {
     window.setTimeout(() => fire({ x: 0.1, y: 0.55 }, 55, { angle: 60 }), 180);
     window.setTimeout(() => fire({ x: 0.9, y: 0.55 }, 55, { angle: 120 }), 220);
     window.setTimeout(() => fire({ x: 0.5, y: 0.4 }, 60, { spread: 140, startVelocity: 35, gravity: 1.1, scalar: 1.1 }), 520);
-
-    (async () => {
-      try {
-        const { Haptics, ImpactStyle, NotificationType } = await import('@capacitor/haptics');
-        await Haptics.notification({ type: NotificationType.Success });
-        window.setTimeout(() => Haptics.impact({ style: ImpactStyle.Light }).catch(() => {}), 220);
-      } catch {
-        if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
-          try { navigator.vibrate([18, 60, 24, 60, 18]); } catch { /* ignore */ }
-        }
-      }
-    })();
     return () => { try { confetti.reset(); } catch { /* ignore */ } };
   }, [submittedSuccess]);
 

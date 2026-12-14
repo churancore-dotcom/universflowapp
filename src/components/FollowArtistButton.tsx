@@ -6,7 +6,6 @@ import {
   unfollowArtist as unfollowArtistApi,
 } from '@/lib/userArtistPrefs';
 import { useFollowedArtists } from '@/hooks/useFollowedArtists';
-import { triggerHaptic } from '@/hooks/useHaptics';
 import { toast } from 'sonner';
 
 interface Props {
@@ -46,7 +45,6 @@ const FollowArtistButton = memo(function FollowArtistButton({
     }
     if (!artistName.trim()) return;
     setBusy(true);
-    triggerHaptic('impactLight');
     try {
       if (isFollowing) {
         const ok = await unfollowArtistApi(user.id, artistName.trim());

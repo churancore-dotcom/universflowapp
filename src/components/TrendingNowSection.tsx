@@ -3,7 +3,6 @@ import { motion } from 'framer-motion';
 import { Play, ArrowUp, ArrowDown } from 'lucide-react';
 import { Song, usePlayer } from '@/contexts/PlayerContext';
 import OptimizedImage from './OptimizedImage';
-import { triggerHaptic } from '@/hooks/useHaptics';
 import { prewarmSongs, prewarmIntentProps } from '@/lib/instantPlay';
 import { isSpamSong } from '@/pages/Search';
 import { useYtmCharts } from '@/lib/ytmRails';
@@ -105,7 +104,6 @@ const TrendingNowSection = memo(({ enabled = true }: Props) => {
   // Tapping any poster plays the whole chart as a mix, in official chart
   // order starting from that song, so the next hit follows automatically.
   const play = (s: Song) => {
-    triggerHaptic('selection');
     const i = trending.findIndex((t) => t.id === s.id);
     const mix = i > 0 ? [...trending.slice(i), ...trending.slice(0, i)] : trending;
     playSong(s, undefined, mix);

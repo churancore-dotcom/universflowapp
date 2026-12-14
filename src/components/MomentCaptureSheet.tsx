@@ -8,7 +8,6 @@ import { toast } from 'sonner';
 import { useNavigate } from '@/lib/router-compat';
 import type { Song } from '@/contexts/PlayerContext';
 import { FEELINGS, formatMomentStamp, type MomentInput } from '@/lib/moments';
-import { triggerHaptic } from '@/hooks/useHaptics';
 
 interface MomentCaptureSheetProps {
   song: Song;
@@ -27,7 +26,6 @@ const MomentCaptureSheet = ({ song, positionMs, onClose, onSave }: MomentCapture
     setSaving(true);
     try {
       await onSave({ song, positionMs, feeling, note });
-      triggerHaptic('success');
       toast.success('Moment saved', {
         description: `${song.title} at ${formatMomentStamp(positionMs)} is on your tape.`,
         action: { label: 'Open tape', onClick: () => navigate('/moments') },
@@ -77,7 +75,7 @@ const MomentCaptureSheet = ({ song, positionMs, onClose, onSave }: MomentCapture
             <button
               key={f.id}
               type="button"
-              onClick={() => { triggerHaptic('selection'); setFeeling(feeling === f.id ? null : f.id); }}
+              onClick={() => { setFeeling(feeling === f.id ? null : f.id); }}
               className={`rounded-full border px-3 py-1.5 text-[12px] font-medium transition-colors ${
                 feeling === f.id
                   ? 'border-primary bg-primary/15 text-primary'

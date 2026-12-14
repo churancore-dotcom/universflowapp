@@ -3,7 +3,6 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { X, Send, Loader2, Headphones } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
-import { triggerHaptic } from '@/hooks/useHaptics';
 import { toast } from 'sonner';
 
 interface Message {
@@ -93,7 +92,6 @@ const SupportChatModal = ({ isOpen, onClose }: Props) => {
             return [...prev, newMsg as Message];
           });
           if (newMsg.sender_role === 'support') {
-            triggerHaptic('impactLight');
             supabase.from('support_chats').update({ unread_for_user: 0 }).eq('id', cid);
           }
         })
@@ -115,7 +113,6 @@ const SupportChatModal = ({ isOpen, onClose }: Props) => {
     setSending(true);
     const body = draft.trim();
     setDraft('');
-    triggerHaptic('impactLight');
     const { error } = await supabase.from('support_messages').insert({
       chat_id: chatId,
       sender_id: user.id,

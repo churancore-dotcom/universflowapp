@@ -5,7 +5,6 @@ import { useNavigate } from '@/lib/router-compat';
 import { useAuth } from '@/contexts/AuthContext';
 import { findMemory, loadPlayRecords, type Memory } from '@/lib/listeningInsights';
 import OptimizedImage from '@/components/OptimizedImage';
-import { triggerHaptic } from '@/hooks/useHaptics';
 
 /**
  * "On this day" — a real track the listener was genuinely playing a month or a
@@ -38,7 +37,6 @@ const OnThisDaySection = () => {
       : `This was on repeat ${scale === 'year' ? 'a year ago' : 'last month'}.`;
 
   const open = () => {
-    triggerHaptic('selection');
     navigate(`/search?q=${encodeURIComponent(`${record.title} ${record.artist}`.trim())}`);
   };
 

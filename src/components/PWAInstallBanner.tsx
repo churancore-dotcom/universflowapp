@@ -1,7 +1,6 @@
 import { useState, useEffect, memo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Download, X, Smartphone } from 'lucide-react';
-import { useHaptics } from '@/hooks/useHaptics';
 import { iosSpring } from '@/lib/animations';
 
 interface BeforeInstallPromptEvent extends Event {
@@ -14,7 +13,6 @@ const PWAInstallBanner = memo(function PWAInstallBanner() {
   const [showBanner, setShowBanner] = useState(false);
   const [isIOS, setIsIOS] = useState(false);
   const [isStandalone, setIsStandalone] = useState(false);
-  const { trigger } = useHaptics();
 
   useEffect(() => {
     // Check if already installed as PWA
@@ -57,7 +55,6 @@ const PWAInstallBanner = memo(function PWAInstallBanner() {
   }, []);
 
   const handleInstall = async () => {
-    trigger('impactMedium');
     
     if (deferredPrompt) {
       await deferredPrompt.prompt();
@@ -71,7 +68,6 @@ const PWAInstallBanner = memo(function PWAInstallBanner() {
   };
 
   const handleDismiss = () => {
-    trigger('impactLight');
     setShowBanner(false);
     // Permanent dismiss — never auto-show this banner again on this device.
     localStorage.setItem('pwa-banner-dismissed', '1');

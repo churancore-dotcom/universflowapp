@@ -10,7 +10,6 @@ import { SongQueueMenu } from './SongQueueMenu';
 import AddToPlaylistModal from './AddToPlaylistModal';
 import CreatePlaylistModal from './CreatePlaylistModal';
 import OptimizedImage from './OptimizedImage';
-import { triggerHaptic } from '@/hooks/useHaptics';
 import { prewarmSong, prewarmIntentProps } from '@/lib/instantPlay';
 
 interface SongCardProps {
@@ -33,7 +32,6 @@ const SongCard = memo(({ song, index = 0, sectionSongs }: SongCardProps) => {
   const handleArtistClick = useCallback((e: React.MouseEvent) => {
     e.stopPropagation();
     if (song.artist_id) {
-      triggerHaptic('selection');
       navigate(`/artist/${song.artist_id}`);
     }
   }, [song.artist_id, navigate]);
@@ -67,7 +65,7 @@ const SongCard = memo(({ song, index = 0, sectionSongs }: SongCardProps) => {
       <motion.div
         className="relative aspect-square rounded-3xl overflow-hidden cursor-pointer"
         onClick={handleClick}
-        {...prewarmIntentProps(song, () => triggerHaptic(isCurrentSong ? 'impactMedium' : 'selection'))}
+        {...prewarmIntentProps(song)}
         whileTap={{ scale: 0.95 }}
         transition={{ type: "spring", stiffness: 400, damping: 25 }}
         style={{
@@ -135,7 +133,7 @@ const SongCard = memo(({ song, index = 0, sectionSongs }: SongCardProps) => {
             className="w-8 h-8 rounded-full bg-black/50 backdrop-blur-md"
           />
           <button
-            onPointerDown={(e) => { e.stopPropagation(); triggerHaptic('selection'); }}
+            onPointerDown={(e) => { e.stopPropagation(); }}
             onClick={handleAddToPlaylist}
             className="w-8 h-8 rounded-full bg-black/50 backdrop-blur-md flex items-center justify-center text-foreground/80 active:bg-black/70 transition-colors"
           >

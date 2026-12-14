@@ -6,7 +6,6 @@ import { useQuery } from '@tanstack/react-query';
 import { Song, usePlayer } from '@/contexts/PlayerContext';
 import OptimizedImage from './OptimizedImage';
 import { RailSkeleton } from './PageSkeletons';
-import { triggerHaptic } from '@/hooks/useHaptics';
 import { prewarmSongs, prewarmIntentProps } from '@/lib/instantPlay';
 import { readLocalRecent } from '@/lib/localRecentlyPlayed';
 import { searchYouTubeMusicTracks } from '@/lib/musicIndexer';
@@ -253,7 +252,7 @@ const MadeForYouSection = memo(() => {
   if (!mix.length) return isLoading ? <RailSkeleton layout="mix" title="w-48" /> : null;
   const hero = mix[0];
   const rest = mix.slice(1, 5);
-  const play = (s: Song) => { triggerHaptic('selection'); playSong(s, undefined, mix); };
+  const play = (s: Song) => { playSong(s, undefined, mix); };
 
   return (
     <section className="relative">

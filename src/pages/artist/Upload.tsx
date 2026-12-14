@@ -224,9 +224,6 @@ export default function ArtistUpload() {
     window.setTimeout(() => fire({ x: 0.08, y: 0.55 }, 55, { angle: 60 }), 180);
     window.setTimeout(() => fire({ x: 0.92, y: 0.55 }, 55, { angle: 120 }), 220);
     window.setTimeout(() => fire({ x: 0.5, y: 0.4 }, 70, { spread: 150, startVelocity: 30, gravity: 1.1, scalar: 1.15 }), 520);
-    if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
-      try { navigator.vibrate([20, 60, 24, 60, 20]); } catch { /* ignore */ }
-    }
   };
 
   const save = async () => {

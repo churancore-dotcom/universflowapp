@@ -14,7 +14,6 @@ import { motion } from 'framer-motion';
 import { Play, Pause, History, Flame } from 'lucide-react';
 import { Song, usePlayer } from '@/contexts/PlayerContext';
 import OptimizedImage from './OptimizedImage';
-import { triggerHaptic } from '@/hooks/useHaptics';
 import { prewarmIntentProps } from '@/lib/instantPlay';
 
 export interface QuickAction {
@@ -69,7 +68,6 @@ const HomeQuickActions = memo(({ actions }: { actions: QuickAction[] }) => {
             transition={{ type: 'spring', stiffness: 150, damping: 20, delay: idx * 0.05 }}
             whileTap={{ scale: 0.97 }}
             onClick={() => {
-              triggerHaptic('selection');
               if (live) { togglePlay(); return; }
               playSong(action.song, null, action.queue.slice(0, 40));
             }}

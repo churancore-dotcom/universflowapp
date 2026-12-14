@@ -1,6 +1,5 @@
 import React, { memo, ReactNode } from 'react';
 import { ChevronRight } from 'lucide-react';
-import { triggerHaptic } from '@/hooks/useHaptics';
 
 interface RailHeaderProps {
   title: string;
@@ -31,7 +30,7 @@ const RailHeader = memo(({ title, subtitle, badge, actionLabel, onAction }: Rail
     </div>
     {onAction && (
       <button
-        onClick={() => { triggerHaptic('selection'); onAction(); }}
+        onClick={() => { onAction(); }}
         className="flex items-center gap-0.5 shrink-0 text-[12px] font-bold text-primary active:opacity-60 transition-opacity"
       >
         {actionLabel || 'See all'}

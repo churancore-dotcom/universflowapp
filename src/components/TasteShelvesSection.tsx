@@ -6,7 +6,6 @@ import { Song, usePlayer } from '@/contexts/PlayerContext';
 import OptimizedImage from './OptimizedImage';
 import RailHeader from './RailHeader';
 import { RailSkeleton } from './PageSkeletons';
-import { triggerHaptic } from '@/hooks/useHaptics';
 import { prewarmSongs, prewarmIntentProps } from '@/lib/instantPlay';
 import { feedRotationSalt, searchYouTubeMusicTracks } from '@/lib/musicIndexer';
 import { isSpamSong } from '@/pages/Search';
@@ -168,7 +167,6 @@ const TasteShelvesSection = memo(() => {
                   }}
                   whileTap={{ scale: 0.97 }}
                   onClick={() => {
-                    triggerHaptic('selection');
                     playSong(song, undefined, shelf.songs);
                   }}
                   {...prewarmIntentProps(song)}

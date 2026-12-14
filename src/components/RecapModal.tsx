@@ -6,7 +6,6 @@ import { useAuth } from '@/contexts/AuthContext';
 import { usePremium } from '@/hooks/usePremium';
 import { useNavigate } from '@/lib/router-compat';
 import { buildRecap, loadPlayRecords, type RecapSlideData } from '@/lib/listeningInsights';
-import { triggerHaptic } from '@/hooks/useHaptics';
 import { toast } from 'sonner';
 
 interface Props {
@@ -293,7 +292,7 @@ const RecapModal = ({ isOpen, onClose, window: recapWindow = 'month' }: Props) =
             >
               {/* Tap zones */}
               <button className="absolute inset-y-0 left-0 w-1/3 z-20" aria-label="Previous" onClick={prev} />
-              <button className="absolute inset-y-0 right-0 w-2/3 z-20" aria-label="Next" onClick={() => { triggerHaptic('selection'); next(); }} />
+              <button className="absolute inset-y-0 right-0 w-2/3 z-20" aria-label="Next" onClick={() => { next(); }} />
 
               <AnimatePresence mode="wait">
                 <motion.div
@@ -373,7 +372,7 @@ const RecapModal = ({ isOpen, onClose, window: recapWindow = 'month' }: Props) =
 
                   {slide.premium && (
                     <motion.button
-                      onClick={() => { triggerHaptic('selection'); onClose(); navigate('/premium'); }}
+                      onClick={() => { onClose(); navigate('/premium'); }}
                       className="relative z-30 mt-7 self-start inline-flex items-center gap-2 h-12 px-5 rounded-2xl bg-primary text-primary-foreground text-[13px] font-bold"
                       initial={{ opacity: 0, y: 14 }}
                       animate={{ opacity: 1, y: 0 }}

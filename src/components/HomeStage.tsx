@@ -2,14 +2,12 @@ import { memo } from 'react';
 import { motion } from 'framer-motion';
 import { Play, Pause } from 'lucide-react';
 import { Song, usePlayer } from '@/contexts/PlayerContext';
-import { triggerHaptic } from '@/hooks/useHaptics';
 
 /** Editorial hero: ambient cover glow, square art, and a typographic block. */
 const HomeStage = memo(({ song, label, next = [] }: { song: Song; label: string; next?: Song[] }) => {
   const { currentSong, isPlaying, playSong, togglePlay } = usePlayer();
   const active = currentSong?.id === song.id;
   const onPlay = () => {
-    triggerHaptic('selection');
     if (active) togglePlay();
     else playSong(song, null, [song, ...next]);
   };

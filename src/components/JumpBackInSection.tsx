@@ -3,7 +3,6 @@ import { motion } from 'framer-motion';
 import { usePlayer } from '@/contexts/PlayerContext';
 import OptimizedImage from './OptimizedImage';
 import RailHeader from './RailHeader';
-import { triggerHaptic } from '@/hooks/useHaptics';
 import { useLocalRecents } from '@/hooks/useLocalRecents';
 import { jumpBackInGroups } from '@/lib/personalHome';
 
@@ -22,7 +21,7 @@ const JumpBackInSection = memo(() => {
         {groups.map((group) => (
           <motion.button
             key={group.id}
-            onClick={() => { triggerHaptic('selection'); playSong(group.songs[0], null, group.songs); }}
+            onClick={() => { playSong(group.songs[0], null, group.songs); }}
             whileTap={{ scale: 0.95 }}
             className="w-[152px] shrink-0 text-left"
           >

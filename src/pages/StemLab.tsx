@@ -18,7 +18,6 @@ import {
   mixEquals,
   getRemixForSong,
 } from '@/lib/stemLab';
-import { triggerHaptic } from '@/hooks/useHaptics';
 import { toast } from 'sonner';
 import OptimizedImage from '@/components/OptimizedImage';
 
@@ -70,13 +69,11 @@ const StemLab = () => {
   }, [songId, handleSongChange]);
 
   const applyPreset = (preset: StemPreset) => {
-    triggerHaptic();
     setMix(preset.mix);
   };
 
   const toggleRemix = () => {
     if (!songId) return;
-    triggerHaptic();
     if (songHasRemix) {
       removeRemix(songId);
       toast.success('Remix removed — this song plays original again');
@@ -178,7 +175,7 @@ const StemLab = () => {
             <div className="mb-4 flex items-center justify-between">
               <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Faders</p>
               <button
-                onClick={() => { triggerHaptic(); reset(); }}
+                onClick={() => { reset(); }}
                 className="flex items-center gap-1 rounded-full bg-foreground/10 px-2.5 py-1 text-[10.5px] font-semibold"
               >
                 <RotateCcw className="h-3 w-3" /> Reset

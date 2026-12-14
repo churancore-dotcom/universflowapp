@@ -18,7 +18,6 @@ import { CURATED_ARTISTS, ARTIST_CATEGORIES, type ArtistCategory } from '@/lib/c
 import BottomNav from '@/components/BottomNav';
 import SEOHead from '@/components/SEOHead';
 import { toast } from 'sonner';
-import { triggerHaptic } from '@/hooks/useHaptics';
 
 interface ArtistEntry {
   name: string;
@@ -44,7 +43,7 @@ const ArtistRow = memo(({ artist, isFollowed, onFollow, onPlay, onOpen }: {
     animate={{ opacity: 1, y: 0 }}
   >
     <button
-      onClick={() => { triggerHaptic('selection'); onOpen(artist); }}
+      onClick={() => { onOpen(artist); }}
       className="flex items-center gap-3 flex-1 min-w-0 text-left active:opacity-70"
     >
       <div className="w-14 h-14 rounded-full overflow-hidden flex-shrink-0 bg-muted">
@@ -65,7 +64,7 @@ const ArtistRow = memo(({ artist, isFollowed, onFollow, onPlay, onOpen }: {
     </button>
     <motion.button
       whileTap={{ scale: 0.85 }}
-      onClick={() => { triggerHaptic('impactLight'); onFollow(artist); }}
+      onClick={() => { onFollow(artist); }}
       className="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0"
       style={{
         background: isFollowed ? 'hsl(var(--primary) / 0.18)' : 'rgba(255,255,255,0.06)',
@@ -419,7 +418,7 @@ const AllArtists = () => {
         borderBottom: '0.5px solid rgba(255,255,255,0.06)',
       }}>
         <div className="flex items-center gap-3">
-          <motion.button onClick={() => { triggerHaptic('impactLight'); if (selectedArtist) { setSelectedArtist(null); } else { navigate(-1); } }}
+          <motion.button onClick={() => { if (selectedArtist) { setSelectedArtist(null); } else { navigate(-1); } }}
             aria-label="Go back"
             className="w-9 h-9 rounded-xl flex items-center justify-center"
             style={{ background: 'rgba(255,255,255,0.06)', border: '0.5px solid rgba(255,255,255,0.10)' }}
@@ -458,7 +457,7 @@ const AllArtists = () => {
                   return (
                     <button
                       key={cat}
-                      onClick={() => { triggerHaptic('selection'); setActiveCategory(cat as ArtistCategory | 'All' | 'Universflow' | 'Following'); }}
+                      onClick={() => { setActiveCategory(cat as ArtistCategory | 'All' | 'Universflow' | 'Following'); }}
                       className="px-3 h-8 rounded-full text-xs font-semibold whitespace-nowrap transition-all"
                       style={{
                         background: active ? 'hsl(var(--primary))' : 'rgba(255,255,255,0.06)',

@@ -14,7 +14,6 @@ import {
   getTapeDurationSeconds,
   groupMomentsByMonth,
 } from '@/lib/moments';
-import { triggerHaptic } from '@/hooks/useHaptics';
 import { Skeleton } from '@/components/ui/skeleton';
 import OptimizedImage from '@/components/OptimizedImage';
 
@@ -70,7 +69,6 @@ const Moments = () => {
           ) : (
             <button
               onClick={() => {
-                triggerHaptic('selection');
                 if (isTapePlaying) stopTape();
                 else startTape(moments);
               }}
@@ -123,7 +121,6 @@ const Moments = () => {
                   >
                     <button
                       onClick={() => {
-                        triggerHaptic('selection');
                         const index = moments.findIndex((m) => m.id === moment.id);
                         startTape(moments, index < 0 ? 0 : index);
                       }}
@@ -159,7 +156,7 @@ const Moments = () => {
                     </div>
 
                     <button
-                      onClick={() => { triggerHaptic('selection'); void remove(moment.id); }}
+                      onClick={() => { void remove(moment.id); }}
                       aria-label="Remove moment"
                       className="rounded-full p-2 text-muted-foreground active:scale-90"
                     >

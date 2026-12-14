@@ -5,7 +5,6 @@ import { Song, usePlayer } from '@/contexts/PlayerContext';
 import { useDownloads } from '@/contexts/DownloadContext';
 import OptimizedImage from './OptimizedImage';
 import LikeButton from './LikeButton';
-import { triggerHaptic } from '@/hooks/useHaptics';
 
 interface AllSongsSectionProps {
   songs: Song[];
@@ -20,7 +19,6 @@ const SongRow = memo(({ song, index, songs }: { song: Song; index: number; songs
   const downloaded = isDownloaded(song.id);
 
   const handleClick = useCallback(() => {
-    triggerHaptic('impactLight');
     if (isCurrentSong) {
       togglePlay();
     } else {
@@ -118,7 +116,6 @@ const CompactGridCard = memo(({ song, index, songs }: { song: Song; index: numbe
   const downloaded = isDownloaded(song.id);
 
   const handleClick = useCallback(() => {
-    triggerHaptic('impactLight');
     if (isCurrentSong) {
       togglePlay();
     } else {
@@ -200,12 +197,10 @@ const AllSongsSection = memo(({ songs }: AllSongsSectionProps) => {
   const displayedSongs = showAll ? songs : songs.slice(0, displayCount);
 
   const toggleViewMode = useCallback(() => {
-    triggerHaptic('selection');
     setViewMode(prev => prev === 'grid' ? 'list' : 'grid');
   }, []);
 
   const toggleShowAll = useCallback(() => {
-    triggerHaptic('selection');
     setShowAll(prev => !prev);
   }, []);
 

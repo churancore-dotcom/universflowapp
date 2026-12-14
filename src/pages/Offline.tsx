@@ -6,7 +6,6 @@ import { useDownloads } from '@/contexts/DownloadContext';
 import { useNavigate } from '@/lib/router-compat';
 import BottomNav from '@/components/BottomNav';
 import RoseHero from '@/components/RoseHero';
-import { triggerHaptic } from '@/hooks/useHaptics';
 import { iosSpring, staggerContainer, staggerItem } from '@/lib/animations';
 import SEOHead from '@/components/SEOHead';
 
@@ -64,7 +63,6 @@ const Offline = memo(function Offline() {
 
   const handlePlayAll = () => {
     if (cachedSongs.length > 0) {
-      triggerHaptic('impactMedium');
       const firstSong = cachedSongs[0];
       // Create queue with offline-ready songs - ensure all have their local blob URLs
       const offlineQueue = cachedSongs.map(s => ({
@@ -82,7 +80,6 @@ const Offline = memo(function Offline() {
 
   const handleShufflePlay = () => {
     if (cachedSongs.length > 0) {
-      triggerHaptic('impactMedium');
       const shuffled = [...cachedSongs].sort(() => Math.random() - 0.5);
       const offlineQueue = shuffled.map(s => ({
         id: s.id,
@@ -97,7 +94,6 @@ const Offline = memo(function Offline() {
   };
 
   const handlePlaySong = (song: CachedSong) => {
-    triggerHaptic('impactLight');
     // Create queue with all cached songs using their local URLs
     const offlineQueue = cachedSongs.map(s => ({
       id: s.id,

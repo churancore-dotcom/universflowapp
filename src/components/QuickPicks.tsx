@@ -1,7 +1,6 @@
 import { memo, useMemo } from 'react';
 import { Play, Pause } from 'lucide-react';
 import { Song, usePlayer } from '@/contexts/PlayerContext';
-import { triggerHaptic } from '@/hooks/useHaptics';
 import { songFingerprint } from '@/lib/railQuality';
 import OptimizedImage from './OptimizedImage';
 
@@ -25,7 +24,7 @@ const QuickPicks = ({ songs, title = 'Quick picks', subtitle }: { songs: Song[];
           {subtitle && <p className="text-[12px] text-muted-foreground mt-1">{subtitle}</p>}
         </div>
         <button
-          onClick={() => { triggerHaptic('selection'); playSong(picks[0], null, picks); }}
+          onClick={() => { playSong(picks[0], null, picks); }}
           className="rounded-full border border-border/70 px-3.5 py-1.5 text-[12px] font-semibold active:scale-95 transition-transform"
         >
           Play all
@@ -42,7 +41,6 @@ const QuickPicks = ({ songs, title = 'Quick picks', subtitle }: { songs: Song[];
                   <button
                     key={songFingerprint(song)}
                     onClick={() => {
-                      triggerHaptic('selection');
                       if (active) togglePlay();
                       else playSong(song, null, [...picks.slice(idx), ...picks.slice(0, idx)]);
                     }}

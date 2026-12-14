@@ -2,7 +2,6 @@ import React, { memo, ReactNode } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { Song } from '@/contexts/PlayerContext';
 import DownloadAllButton from './DownloadAllButton';
-import { triggerHaptic } from '@/hooks/useHaptics';
 
 interface HorizontalSectionProps {
   title: string;
@@ -41,7 +40,6 @@ const HorizontalSection = memo(({ title, subtitle, children, onSeeAll, songs }: 
               <button
                 className="flex items-center gap-0.5 text-[12px] text-primary font-bold active:opacity-60 transition-opacity min-h-[44px] px-2"
                 onClick={() => {
-                  triggerHaptic('selection');
                   onSeeAll();
                 }}
               >

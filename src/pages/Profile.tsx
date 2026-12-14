@@ -19,7 +19,6 @@ import { useDownloads } from '@/contexts/DownloadContext';
 import SEOHead from '@/components/SEOHead';
 import { loadLibrarySongs } from '@/lib/streamSongs';
 import { readLocalRecent } from '@/lib/localRecentlyPlayed';
-import { triggerHaptic } from '@/hooks/useHaptics';
 import RecapModal from '@/components/RecapModal';
 import { loadPlayRecords, computeStreak } from '@/lib/listeningInsights';
 import { readListenLog } from '@/lib/listenLog';
@@ -411,7 +410,7 @@ const Profile = () => {
                 </div>
                 <div className="flex gap-3 overflow-x-auto hide-scrollbar -mx-5 px-5 pb-1">
                   {recentSongs.map((song) => (
-                    <button key={song.id} onClick={() => { triggerHaptic('selection'); playSong(song, null, recentSongs); }}
+                    <button key={song.id} onClick={() => { playSong(song, null, recentSongs); }}
                       className="shrink-0 w-[112px] text-left active:opacity-70" aria-label={`Play ${song.title}`}>
                       <div className="w-full aspect-square rounded-xl overflow-hidden bg-muted">
                         {song.cover_url ? (

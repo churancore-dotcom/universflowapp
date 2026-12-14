@@ -1,7 +1,6 @@
 import { memo } from 'react';
 import { Play } from 'lucide-react';
 import { Song, usePlayer } from '@/contexts/PlayerContext';
-import { triggerHaptic } from '@/hooks/useHaptics';
 import { songFingerprint } from '@/lib/railQuality';
 import OptimizedImage from './OptimizedImage';
 
@@ -18,7 +17,6 @@ const SongCardRail = ({ title, eyebrow, songs, size = 'md', hidePlayAll = false 
           <h2 className="font-display text-[22px] leading-none uppercase mt-1 truncate">{title}</h2>
         </div>
         {!hidePlayAll && <button
-          onPointerDown={() => triggerHaptic('selection')}
           onClick={() => playSong(songs[0], null, songs)}
           className="uf-rail-play shrink-0 rounded-full border border-border/70 px-3.5 py-1.5 text-[12px] font-semibold active:scale-95 transition-transform"
         >
@@ -30,7 +28,6 @@ const SongCardRail = ({ title, eyebrow, songs, size = 'md', hidePlayAll = false 
           {songs.slice(0, 12).map((song, i) => (
             <button
               key={songFingerprint(song)}
-              onPointerDown={() => triggerHaptic('selection')}
               onClick={() => playSong(song, null, [...songs.slice(i), ...songs.slice(0, i)])}
               className={`${w} shrink-0 text-left active:scale-[0.97] transition-transform`}
             >

@@ -1,7 +1,6 @@
 import { memo } from 'react';
 import { motion } from 'framer-motion';
 import { useNavigate } from '@/lib/router-compat';
-import { triggerHaptic } from '@/hooks/useHaptics';
 import RailHeader from './RailHeader';
 
 const MOODS: { label: string; query: string; hue: number }[] = [
@@ -28,7 +27,7 @@ const MoodMixesSection = memo(() => {
             <motion.button
               key={m.label}
               whileTap={{ scale: 0.95 }}
-              onClick={() => { triggerHaptic('selection'); navigate(`/search?q=${encodeURIComponent(m.query)}`); }}
+              onClick={() => { navigate(`/search?q=${encodeURIComponent(m.query)}`); }}
               className="h-16 rounded-xl px-3 text-left font-bold text-[15px] text-foreground border border-border/40 overflow-hidden"
               style={{ background: `linear-gradient(135deg, oklch(0.45 0.14 ${m.hue}), oklch(0.22 0.06 ${m.hue}))` }}
             >

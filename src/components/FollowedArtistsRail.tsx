@@ -5,7 +5,6 @@ import { useDownloads } from '@/contexts/DownloadContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { getUserArtistPrefs } from '@/lib/userArtistPrefs';
 import { getArtistTopTracksByName, type IndexedTrack } from '@/lib/musicIndexer';
-import { triggerHaptic } from '@/hooks/useHaptics';
 
 interface Props {
   /** Optional pre-loaded catalog/indexed songs to filter through followed artists.  */
@@ -122,7 +121,6 @@ const FollowedArtistsRail = memo(function FollowedArtistsRail({
               key={song.id}
               type="button"
               onClick={() => {
-                triggerHaptic('impactLight');
                 if (active) togglePlay();
                 else playSong(song, getDownloadedUrl(song.id), tracks);
               }}

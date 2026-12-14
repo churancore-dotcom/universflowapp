@@ -14,7 +14,6 @@ import { buildRecap, loadPlayRecords, favoriteListeningTime, scopeRecords, type 
 import { renderListCard } from '@/lib/shareCard';
 import { shareImage, saveImageToDevice } from '@/lib/nativeShare';
 import { isBlockedTrack } from '@/lib/blockedTracks';
-import { triggerHaptic } from '@/hooks/useHaptics';
 import BottomNav from '@/components/BottomNav';
 import OptimizedImage from '@/components/OptimizedImage';
 import { TabTransition } from '@/components/PageTransition';
@@ -157,7 +156,7 @@ const Recap = () => {
                     key={p}
                     role="tab"
                     aria-selected={period === p}
-                    onClick={() => { triggerHaptic('selection'); setPeriod(p); }}
+                    onClick={() => { setPeriod(p); }}
                     className={`rounded-full py-2 text-[12px] font-bold uppercase tracking-[0.16em] transition-colors ${period === p ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'}`}
                   >
                     {p === 'month' ? 'Month' : 'Year'}
@@ -231,7 +230,7 @@ const Recap = () => {
                   <div className="flex items-end justify-between mb-4">
                     <h2 className="font-display text-[32px] leading-none uppercase text-foreground">Your Tracks</h2>
                     <button
-                      onClick={() => { triggerHaptic('selection'); playSong(queue[0], null, queue.slice(0, 60)); }}
+                      onClick={() => { playSong(queue[0], null, queue.slice(0, 60)); }}
                       className="inline-flex items-center gap-1.5 rounded-full bg-primary text-primary-foreground px-4 py-2 text-[12px] font-bold"
                     >
                       <Play className="w-3.5 h-3.5 fill-current" /> Play all
@@ -242,7 +241,6 @@ const Recap = () => {
                       <button
                         key={`${record.fingerprint}-${i}`}
                         onClick={() => {
-                          triggerHaptic('selection');
                           playSong(queue[i], null, queue.slice(i).concat(queue.slice(0, i)).slice(0, 60));
                         }}
                         className="flex items-center gap-3.5 w-full text-left py-2.5 active:opacity-60 transition-opacity"

@@ -10,7 +10,6 @@ import BottomNav from '@/components/BottomNav';
 import PageTransition from '@/components/PageTransition';
 import { iosSpring, iosBounce } from '@/lib/animations';
 import { usePremium } from '@/hooks/usePremium';
-import { useHaptics } from '@/hooks/useHaptics';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from '@/hooks/use-toast';
@@ -89,7 +88,6 @@ const PremiumPage = memo(function PremiumPage() {
   const navigate = useNavigate();
   const { isPremium, subscription, refetch: refetchPremium } = usePremium();
   const { user } = useAuth();
-  const haptics = useHaptics();
   const [showCheckout, setShowCheckout] = useState(false);
   const [selectedPlan, setSelectedPlan] = useState<PlanId>('bimonthly');
   const [settings, setSettings] = useState<UpiSettings | null>(null);
@@ -254,7 +252,6 @@ const PremiumPage = memo(function PremiumPage() {
   }, [changePlayPhase, refetchPremium, verifyPurchase]);
 
   const handleUpgrade = useCallback(async () => {
-    haptics.medium();
     if (playBuild) {
       if (!user) { navigate('/auth'); return; }
       if (playPhaseRef.current !== 'idle') return;
@@ -283,7 +280,7 @@ const PremiumPage = memo(function PremiumPage() {
       return;
     }
     setShowCheckout(true);
-  }, [haptics, navigate, playBuild, playPriceByPlan, playVerificationReady, selectedPlan, user, changePlayPhase, confirmPlayPurchase]);
+  }, [navigate, playBuild, playPriceByPlan, playVerificationReady, selectedPlan, user, changePlayPhase, confirmPlayPurchase]);
 
   const handlePaymentSubmitted = useCallback((payment: PendingPayment) => {
     pendingRequestId.current += 1;
@@ -403,7 +400,7 @@ const PremiumPage = memo(function PremiumPage() {
           initial={{ opacity: 0, y: -16 }} animate={{ opacity: 1, y: 0 }} transition={iosSpring}
         >
           <motion.button
-            onClick={() => { haptics.light(); navigate(-1); }}
+            onClick={() => { navigate(-1); }}
             className="flex items-center gap-1 px-2 py-2 -ml-1 text-primary"
             whileTap={{ scale: 0.94, opacity: 0.7 }} transition={iosBounce}
           >
@@ -487,7 +484,7 @@ const PremiumPage = memo(function PremiumPage() {
               <div className="space-y-2.5">
                 <PlanCard
                   selected={selectedPlan === 'bimonthly'}
-                  onSelect={() => { haptics.light(); setSelectedPlan('bimonthly'); }}
+                  onSelect={() => { setSelectedPlan('bimonthly'); }}
                   badge={playBuild || bimonthlySave < 1 ? undefined : `Save ${bimonthlySave}%`}
                   title="2 Months"
                   price={bimonthly}
@@ -498,7 +495,7 @@ const PremiumPage = memo(function PremiumPage() {
                 />
                 <PlanCard
                   selected={selectedPlan === 'quarterly'}
-                  onSelect={() => { haptics.light(); setSelectedPlan('quarterly'); }}
+                  onSelect={() => { setSelectedPlan('quarterly'); }}
                   badge={playBuild || quarterlySave < 1 ? undefined : `Save ${quarterlySave}%`}
                   title="3 Months"
                   price={quarterly}
@@ -508,7 +505,7 @@ const PremiumPage = memo(function PremiumPage() {
                 />
                 <PlanCard
                   selected={selectedPlan === 'monthly'}
-                  onSelect={() => { haptics.light(); setSelectedPlan('monthly'); }}
+                  onSelect={() => { setSelectedPlan('monthly'); }}
                   title={playBuild ? '30 Days' : 'Monthly'}
                   price={monthly}
                   formattedPrice={playBuild ? planDisplayPrice(true, playPriceByPlan.monthly, monthly) : local.format(monthly)}
@@ -539,7 +536,7 @@ const PremiumPage = memo(function PremiumPage() {
                 return (
                   <button
                     key={f.title}
-                    onClick={() => { haptics.light(); setOpenFeature(f); }}
+                    onClick={() => { setOpenFeature(f); }}
                     className="w-full text-left flex items-start gap-3.5 px-4 py-4 active:bg-primary/5 transition-colors"
                     style={i > 0 ? { borderTop: '0.5px solid hsl(var(--border) / 0.4)' } : undefined}
                   >
@@ -743,7 +740,6 @@ interface CheckoutProps {
 type Step = 'pay' | 'confirm';
 
 const UpiCheckoutSheet = memo(function UpiCheckoutSheet({ settings, plan, onClose, onSubmitted }: CheckoutProps) {
-  const haptics = useHaptics();
   const { user } = useAuth();
   const [step, setStep] = useState<Step>('pay');
   const [utr, setUtr] = useState('');
@@ -765,7 +761,6 @@ const UpiCheckoutSheet = memo(function UpiCheckoutSheet({ settings, plan, onClos
   const copyValue = async (value: string, title: string) => {
     try {
       await navigator.clipboard.writeText(value);
-      haptics.light();
       toast({ title });
     } catch {
       toast({ title: 'Could not copy', description: 'Please copy the displayed value manually.', variant: 'destructive' });
@@ -773,7 +768,7 @@ const UpiCheckoutSheet = memo(function UpiCheckoutSheet({ settings, plan, onClos
   };
   const copyUpi = () => { void copyValue(settings.upiId, 'UPI ID copied'); };
   const copyAmount = () => { void copyValue(amountFinal, 'Amount copied'); };
-  const openUpiApp = () => { if (isPlayStoreBuild()) return; haptics.medium(); window.location.href = upiUrl; };
+  const openUpiApp = () => { if (isPlayStoreBuild()) return; window.location.href = upiUrl; };
 
   const submitUtr = async () => {
     if (isPlayStoreBuild() || submittingRef.current) return;
@@ -820,7 +815,6 @@ const UpiCheckoutSheet = memo(function UpiCheckoutSheet({ settings, plan, onClos
         } else toast({ title: 'Submission failed', description: 'Your payment details were not saved. Please check them and try again.', variant: 'destructive' });
         setSubmitting(false); return;
       }
-      haptics.success();
       // Push the freshly-created request into parent state immediately — no refresh/realtime wait.
       if (data) onSubmitted(data as PendingPayment);
       // Fire-and-forget Telegram notification
@@ -910,7 +904,7 @@ const UpiCheckoutSheet = memo(function UpiCheckoutSheet({ settings, plan, onClos
             </button>
 
             <button
-              onClick={() => { haptics.light(); setStep('confirm'); }}
+              onClick={() => { setStep('confirm'); }}
               className="w-full py-3.5 rounded-3xl font-semibold text-[15px]"
               style={{ background: 'hsl(var(--muted) / 0.5)', border: '0.5px solid hsl(var(--border) / 0.5)' }}
             >

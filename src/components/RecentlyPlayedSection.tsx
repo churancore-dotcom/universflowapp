@@ -4,7 +4,6 @@ import { Play } from 'lucide-react';
 import { Song, usePlayer } from '@/contexts/PlayerContext';
 import OptimizedImage from './OptimizedImage';
 import RailHeader from './RailHeader';
-import { triggerHaptic } from '@/hooks/useHaptics';
 import { prewarmIntentProps } from '@/lib/instantPlay';
 import { useLocalRecents } from '@/hooks/useLocalRecents';
 import { recentSongs } from '@/lib/personalHome';
@@ -18,7 +17,6 @@ const RecentlyPlayedSection = memo(() => {
   if (songs.length === 0) return null;
 
   const play = (song: Song) => {
-    triggerHaptic('selection');
     playSong(song, null, songs);
   };
 

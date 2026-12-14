@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import {
   ChevronLeft, ChevronRight, Crown, MessageSquare, Gauge, RotateCcw, Sliders,
   KeyRound, Trash2, Smartphone, Mail, CheckCircle2, Wifi, Download,
-  Radio, Bell, Music2, Vibrate, HardDrive, FileText, Info, ShieldCheck,
+  Radio, Bell, Music2, HardDrive, FileText, Info, ShieldCheck,
   Waves, Zap, Repeat, PlayCircle, HelpCircle, Flag,
   AudioLines, Bookmark,
 } from 'lucide-react';
@@ -33,7 +33,6 @@ import PremiumBadge from '@/components/PremiumBadge';
 import { getIosStyleMode, setIosStyleMode, getIosGlassTint, setIosGlassTint, type IosStyleMode } from '@/lib/iosStyle';
 
 import { setEQSettings } from '@/lib/eqSettings';
-import { setHapticsEnabled, getHapticsEnabled, triggerHaptic } from '@/hooks/useHaptics';
 import { emitPrefsChanged } from '@/lib/userPrefs';
 import SEOHead from '@/components/SEOHead';
 import { isNativePlayerAvailable, setNativePlaybackSpeed, setNativeSkipSilence, setNativeBitPerfect, type BitPerfectStatus } from '@/lib/nativePlayer';
@@ -159,7 +158,6 @@ const Settings = () => {
   const [autoplay, setAutoplay] = useState(() => localStorage.getItem('uf_autoplay') !== 'false');
   const [notifications, setNotifications] = useState(() => localStorage.getItem('uf_notifications') !== 'false');
   const [moodPushes, setMoodPushes] = useState(true);
-  const [haptics, setHaptics] = useState(() => getHapticsEnabled());
   const [iosMode, setIosModeState] = useState<IosStyleMode>(() => getIosStyleMode());
   const [glassTint, setGlassTint] = useState(() => getIosGlassTint());
   const [cacheSize, setCacheSize] = useState('0 MB');
@@ -325,12 +323,6 @@ const Settings = () => {
       toast.error('This browser does not support notifications');
     }
   };
-  const handleHaptics = (val: boolean) => {
-    setHaptics(val);
-    setHapticsEnabled(val);           // aligns with useHaptics's storage key
-    if (val) triggerHaptic('selection'); // instant confirmation buzz
-  };
-
   const handlePlaybackSpeed = (speed: number) => {
     if (!isPremium) {
       toast.error('Playback Speed is a Premium feature');
@@ -432,7 +424,7 @@ const Settings = () => {
             WebkitBackdropFilter: 'blur(40px)',
           }}
         >
-          <button onPointerDown={() => triggerHaptic('selection')} onClick={(event) => { if (event.detail === 0) triggerHaptic('selection'); navigate(-1); }} className="flex items-center gap-0.5 px-2 py-2 -ml-1 text-primary">
+          <button onClick={() => navigate(-1)} className="flex items-center gap-0.5 px-2 py-2 -ml-1 text-primary">
             <ChevronLeft className="w-5 h-5" />
             <span className="text-sm">Back</span>
           </button>
@@ -733,7 +725,7 @@ const Settings = () => {
                       type="button"
                       role="radio"
                       aria-checked={active}
-                      onClick={() => { setIosModeState(opt.id); setIosStyleMode(opt.id); triggerHaptic('selection'); }}
+                      onClick={() => { setIosModeState(opt.id); setIosStyleMode(opt.id); }}
                       className={`rounded-2xl border px-2 py-3 text-center transition-all active:scale-95 ${
                         active
                           ? 'border-primary/70 bg-primary/15 shadow-[0_0_20px_-6px_hsl(var(--primary)/0.5)]'
@@ -804,11 +796,6 @@ const Settings = () => {
                   aria-label="Toggle Smart Mood Picks"
                 />
               }
-            />
-            <Row
-              icon={<Vibrate className="w-4 h-4" />}
-              label="Haptic Feedback"
-              right={<Switch checked={haptics} onCheckedChange={handleHaptics} className="data-[state=checked]:bg-primary scale-90" aria-label="Toggle haptic feedback" />}
               last
             />
           </Section>

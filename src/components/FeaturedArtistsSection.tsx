@@ -3,7 +3,6 @@ import { motion } from 'framer-motion';
 import OptimizedImage from './OptimizedImage';
 import { useNavigate } from '@/lib/router-compat';
 import { ChevronRight } from 'lucide-react';
-import { triggerHaptic } from '@/hooks/useHaptics';
 import { cachedArtistPortrait, enrichArtistImages } from '@/lib/musicIndexer';
 import { useQuery } from '@tanstack/react-query';
 import FollowArtistButton from './FollowArtistButton';
@@ -137,7 +136,7 @@ const FeaturedArtistsSection = ({
               initial={slice.initial}
               animate={slice.animate}
               transition={sliceTransition(i * 0.04)}
-              onClick={() => { triggerHaptic('selection'); navigate(`/artists?focus=${encodeURIComponent(artist.name)}`); }}
+              onClick={() => { navigate(`/artists?focus=${encodeURIComponent(artist.name)}`); }}
               className="shrink-0 w-[104px] text-center"
             >
               <div className="w-[92px] h-[92px] mx-auto rounded-full overflow-hidden ring-1 ring-border/70 bg-muted">
@@ -180,7 +179,7 @@ const FeaturedArtistsSection = ({
             className="shrink-0 w-[132px]"
           >
             <button
-              onClick={() => { triggerHaptic('selection'); navigate(`/artists?focus=${encodeURIComponent(artist.name)}`); }}
+              onClick={() => { navigate(`/artists?focus=${encodeURIComponent(artist.name)}`); }}
               className="relative block w-[132px] h-[168px] text-left rounded-lg overflow-hidden border border-white/5 group"
             >
               {artist.image ? (

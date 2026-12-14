@@ -3,7 +3,6 @@ import { motion } from 'framer-motion';
 import { Lock, X } from 'lucide-react';
 import { useNavigate } from '@/lib/router-compat';
 import { iosSpring } from '@/lib/animations';
-import { useHaptics } from '@/hooks/useHaptics';
 
 interface PremiumLockOverlayProps {
   title: string;
@@ -18,7 +17,6 @@ const PremiumLockOverlay = memo(function PremiumLockOverlay({
   title, description, onClose,
 }: PremiumLockOverlayProps) {
   const navigate = useNavigate();
-  const haptics = useHaptics();
 
   return (
     <motion.div
@@ -49,7 +47,7 @@ const PremiumLockOverlay = memo(function PremiumLockOverlay({
         {description && <p className="text-[14px] text-muted-foreground mt-2 leading-relaxed">{description}</p>}
 
         <button
-          onClick={() => { haptics.medium(); onClose(); navigate('/premium'); }}
+          onClick={() => { onClose(); navigate('/premium'); }}
           className="w-full mt-6 py-3.5 rounded-xl bg-primary text-primary-foreground font-semibold text-[15px] active:opacity-80"
         >
           See plans
