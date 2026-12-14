@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dedupePlayerQueue, findNativeQueueIndex, getNativeQueueMediaId } from '../playerQueue';
+import { dedupePlayerQueue, findNativeQueueIndex, getNativeQueueMediaId, resolveNativeQueueSync } from '../playerQueue';
 
 const tracks = [
   { id: 'catalog-1', title: 'Song Name (Official Audio)', artist: 'Artist' },
