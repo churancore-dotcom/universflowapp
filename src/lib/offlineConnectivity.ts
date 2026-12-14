@@ -43,6 +43,7 @@ export function monitorOfflineConnectivity(
           revision += 1;
           nativeActive = true;
           publish(status.connected);
+          markReady();
         });
         if (stopped) { await listener.remove(); return; }
         const beforeRead = revision;
