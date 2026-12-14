@@ -28,7 +28,7 @@ describe('navigation touches', () => {
     const listen = view.getByRole('tab', { name: 'Listen' });
     fireEvent.pointerDown(listen, { button: 0 });
     fireEvent.click(listen, { detail: 1 });
-    expect(mocks.haptic).toHaveBeenCalledExactlyOnceWith('selection');
+    expect(mocks.haptic).not.toHaveBeenCalled();
     expect(mocks.scroll).toHaveBeenCalledTimes(1);
     expect(mocks.navigate).not.toHaveBeenCalled();
   });
@@ -45,11 +45,11 @@ describe('navigation touches', () => {
     expect(mocks.navigate).toHaveBeenCalledExactlyOnceWith('/library');
     expect(mocks.scroll).not.toHaveBeenCalled();
   });
-  it('ticks on keyboard activation and moves focus with arrow keys', () => {
+  it('moves focus with arrow keys without vibrating', () => {
     const view = render(<BottomNav />);
     const listen = view.getByRole('tab', { name: 'Listen' });
     fireEvent.click(listen, { detail: 0 });
-    expect(mocks.haptic).toHaveBeenCalledExactlyOnceWith('selection');
+    expect(mocks.haptic).not.toHaveBeenCalled();
     fireEvent.keyDown(listen, { key: 'ArrowRight' });
     expect(document.activeElement).toBe(view.getByRole('tab', { name: 'Search' }));
   });
@@ -59,7 +59,7 @@ describe('navigation touches', () => {
     fireEvent.keyDown(search, { key: ' ' });
     fireEvent.keyDown(search, { key: ' ', repeat: true });
     expect(mocks.navigate).toHaveBeenCalledExactlyOnceWith('/search');
-    expect(mocks.haptic).toHaveBeenCalledExactlyOnceWith('selection');
+    expect(mocks.haptic).not.toHaveBeenCalled();
   });
   it('does not intercept modified clicks on the current section', () => {
     const view = render(<BottomNav />);

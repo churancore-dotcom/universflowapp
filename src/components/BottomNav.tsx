@@ -4,7 +4,6 @@ import { Headphones, Search, Library, User } from 'lucide-react';
 import { Link, useLocation } from '@/lib/router-compat';
 import { useRouter } from '@tanstack/react-router';
 import { usePlayer } from '@/contexts/PlayerContext';
-import { triggerHaptic } from '@/hooks/useHaptics';
 import { useChromeVisibility } from '@/hooks/useChromeVisibility';
 import { primaryTabIndex, scrollPrimaryPageToTop } from '@/lib/navigation';
 
@@ -54,7 +53,6 @@ const BottomNav = memo(function BottomNav() {
     if (next >= 0) {
       e.preventDefault();
       tabRefs.current[next]?.focus();
-      triggerHaptic('selection');
     }
   }, []);
 
@@ -103,10 +101,8 @@ const BottomNav = memo(function BottomNav() {
                 aria-selected={isActive}
                 aria-current={isActive ? 'page' : undefined}
                 tabIndex={isActive || (activeIndex === -1 && idx === 0) ? 0 : -1}
-                onPointerDown={() => triggerHaptic('selection')}
                 onClick={(event) => {
                   if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-                  if (event.detail === 0) triggerHaptic('selection');
                   const atRoot = location.pathname === item.path || (item.path === '/' && ['/home', '/index'].includes(location.pathname));
                   if (atRoot) {
                     event.preventDefault();
