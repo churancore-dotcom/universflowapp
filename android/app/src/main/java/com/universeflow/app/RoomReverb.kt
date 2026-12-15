@@ -757,6 +757,24 @@ class RoomReverb {
                 rt = f(0.55f, 0.45f, 0.38f, 0.33f, 0.28f, 0.23f, 0.18f), maxOrder = 5, width = 0.7f,
                 roomDb = -11f, refWet = 38, sendHpHz = 180f, maxLenSec = 0.7f,
             ),
+            // Car cabin: glass and dashboard a hand away, seats swallow the tail.
+            Character(
+                id = "car", dims = f(1.5f, 2.7f, 1.2f), src = f(0.75f, 0.35f, 0.75f), lis = f(0.42f, 1.35f, 0.95f),
+                rt = f(0.12f, 0.1f, 0.08f, 0.07f, 0.06f, 0.055f, 0.05f), maxOrder = 6, width = 0.6f,
+                roomDb = -9f, refWet = 40, sendHpHz = 110f, maxLenSec = 0.25f,
+            ),
+            // Living room: sofa, rug and curtains, speakers by the far wall.
+            Character(
+                id = "living", dims = f(5.6f, 4.6f, 2.5f), src = f(2.8f, 0.6f, 1.0f), lis = f(2.5f, 3.4f, 1.0f),
+                rt = f(0.62f, 0.55f, 0.48f, 0.44f, 0.4f, 0.35f, 0.28f), maxOrder = 5, width = 0.8f,
+                roomDb = -10f, refWet = 40, sendHpHz = 160f, maxLenSec = 0.8f,
+            ),
+            // Cinema: big, wide and heavily draped, a short dark tail from far walls.
+            Character(
+                id = "cinema", dims = f(22f, 30f, 11f), src = f(11f, 1.5f, 4.5f), lis = f(9.5f, 17f, 1.2f),
+                rt = f(1.0f, 0.85f, 0.7f, 0.62f, 0.55f, 0.48f, 0.4f), maxOrder = 4, width = 1f,
+                roomDb = -9f, refWet = 44, sendHpHz = 110f, maxLenSec = 1.2f,
+            ),
             // Concrete club: low ceiling, bass hangs, crowd soaks the highs.
             Character(
                 id = "club", dims = f(22f, 16f, 4.5f), src = f(11f, 1.5f, 2.5f), lis = f(9f, 10f, 1.7f),

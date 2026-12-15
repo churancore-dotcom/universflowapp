@@ -246,7 +246,7 @@ function signature(el: HTMLAudioElement): string | null {
 /** Studio Space presets — each defines an acoustic environment. */
 export type StudioSpaceId =
   | 'off' | 'vinyl' | 'studio' | 'bedroom' | 'hall' | 'cathedral' | 'stadium'
-  | 'club' | 'arena' | 'chapel' | 'opera' | 'canyon';
+  | 'club' | 'arena' | 'chapel' | 'opera' | 'canyon' | 'car' | 'living' | 'cinema';
 
 interface SpaceProfile {
   duration: number;   // IR length in seconds
@@ -276,6 +276,10 @@ const SPACE_PROFILES: Record<Exclude<StudioSpaceId, 'off'>, SpaceProfile> = {
   chapel:    { duration: 2.6,  decay: 1.7, predelay: 0.026, density: 0.50, damping: 0.22, wet: 0.44, dry: 0.91 },
   opera:     { duration: 4.4,  decay: 1.2, predelay: 0.042, density: 0.46, damping: 0.20, wet: 0.5, dry: 0.9 },
   canyon:    { duration: 6.5,  decay: 0.9, predelay: 0.180, density: 0.22, damping: 0.30, wet: 0.5, dry: 0.9 },
+  // Everyday places: a car cabin, a furnished living room, a draped cinema.
+  car:       { duration: 0.3,  decay: 4.2, predelay: 0.001, density: 0.98, damping: 0.55, wet: 0.3,  dry: 0.95 },
+  living:    { duration: 1.1,  decay: 2.6, predelay: 0.009, density: 0.8,  damping: 0.5,  wet: 0.3,  dry: 0.95 },
+  cinema:    { duration: 1.6,  decay: 2.2, predelay: 0.038, density: 0.6,  damping: 0.62, wet: 0.36, dry: 0.93 },
 };
 
 
@@ -302,6 +306,9 @@ const SPACE_TONE: Record<Exclude<StudioSpaceId, 'off'>, { hp: number; lp: number
   chapel:    { hp: 240, lp: 9000,  toneHz: 2600, toneDb: 1.5 },
   opera:     { hp: 200, lp: 9500,  toneHz: 1800, toneDb: 1.0 },
   canyon:    { hp: 260, lp: 4200,  toneHz: 800,  toneDb: -2.0 },
+  car:       { hp: 150, lp: 7000,  toneHz: 180,  toneDb: 1.5 },
+  living:    { hp: 190, lp: 7500,  toneHz: 450,  toneDb: 1.0 },
+  cinema:    { hp: 150, lp: 6000,  toneHz: 300,  toneDb: 1.0 },
 };
 
 function applySpaceTone(spaceId: StudioSpaceId) {

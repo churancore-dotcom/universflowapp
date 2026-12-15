@@ -62,6 +62,21 @@ class StemAudioProcessor : BaseAudioProcessor() {
     val reverb = RoomReverb()
     private val reverbScratch = FloatArray(2)
 
+    /** "Be There": virtual front speakers for a held Studio Space (see SpeakerStage). */
+    private val speakers = SpeakerStage()
+    private val speakerScratch = FloatArray(2)
+    @Volatile private var beThere = false
+
+    fun setBeThere(enabled: Boolean) {
+        beThere = enabled
+        updateSpeakers()
+    }
+
+    /** Only inside a chosen space, and never stacked on the 9D head orbit. */
+    private fun updateSpeakers() {
+        speakers.setEnabled(beThere && spaceHeld && targetSurround <= 0.0005f)
+    }
+
 
     /** Device-independent 10-band EQ; replaces the vendor AudioFX equalizer. */
     val equalizer = PcmEqualizer()
@@ -85,18 +100,21 @@ class StemAudioProcessor : BaseAudioProcessor() {
         // Cathedral for a small plain room on every effects update, resizing
         // the delay lines mid-song (clicks) and often leaving the weak voicing.
         if (!spaceHeld) applyPlainReverb()
+        updateSpeakers()
     }
 
     /** Studio Space voicing pushed down from the app (Hall, Cathedral, ...). */
     fun setSpace(room: Int, damping: Int, wet: Int, width: Int, preDelayMs: Int, size: Int, kind: String? = null) {
         spaceHeld = true
         reverb.setSpace(room, damping, wet, width, preDelayMs, size, kind)
+        updateSpeakers()
     }
 
     /** Studio Space turned off: fall back to the plain reverb slider. */
     fun clearSpace() {
         spaceHeld = false
         applyPlainReverb()
+        updateSpeakers()
     }
 
     private fun applyPlainReverb() {
@@ -135,6 +153,7 @@ class StemAudioProcessor : BaseAudioProcessor() {
         stageRing.fill(0f)
         stageWrite = 0
         reverb.configure(inputAudioFormat.sampleRate)
+        speakers.configure(inputAudioFormat.sampleRate)
         limiterRelease = 1f - kotlin.math.exp((-1f / (inputAudioFormat.sampleRate * 0.12f)).toDouble()).toFloat()
         limiterGain = 1f
         limiterHeld = 1f
@@ -163,6 +182,7 @@ class StemAudioProcessor : BaseAudioProcessor() {
         highState = 0f
         equalizer.reset()
         reverb.reset()
+        speakers.reset()
         orbit.reset()
         lookaheadL.fill(0f)
         lookaheadR.fill(0f)
@@ -237,6 +257,11 @@ class StemAudioProcessor : BaseAudioProcessor() {
                 rawLeft = equalizer.process(0, rawLeft * eqHeadroom)
                 rawRight = equalizer.process(1, rawRight * eqHeadroom)
             }
+            if (speakers.isActive) {
+                speakers.process(rawLeft, rawRight, speakerScratch)
+                rawLeft = speakerScratch[0]
+                rawRight = speakerScratch[1]
+            }
             if (reverb.isActive) {
                 reverb.process(rawLeft, rawRight, reverbScratch)
                 rawLeft = reverbScratch[0]
@@ -266,7 +291,7 @@ class StemAudioProcessor : BaseAudioProcessor() {
             // Flat playback must not compress an already mastered track just
             // because its normal peaks exceed the effects safety ceiling.
             // Keep the same delay path so toggling effects cannot click.
-            val neutral = !eqActive && !reverb.isActive &&
+            val neutral = !eqActive && !reverb.isActive && !speakers.isActive &&
                 kotlin.math.abs(currentVocalMix - 1f) < 0.00001f &&
                 kotlin.math.abs(currentInstrumentalMix - 1f) < 0.00001f &&
                 kotlin.math.abs(currentWidth - 1f) < 0.00001f &&

@@ -177,3 +177,9 @@
 - [x] Remove vibration from bottom navigation taps.
 - [x] Turn off every vibration: delete the haptics hook and all call sites, the Settings "Haptic Feedback" toggle, direct navigator.vibrate calls, and the Android VIBRATE permission.
 - [ ] Verify on a physical Android phone that nothing vibrates anymore.
+
+## Current request — "Be there" headphone room mode (APK)
+- [x] Fix APK build: duplicate onPlayWhenReadyChanged in ExoPlayerService.
+- [x] Virtual front speakers ("Be there" toggle, off by default) for Studio Spaces, using the measured head data.
+- [x] New Car, Living room and Cinema spaces (modelled rooms, not recordings).
+- [ ] Full APK build on GitHub and a listen on a real phone with headphones.

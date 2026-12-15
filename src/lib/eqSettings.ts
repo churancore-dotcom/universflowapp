@@ -21,6 +21,8 @@ export interface EQSettings {
   stereoWidth: number;
   /** 0..100 — how strongly the chosen Studio Space is heard. 0 = light, 50 = normal, 100 = full. */
   roomStrength: number;
+  /** APK only: hear the Studio Space through two virtual speakers in front of you. */
+  beThere: boolean;
   activePreset: string;
   /** Slowed + Reverb / Nightcore: changes speed AND pitch together (tape style). */
   vibe: SoundVibe;
@@ -38,6 +40,7 @@ export const DEFAULT_EQ_SETTINGS: EQSettings = {
   harmonicExciter: 0,
   stereoWidth: 50,
   roomStrength: 50,
+  beThere: false,
   activePreset: 'flat',
   vibe: 'normal',
 };
@@ -72,6 +75,7 @@ export function normalizeEQSettings(input: Partial<EQSettings> | null | undefine
     harmonicExciter: clamp(input?.harmonicExciter, 0, 100, DEFAULT_EQ_SETTINGS.harmonicExciter),
     stereoWidth: clamp(input?.stereoWidth, 0, 100, DEFAULT_EQ_SETTINGS.stereoWidth),
     roomStrength: clamp(input?.roomStrength, 0, 100, DEFAULT_EQ_SETTINGS.roomStrength),
+    beThere: !!input?.beThere,
     activePreset: input?.activePreset || DEFAULT_EQ_SETTINGS.activePreset,
     vibe: input?.vibe === 'slowed' || input?.vibe === 'nightcore' ? input.vibe : 'normal',
   };

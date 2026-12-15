@@ -43,6 +43,16 @@ class SpeakerStage {
             hNear = FloatArray(measured.taps); hFar = FloatArray(measured.taps)
             measured.interpolate(360.0 - SPEAKER_ANGLE_DEG, 0.0, 0, hNear)
             measured.interpolate(360.0 - SPEAKER_ANGLE_DEG, 0.0, 1, hFar)
+            // Keep the song's own tone: the measured near-ear response has deep
+            // outer-ear notches (about -7 dB near 8 kHz) that dulled cymbals and
+            // voices. Blending it half with a plain impulse of the same energy
+            // keeps the direction cues (they live in the far ear's delay and
+            // shadow) while holding the tone within about 3 dB of the original.
+            var e = 0.0
+            for (v in hNear) e += v * v
+            val unit = sqrt(e).toFloat()
+            for (i in hNear.indices) hNear[i] *= 0.5f
+            hNear[0] += 0.5f * unit
             if (sr != MEASURED_RATE) {
                 hNear = RecordedRooms.resample(hNear, MEASURED_RATE, sr)
                 hFar = RecordedRooms.resample(hFar, MEASURED_RATE, sr)

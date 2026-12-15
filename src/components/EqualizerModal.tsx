@@ -23,11 +23,13 @@ import {
   Mountain,
   Music2,
   Piano,
+  Clapperboard,
   Podcast,
   Radio,
   RotateCcw,
   Sparkles,
   SlidersHorizontal,
+  Sofa,
   Speaker,
   Theater,
   Trophy,
@@ -125,6 +127,9 @@ const STUDIO_SPACES: StudioSpace[] = [
   { id: 'vinyl', name: 'Vinyl booth', icon: Disc3, desc: 'Dark, dry lacquer cut' },
   { id: 'studio', name: 'Studio', icon: Mic2, desc: 'Tight control room' },
   { id: 'bedroom', name: 'Bedroom', icon: Home, desc: 'Soft close walls' },
+  { id: 'car', name: 'Car', icon: Car, desc: 'Tight cabin, close glass' },
+  { id: 'living', name: 'Living room', icon: Sofa, desc: 'Speakers across the room' },
+  { id: 'cinema', name: 'Cinema', icon: Clapperboard, desc: 'Big, dark and draped' },
   { id: 'club', name: 'Night club', icon: Speaker, desc: 'Low room, thick bass' },
   { id: 'chapel', name: 'Chapel', icon: Church, desc: 'Bright stone, medium tail' },
   { id: 'hall', name: 'Concert hall', icon: Building2, desc: 'Wide orchestral bloom' },
@@ -647,6 +652,16 @@ const EqualizerModal = ({ isOpen, onClose }: EqualizerModalProps) => {
                     step={5}
                     display={settings.roomStrength <= 15 ? 'Light' : settings.roomStrength >= 90 ? 'Full' : `${settings.roomStrength}%`}
                     onChange={(value) => setEQSettings({ roomStrength: value })}
+                  />
+                )}
+
+                {nativeAudio && settings.studioSpace !== 'off' && (
+                  <ToggleRow
+                    icon={Speaker}
+                    label="Be there"
+                    desc="Puts two speakers in front of you inside the room. Use headphones. Pauses while 9D is on."
+                    checked={settings.beThere}
+                    onCheckedChange={(value) => setEQSettings({ beThere: value, activePreset: 'custom' })}
                   />
                 )}
 

@@ -271,6 +271,7 @@ class ExoPlayerService : MediaSessionService() {
     private var savedSpace: IntArray? = null
     /** Studio Space id (hall, stadium, ...) that selects the room fingerprint. */
     @Volatile private var savedSpaceKind: String? = null
+    @Volatile private var savedBeThere = false
 
     private val stemAudioProcessor = StemAudioProcessor()
 
@@ -318,6 +319,7 @@ class ExoPlayerService : MediaSessionService() {
         processor.setStemMix(savedVocalMix, savedInstrumentalMix, savedStemShine, savedStemWidth)
         processor.setEnhancements(savedSpatialStrength, savedSurroundStrength, savedLoudnessGainMb, savedReverbAmount)
         val space = savedSpace
+        processor.setBeThere(savedBeThere)
         if (space != null) processor.setSpace(space[0], space[1], space[2], space[3], space[4], space[5], savedSpaceKind)
         else processor.clearSpace()
     }
@@ -990,6 +992,13 @@ class ExoPlayerService : MediaSessionService() {
         try { tailPlayer?.playbackParameters = params } catch (_: Throwable) {}
     }
 
+    /** "Be There" headphone mode: virtual front speakers inside the chosen space. */
+    fun applyBeThere(enabled: Boolean) {
+        savedBeThere = enabled
+        stemAudioProcessor.setBeThere(enabled)
+        tailProcessor?.setBeThere(enabled)
+    }
+
     /** Studio Space set to Off: the plain reverb slider takes over again. */
     fun clearSpace() {
         savedSpace = null
@@ -1045,6 +1054,7 @@ class ExoPlayerService : MediaSessionService() {
                 .putInt("surround", savedSurroundStrength)
                 .putString("space", savedSpace?.joinToString(","))
                 .putString("spaceKind", savedSpaceKind)
+                .putBoolean("beThere", savedBeThere)
                 .putInt("loudness", savedLoudnessGainMb)
                 .putInt("reverb", savedReverbAmount)
                 .putInt("vocalMix", savedVocalMix)
@@ -1065,6 +1075,7 @@ class ExoPlayerService : MediaSessionService() {
             savedSurroundStrength = prefs.getInt("surround", 0).coerceIn(0, 1000)
             savedSpace = prefs.getString("space", null)?.split(',')?.mapNotNull { it.toIntOrNull() }?.takeIf { it.size == 6 }?.toIntArray()
             savedSpaceKind = prefs.getString("spaceKind", null)?.takeIf { RoomReverb.CHARACTERS.containsKey(it) }
+            savedBeThere = prefs.getBoolean("beThere", false)
             savedLoudnessGainMb = prefs.getInt("loudness", 0).coerceIn(0, 2000)
             savedReverbAmount = prefs.getInt("reverb", 0).coerceIn(0, 100)
             savedVocalMix = prefs.getInt("vocalMix", 100).coerceIn(0, 140)

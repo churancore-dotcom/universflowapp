@@ -105,6 +105,9 @@ export function useGlobalAudioEngine(
       hall:      { virt: 0, bass: 0, loud: 0, reverb: 28, eqMb: [0, 0, 0, 0, 0], geo: { room: 78, damping: 32, wet: 50, width: 95,  predelayMs: 32,  size: 150 } },
       cathedral: { virt: 0, bass: 0, loud: 0, reverb: 42, eqMb: [0, 0, 0, 0, 0], geo: { room: 94, damping: 24, wet: 62, width: 100, predelayMs: 55,  size: 210 } },
       stadium:   { virt: 0, bass: 0, loud: 0, reverb: 34, eqMb: [0, 0, 0, 0, 0], geo: { room: 86, damping: 50, wet: 56, width: 100, predelayMs: 105, size: 190 } },
+      car:       { virt: 0, bass: 0, loud: 0, reverb: 12, eqMb: [0, 0, 0, 0, 0], geo: { room: 12, damping: 60, wet: 40, width: 60,  predelayMs: 1,   size: 50 } },
+      living:    { virt: 0, bass: 0, loud: 0, reverb: 18, eqMb: [0, 0, 0, 0, 0], geo: { room: 46, damping: 55, wet: 40, width: 80,  predelayMs: 9,   size: 90 } },
+      cinema:    { virt: 0, bass: 0, loud: 0, reverb: 22, eqMb: [0, 0, 0, 0, 0], geo: { room: 56, damping: 65, wet: 44, width: 100, predelayMs: 38,  size: 150 } },
       club:      { virt: 0, bass: 0, loud: 0, reverb: 20, eqMb: [0, 0, 0, 0, 0], geo: { room: 52, damping: 58, wet: 40, width: 80,  predelayMs: 18,  size: 100 } },
       arena:     { virt: 0, bass: 0, loud: 0, reverb: 32, eqMb: [0, 0, 0, 0, 0], geo: { room: 82, damping: 42, wet: 55, width: 100, predelayMs: 72,  size: 175 } },
       chapel:    { virt: 0, bass: 0, loud: 0, reverb: 26, eqMb: [0, 0, 0, 0, 0], geo: { room: 66, damping: 28, wet: 48, width: 88,  predelayMs: 26,  size: 130 } },
@@ -167,6 +170,7 @@ export function useGlobalAudioEngine(
         loudnessGainMb: Math.max(lateNightMb, space.loud, stemMakeupMb),
         reverbAmount: Math.max(effectivePlayback(s).reverb, space.reverb),
         space: space.geo ? { ...space.geo, wet: Math.min(100, Math.round(space.geo.wet * roomStrengthFactor(s.roomStrength))), kind: s.studioSpace } : null,
+        beThere: s.beThere,
 
         vocalMix: stem.vocals,
         instrumentalMix: stem.backing,
