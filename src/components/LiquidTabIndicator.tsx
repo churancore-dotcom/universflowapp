@@ -2,10 +2,13 @@ import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 
 import { animate, motion, useMotionValue, useTransform, type AnimationPlaybackControls } from 'framer-motion';
 import { cn } from '@/lib/utils';
 
-/** Leading edge snaps ahead, trailing edge is dragged behind: the pill stretches like a drop. */
-const LEAD = { type: 'spring', stiffness: 620, damping: 30, mass: 0.7 } as const;
-const TRAIL = { type: 'spring', stiffness: 210, damping: 21, mass: 0.9 } as const;
-const SETTLE_MS = 700;
+/** Leading edge shoots ahead and overshoots; the trailing edge is dragged behind, so the pill stretches like a drop. */
+const LEAD = { type: 'spring', stiffness: 520, damping: 24, mass: 0.7 } as const;
+const TRAIL = { type: 'spring', stiffness: 150, damping: 17, mass: 0.9 } as const;
+/** Two drops pinch off the back of the pill and catch up one after the other. */
+const DROP_A = { type: 'spring', stiffness: 105, damping: 16, mass: 1 } as const;
+const DROP_B = { type: 'spring', stiffness: 68, damping: 14, mass: 1 } as const;
+const SETTLE_MS = 950;
 
 /**
  * Liquid tab highlight. Put it as the first child of a positioned
@@ -24,10 +27,17 @@ export function LiquidTabIndicator({ listRef, className, style }: {
   const y = useMotionValue(0);
   const height = useMotionValue(0);
   const rest = useRef(1);
+  const dropA = useMotionValue(0);
+  const dropB = useMotionValue(0);
   const [ready, setReady] = useState(false);
+  const [flowing, setFlowing] = useState(false);
   const width = useTransform([x0, x1], ([a, b]: number[]) => Math.max(0, (b ?? 0) - (a ?? 0)));
   // Thins slightly while stretched, like a drop being pulled.
-  const scaleY = useTransform(width, (w) => 1 - Math.min(0.2, Math.max(0, w / rest.current - 1) * 0.25));
+  const sizeA = useTransform(height, (h) => h * 0.66);
+  const sizeB = useTransform(height, (h) => h * 0.44);
+  const topA = useTransform([y, height], ([t, h]: number[]) => (t ?? 0) + (h ?? 0) * 0.17);
+  const topB = useTransform([y, height], ([t, h]: number[]) => (t ?? 0) + (h ?? 0) * 0.28);
+  const scaleY = useTransform(width, (w) => 1 - Math.min(0.3, Math.max(0, w / rest.current - 1) * 0.3));
 
   useEffect(() => {
     const list = listRef.current;
@@ -37,6 +47,7 @@ export function LiquidTabIndicator({ listRef, className, style }: {
     let running: AnimationPlaybackControls[] = [];
     let movingRight = true;
     let settleAt = 0;
+    let settleTimer = 0;
 
     const measure = () => {
       const el = list.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
@@ -58,10 +69,27 @@ export function LiquidTabIndicator({ listRef, className, style }: {
       if (changed && sameRow && !reduce) {
         movingRight = right > x1.get();
         settleAt = performance.now() + SETTLE_MS;
+        // The drops start where the back of the old pill was.
+        const h = el.offsetHeight;
+        const back = movingRight ? x0.get() : x1.get();
+        dropA.set(back - (movingRight ? 0 : h * 0.66));
+        dropB.set(back - (movingRight ? 0 : h * 0.44));
+        setFlowing(true);
+        window.clearTimeout(settleTimer);
+        settleTimer = window.setTimeout(() => setFlowing(false), SETTLE_MS);
       }
       if (!reduce && sameRow && last !== null && performance.now() < settleAt) {
         // Also covers tabs that resize while the drop is still travelling.
-        running = [animate(x0, left, movingRight ? TRAIL : LEAD), animate(x1, right, movingRight ? LEAD : TRAIL)];
+        const h = el.offsetHeight;
+        // Drops come to rest hidden inside the back of the pill.
+        const restA = movingRight ? left + h * 0.17 : right - h * 0.83;
+        const restB = movingRight ? left + h * 0.28 : right - h * 0.72;
+        running = [
+          animate(x0, left, movingRight ? TRAIL : LEAD),
+          animate(x1, right, movingRight ? LEAD : TRAIL),
+          animate(dropA, restA, DROP_A),
+          animate(dropB, restB, DROP_B),
+        ];
       } else {
         x0.set(left);
         x1.set(right);
@@ -82,17 +110,32 @@ export function LiquidTabIndicator({ listRef, className, style }: {
     return () => {
       mutations.disconnect();
       resize?.disconnect();
+      window.clearTimeout(settleTimer);
       running.forEach((a) => a.stop());
       list.removeAttribute('data-liquid-tabs');
     };
-  }, [listRef, x0, x1, y, height]);
+  }, [listRef, x0, x1, y, height, dropA, dropB]);
 
+  // The goo filter is only on while the drop is travelling: at rest the pill
+  // keeps its exact shape and glow, and nothing is filtered every frame.
   return (
-    <motion.div
+    <div
       aria-hidden
-      data-liquid-indicator
-      className={cn('pointer-events-none absolute left-0 top-0', className)}
-      style={{ ...style, x: x0, y, width, height, scaleY, opacity: ready ? 1 : 0 }}
-    />
+      data-liquid-layer
+      className="pointer-events-none absolute inset-0"
+      style={{ filter: flowing ? 'url(#uf-goo)' : undefined, opacity: ready ? 1 : 0 }}
+    >
+      {flowing && (
+        <>
+          <motion.div className={cn('absolute left-0 top-0', className, 'rounded-full shadow-none')} style={{ ...style, boxShadow: 'none', x: dropB, y: topB, width: sizeB, height: sizeB }} />
+          <motion.div className={cn('absolute left-0 top-0', className, 'rounded-full shadow-none')} style={{ ...style, boxShadow: 'none', x: dropA, y: topA, width: sizeA, height: sizeA }} />
+        </>
+      )}
+      <motion.div
+        data-liquid-indicator
+        className={cn('absolute left-0 top-0', className)}
+        style={{ ...style, x: x0, y, width, height, scaleY }}
+      />
+    </div>
   );
 }

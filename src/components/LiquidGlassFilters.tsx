@@ -19,6 +19,12 @@ const LiquidGlassFilters = () => (
     style={{ position: 'fixed', width: 0, height: 0, pointerEvents: 'none' }}
   >
     <defs>
+      {/* Goo — merges a moving tab highlight with the drops it leaves behind. */}
+      <filter id="uf-goo" x="-20%" y="-60%" width="140%" height="220%" colorInterpolationFilters="sRGB">
+        <feGaussianBlur in="SourceGraphic" stdDeviation="4.5" result="blur" />
+        <feColorMatrix in="blur" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -9" result="goo" />
+        <feComposite in="SourceGraphic" in2="goo" operator="atop" />
+      </filter>
       {/* Edge refraction — the lens band around every glass surface. */}
       <filter id="uf-liquid-warp" x="-20%" y="-20%" width="140%" height="140%" colorInterpolationFilters="sRGB">
         <feTurbulence

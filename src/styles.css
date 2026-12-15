@@ -1999,3 +1999,23 @@ html.ios-glass-lite input, html.ios-glass-lite [role="dialog"] { backdrop-filter
   background-image: none !important;
   box-shadow: none !important;
 }
+
+/* Liquid switch: the thumb stretches like a drop while it crosses, then settles. */
+@keyframes uf-liquid-thumb-on {
+  0% { scale: 1 1; }
+  35% { scale: 1.55 0.8; }
+  70% { scale: 0.9 1.08; }
+  100% { scale: 1 1; }
+}
+@keyframes uf-liquid-thumb-off {
+  0% { scale: 1 1; }
+  35% { scale: 1.55 0.8; }
+  70% { scale: 0.9 1.08; }
+  100% { scale: 1 1; }
+}
+.uf-liquid-thumb { transition-duration: 320ms; transition-timing-function: cubic-bezier(0.34, 1.4, 0.64, 1); }
+.uf-liquid-thumb[data-liquid][data-state="checked"] { animation: uf-liquid-thumb-on 420ms ease-out; }
+.uf-liquid-thumb[data-liquid][data-state="unchecked"] { animation: uf-liquid-thumb-off 420ms ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .uf-liquid-thumb[data-liquid] { animation: none; }
+}
