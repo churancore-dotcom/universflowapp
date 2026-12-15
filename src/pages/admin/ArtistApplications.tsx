@@ -62,10 +62,20 @@ type PreviewMap = {
   up?: string;
 };
 
-async function signed(path: string | null): Promise<string | null> {
+/**
+ * Loads a private identity photo with the reviewer's own session, so access is
+ * checked on every request. No shareable link is ever created: the returned
+ * address only works inside this browser tab and is released after review.
+ */
+async function privateImage(path: string | null | undefined): Promise<string | null> {
   if (!path) return null;
-  const { data } = await supabase.storage.from('artist-kyc').createSignedUrl(path, 60);
-  return data?.signedUrl ?? null;
+  const { data, error } = await supabase.storage.from('artist-kyc').download(path);
+  if (error || !data) return null;
+  return URL.createObjectURL(data);
+}
+
+function releaseImages(map: PreviewMap) {
+  for (const url of Object.values(map)) if (url) URL.revokeObjectURL(url);
 }
 
 export default function ArtistApplications() {
@@ -122,9 +132,15 @@ export default function ArtistApplications() {
   const selectionToken = useRef(0);
   const reviewLock = useRef(false);
   const [detailsLoading, setDetailsLoading] = useState(false);
-  useEffect(() => () => { selectionToken.current += 1; }, []);
+  const shownPreviews = useRef<PreviewMap>({});
+  const showPreviews = (next: PreviewMap) => {
+    releaseImages(shownPreviews.current);
+    shownPreviews.current = next;
+    setPreviews(next);
+  };
+  useEffect(() => () => { selectionToken.current += 1; releaseImages(shownPreviews.current); }, []);
 
-  const closeReview = () => { selectionToken.current += 1; setActive(null); };
+  const closeReview = () => { selectionToken.current += 1; showPreviews({}); setActive(null); };
 
   const openReview = async (app: App) => {
     const token = ++selectionToken.current;
@@ -132,7 +148,7 @@ export default function ArtistApplications() {
     setActiveEmail(null);
     setActiveUsername(null);
     setNote('');
-    setPreviews({});
+    showPreviews({});
     setDetailsLoading(true);
     try {
       let currentNote: string | null = null;
@@ -151,13 +167,16 @@ export default function ArtistApplications() {
       const faceShots = app.social_links?.face_shots;
       const face = Array.isArray(faceShots) ? faceShots.filter((path): path is string => typeof path === 'string') : [];
       const [selfie, center, left, right, up] = await Promise.all([
-        signed(app.selfie_path), signed(face[0]), signed(face[1]), signed(face[2]), signed(face[3]),
+        privateImage(app.selfie_path), privateImage(face[0]), privateImage(face[1]), privateImage(face[2]), privateImage(face[3]),
       ]);
-      if (token !== selectionToken.current) return;
-      setPreviews({
-        selfie: selfie ?? undefined, center: center ?? undefined, left: left ?? undefined,
-        right: right ?? undefined, up: up ?? undefined,
-      });
+      const loaded: PreviewMap = {};
+      if (selfie) loaded.selfie = selfie;
+      if (center) loaded.center = center;
+      if (left) loaded.left = left;
+      if (right) loaded.right = right;
+      if (up) loaded.up = up;
+      if (token !== selectionToken.current) { releaseImages(loaded); return; }
+      showPreviews(loaded);
     } finally {
       if (token === selectionToken.current) setDetailsLoading(false);
     }
@@ -465,9 +484,9 @@ function DocPreview({ label, url }: { label: string; url?: string }) {
   return (
     <div>
       <p className="text-xs uppercase tracking-wider text-muted-foreground mb-1">{label}</p>
-      {safeHref(url) ? (
-        <a href={safeHref(url)!} target="_blank" rel="noreferrer">
-          <img src={safeHref(url)!} alt={label} className="w-full aspect-square object-cover rounded-xl border border-white/10" />
+      {url?.startsWith('blob:') ? (
+        <a href={url} target="_blank" rel="noreferrer">
+          <img src={url} alt={label} className="w-full aspect-square object-cover rounded-xl border border-white/10" />
         </a>
       ) : (
         <div className="w-full aspect-square rounded-xl bg-white/[0.03] border border-white/10 flex items-center justify-center text-xs text-muted-foreground text-center px-2">deleted / none</div>
