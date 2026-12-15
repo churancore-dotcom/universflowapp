@@ -3,7 +3,7 @@
  * played tracks: measured/estimated minutes, top artist, personality, and the
  * full ranked list of tracks they played this month, each playable.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowLeft, Play, Share2, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
@@ -15,6 +15,7 @@ import { renderListCard } from '@/lib/shareCard';
 import { shareImage, saveImageToDevice } from '@/lib/nativeShare';
 import { isBlockedTrack } from '@/lib/blockedTracks';
 import BottomNav from '@/components/BottomNav';
+import { LiquidTabIndicator } from '@/components/LiquidTabIndicator';
 import OptimizedImage from '@/components/OptimizedImage';
 import { TabTransition } from '@/components/PageTransition';
 import SEOHead from '@/components/SEOHead';
@@ -45,6 +46,7 @@ const Recap = () => {
   const [loading, setLoading] = useState(true);
   const [records, setRecords] = useState<PlayRecord[]>([]);
   const [period, setPeriod] = useState<'month' | 'year'>('month');
+  const periodTabsRef = useRef<HTMLDivElement | null>(null);
   const recap = useMemo<RecapSlideData | null>(
     () => (records.length ? buildRecap(records, user?.id ?? null, period) : null),
     [records, user?.id, period],
