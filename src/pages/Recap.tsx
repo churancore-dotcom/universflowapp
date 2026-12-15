@@ -150,7 +150,8 @@ const Recap = () => {
             </div>
           ) : (
             <>
-              <div className="mb-3 grid grid-cols-2 rounded-full border border-border/60 bg-card/70 p-1" role="tablist">
+              <div ref={periodTabsRef} className="relative mb-3 grid grid-cols-2 rounded-full border border-border/60 bg-card/70 p-1" role="tablist">
+                <LiquidTabIndicator listRef={periodTabsRef} className="rounded-full bg-primary" />
                 {(['month', 'year'] as const).map((p) => (
                   <button
                     key={p}

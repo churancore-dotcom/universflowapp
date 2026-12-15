@@ -6,6 +6,7 @@ import { useRouter } from '@tanstack/react-router';
 import { usePlayer } from '@/contexts/PlayerContext';
 import { useChromeVisibility } from '@/hooks/useChromeVisibility';
 import { primaryTabIndex, scrollPrimaryPageToTop } from '@/lib/navigation';
+import { LiquidTabIndicator } from '@/components/LiquidTabIndicator';
 
 const MotionLink = motion.create(Link);
 
@@ -22,6 +23,7 @@ const BottomNav = memo(function BottomNav() {
   const { currentSong } = usePlayer();
   const isVisible = useChromeVisibility();
   const tabRefs = useRef<Array<HTMLAnchorElement | null>>([]);
+  const listRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const warmRoutes = () => navItems.forEach((item) => { void router.preloadRoute({ to: item.path }); });
@@ -70,6 +72,7 @@ const BottomNav = memo(function BottomNav() {
         transition={{ type: 'spring', stiffness: 380, damping: 32 }}
       >
         <div
+          ref={listRef}
           role="tablist"
           aria-label="App sections"
           className="liquid-glass liquid-glass-dense iridescent-rim pointer-events-auto relative flex flex-nowrap items-center gap-0.5 px-1.5 py-1.5 rounded-full overflow-hidden w-auto max-w-full"
@@ -85,6 +88,15 @@ const BottomNav = memo(function BottomNav() {
               style={{ filter: 'blur(30px) saturate(160%)' }}
             />
           )}
+
+          <LiquidTabIndicator
+            listRef={listRef}
+            className="rounded-full"
+            style={{
+              background: 'linear-gradient(180deg, hsl(346 100% 58% / 0.95), hsl(346 100% 46% / 0.95))',
+              boxShadow: '0 8px 20px -6px hsl(346 100% 50% / 0.55), inset 0 1px 0 hsl(0 0% 100% / 0.25)',
+            }}
+          />
 
           {navItems.map((item, idx) => {
             const isActive = idx === activeIndex;
@@ -118,20 +130,6 @@ const BottomNav = memo(function BottomNav() {
                 }}
                 transition={{ type: 'spring', stiffness: 500, damping: 32 }}
               >
-                {isActive && (
-                  <motion.div
-                    layoutId="pill-active"
-                    className="absolute inset-0 rounded-full"
-                    style={{
-                      background:
-                        'linear-gradient(180deg, hsl(346 100% 58% / 0.95), hsl(346 100% 46% / 0.95))',
-                      boxShadow:
-                        '0 8px 20px -6px hsl(346 100% 50% / 0.55), inset 0 1px 0 hsl(0 0% 100% / 0.25)',
-                    }}
-                    transition={{ type: 'spring', stiffness: 500, damping: 34 }}
-                  />
-                )}
-
                 <div className="relative flex items-center gap-1">
                   <Icon
                     aria-hidden="true"

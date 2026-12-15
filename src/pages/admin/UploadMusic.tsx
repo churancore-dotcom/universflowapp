@@ -607,7 +607,7 @@ const UploadMusic = () => {
 
       {/* iOS 18 Segmented Control */}
       <Tabs value={uploadMode} onValueChange={(v) => setUploadMode(v as 'file' | 'url')} className="mb-6">
-        <TabsList className="grid w-full grid-cols-2 h-11 p-1 bg-muted/40 rounded-xl">
+        <TabsList className="grid w-full grid-cols-2 h-11 p-1 bg-muted/40 rounded-xl" indicatorClassName="rounded-lg">
           <TabsTrigger value="file" className="rounded-lg text-sm font-medium data-[state=active]:bg-background data-[state=active]:shadow-sm">
             <Upload className="w-4 h-4 mr-2" />
             File

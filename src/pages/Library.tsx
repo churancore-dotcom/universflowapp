@@ -286,6 +286,7 @@ const Library = () => {
             {/* Tabs — bento surface */}
             <TabsList
               className="w-full h-12 p-1 mb-3 rounded-3xl grid grid-cols-4 flex-shrink-0 bg-card border border-border"
+              indicatorClassName="rounded-2xl bg-primary shadow-none"
             >
               {[
                 { value: 'liked', icon: Heart, label: 'Liked' },

@@ -1989,3 +1989,13 @@ html.ios-glass button, html.ios-glass a {
 }
 html.ios-glass-lite .uf-home-header,
 html.ios-glass-lite input, html.ios-glass-lite [role="dialog"] { backdrop-filter: blur(14px); }
+
+/* Liquid tabs: once the sliding highlight has measured the selected tab, the
+   tabs stop painting their own static highlight so only the drop is seen. */
+[data-liquid-tabs] > [role="tab"] {
+  position: relative;
+  z-index: 1;
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}

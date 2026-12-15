@@ -197,7 +197,7 @@ export default function ArtistStudio() {
 
           {/* Tabs */}
           <Tabs defaultValue="songs" className="mt-6">
-            <TabsList className="grid grid-cols-2 bg-white/[0.04] rounded-full p-1 h-10">
+            <TabsList className="grid grid-cols-2 bg-white/[0.04] rounded-full p-1 h-10" indicatorClassName="rounded-full">
               <TabsTrigger value="songs" className="rounded-full text-[12.5px]">Songs ({songs.length})</TabsTrigger>
               <TabsTrigger value="profile" className="rounded-full text-[12.5px]">Profile</TabsTrigger>
             </TabsList>
