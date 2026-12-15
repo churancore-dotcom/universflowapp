@@ -548,9 +548,6 @@ class ExoPlayerService : MediaSessionService() {
         }
 
         exo.addListener(object : androidx.media3.common.Player.Listener {
-            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
-                if (playWhenReady) promoteToForegroundEarly()
-            }
             override fun onPlaybackStateChanged(playbackState: Int) {
                 if (exo.playWhenReady && playbackState == Player.STATE_BUFFERING) acquireLocks()
                 if (playbackState == Player.STATE_ENDED || playbackState == Player.STATE_IDLE) releaseLocks()
@@ -567,6 +564,7 @@ class ExoPlayerService : MediaSessionService() {
                 ensureEffectsBound()
             }
             override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                if (playWhenReady) promoteToForegroundEarly()
                 // Pausing while buffering never fires onIsPlayingChanged; reconcile
                 // locks here so Wi-Fi/wake locks can't stay held while paused.
                 if (exo.isPlaying || (playWhenReady && exo.playbackState == Player.STATE_BUFFERING)) acquireLocks() else releaseLocks()
