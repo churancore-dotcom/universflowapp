@@ -183,3 +183,7 @@
 - [x] Virtual front speakers ("Be there" toggle, off by default) for Studio Spaces, using the measured head data.
 - [x] New Car, Living room and Cinema spaces (modelled rooms, not recordings).
 - [ ] Full APK build on GitHub and a listen on a real phone with headphones.
+
+## Current request — Liquid tabs
+- [x] Sliding liquid highlight on the bottom bar, Library, Recap, Studio and admin tabs (same colours and positions).
+- [ ] Feel check on a real phone.
