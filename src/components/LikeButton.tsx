@@ -1,5 +1,5 @@
 import React, { memo, useState } from 'react';
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import { Heart } from 'lucide-react';
 import { useLike } from '@/hooks/useLike';
 import { iosBounce } from '@/lib/animations';
@@ -33,7 +33,9 @@ const SPLASH = [0, 1, 2, 3, 4, 5].map((i) => {
 
 const LikeButton = memo(({ songId, song, size = 'md', className = '' }: LikeButtonProps) => {
   const { isLiked, isLoading, toggleLike } = useLike(songId, song);
-  const [splash, setSplash] = useState(0);
+  const [splash, setSplash] = useState({ songId: '', event: 0 });
+  const splashEvent = splash.songId === songId ? splash.event : 0;
+  const reduceMotion = useReducedMotion();
 
   return (
     <motion.button
@@ -46,16 +48,16 @@ const LikeButton = memo(({ songId, song, size = 'md', className = '' }: LikeButt
       }}
       onClick={(e) => {
         e.stopPropagation();
-        if (!isLiked) setSplash((n) => n + 1);
+        if (!isLiked) setSplash((previous) => ({ songId, event: previous.event + 1 }));
         toggleLike();
       }}
       whileTap={{ scale: 0.9 }}
       transition={iosBounce}
       disabled={isLoading}
     >
-      {splash > 0 && isLiked && SPLASH.map((drop, i) => (
+      {splashEvent > 0 && isLiked && !reduceMotion && SPLASH.map((drop, i) => (
         <motion.span
-          key={`${splash}-${i}`}
+          key={`${splashEvent}-${i}`}
           aria-hidden
           className="pointer-events-none absolute left-1/2 top-1/2 rounded-full bg-primary"
           style={{ width: drop.size, height: drop.size, marginLeft: -drop.size / 2, marginTop: -drop.size / 2 }}
@@ -65,9 +67,9 @@ const LikeButton = memo(({ songId, song, size = 'md', className = '' }: LikeButt
         />
       ))}
       <motion.span
-        key={isLiked ? `on-${splash}` : 'off'}
+        key={isLiked ? `on-${splashEvent}` : 'off'}
         className="flex"
-        initial={splash > 0 && isLiked ? { scale: 0.5 } : false}
+        initial={splashEvent > 0 && isLiked && !reduceMotion ? { scale: 0.5 } : false}
         animate={{ scale: 1 }}
         transition={{ type: 'spring', stiffness: 520, damping: 13 }}
       >

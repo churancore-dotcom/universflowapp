@@ -17,10 +17,12 @@ const SETTLE_MS = 950;
  * tab, the list keeps its plain static highlight (see `[data-liquid-tabs]`
  * in styles.css), so nothing flashes on first paint.
  */
-export function LiquidTabIndicator({ listRef, className, style }: {
+export function LiquidTabIndicator({ listRef, className, style, initialSelectedLabel }: {
   listRef: RefObject<HTMLElement | null>;
   className?: string;
   style?: CSSProperties;
+  /** Previous page's selected tab, used when a page-owned nav mounts again. */
+  initialSelectedLabel?: string;
 }) {
   const x0 = useMotionValue(0);
   const x1 = useMotionValue(0);
@@ -43,7 +45,13 @@ export function LiquidTabIndicator({ listRef, className, style }: {
     const list = listRef.current;
     if (!list) return;
     const reduce = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let last: HTMLElement | null = null;
+    const tabs = Array.from(list.querySelectorAll<HTMLElement>('[role="tab"]'));
+    let last: HTMLElement | null = tabs.find((tab) => tab.getAttribute('aria-label') === initialSelectedLabel) ?? null;
+    if (last) {
+      x0.set(last.offsetLeft);
+      x1.set(last.offsetLeft + last.offsetWidth);
+      y.set(last.offsetTop);
+    }
     let running: AnimationPlaybackControls[] = [];
     let movingRight = true;
     let settleAt = 0;
@@ -114,7 +122,7 @@ export function LiquidTabIndicator({ listRef, className, style }: {
       running.forEach((a) => a.stop());
       list.removeAttribute('data-liquid-tabs');
     };
-  }, [listRef, x0, x1, y, height, dropA, dropB]);
+  }, [listRef, x0, x1, y, height, dropA, dropB, initialSelectedLabel]);
 
   // The goo filter is only on while the drop is travelling: at rest the pill
   // keeps its exact shape and glow, and nothing is filtered every frame.

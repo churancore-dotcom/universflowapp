@@ -2017,5 +2017,5 @@ html.ios-glass-lite input, html.ios-glass-lite [role="dialog"] { backdrop-filter
 .uf-liquid-thumb[data-liquid][data-state="checked"] { animation: uf-liquid-thumb-on 420ms ease-out; }
 .uf-liquid-thumb[data-liquid][data-state="unchecked"] { animation: uf-liquid-thumb-off 420ms ease-out; }
 @media (prefers-reduced-motion: reduce) {
-  .uf-liquid-thumb[data-liquid] { animation: none; }
+  .uf-liquid-thumb[data-liquid][data-state] { animation: none; }
 }

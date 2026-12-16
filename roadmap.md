@@ -187,3 +187,10 @@
 ## Current request — Liquid tabs
 - [x] Sliding liquid highlight on the bottom bar, Library, Recap, Studio and admin tabs (same colours and positions).
 - [ ] Feel check on a real phone.
+
+## Liquid interaction upgrade
+- [x] Strengthen tab transitions with merging drops and preserve the outgoing tab across page switches.
+- [x] Add liquid switch movement and like-heart splashes without vibration or layout changes.
+- [x] Phone-size preview: tabs stretch with merging droplets and settle on selection; switches toggle and restore correctly; reduced motion suppresses switch effects.
+- [ ] Run regressions.
+- [ ] Check liquid movement on a physical Android phone (requires the next APK).

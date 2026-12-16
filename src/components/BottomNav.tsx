@@ -1,4 +1,4 @@
-import { useEffect, useRef, memo, useCallback } from 'react';
+import { useEffect, useRef, useState, memo, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import { Headphones, Search, Library, User } from 'lucide-react';
 import { Link, useLocation } from '@/lib/router-compat';
@@ -16,6 +16,11 @@ const navItems = [
   { icon: Library, label: 'Library', path: '/library' },
   { icon: User, label: 'Profile', path: '/profile' },
 ];
+
+// Pages currently own their bottom bar. Retain only the previous tab label
+// (no user data) so a page change cannot reset the liquid transition.
+let previousTabLabel: string | undefined;
+let transitionFromLabel: string | undefined;
 
 const BottomNav = memo(function BottomNav() {
   const location = useLocation();
@@ -40,6 +45,14 @@ const BottomNav = memo(function BottomNav() {
   }, [router]);
 
   const activeIndex = primaryTabIndex(location.pathname);
+  const [initialLabel] = useState(() => {
+    const label = transitionFromLabel ?? previousTabLabel;
+    transitionFromLabel = undefined;
+    return label;
+  });
+  useEffect(() => {
+    previousTabLabel = navItems[activeIndex]?.label;
+  }, [activeIndex]);
 
   const handleKeyDown = useCallback((e: React.KeyboardEvent<HTMLAnchorElement>, idx: number) => {
     if (e.key === ' ') {
@@ -67,7 +80,7 @@ const BottomNav = memo(function BottomNav() {
           paddingLeft: 'calc(env(safe-area-inset-left, 0px) + 12px)',
           paddingRight: 'calc(env(safe-area-inset-right, 0px) + 12px)',
         }}
-        initial={{ y: 100, opacity: 0 }}
+        initial={false}
         animate={{ y: isVisible ? 0 : 120, opacity: isVisible ? 1 : 0 }}
         transition={{ type: 'spring', stiffness: 380, damping: 32 }}
       >
@@ -91,6 +104,7 @@ const BottomNav = memo(function BottomNav() {
 
           <LiquidTabIndicator
             listRef={listRef}
+            {...(initialLabel ? { initialSelectedLabel: initialLabel } : {})}
             className="rounded-full"
             style={{
               background: 'linear-gradient(180deg, hsl(346 100% 58% / 0.95), hsl(346 100% 46% / 0.95))',
@@ -115,6 +129,7 @@ const BottomNav = memo(function BottomNav() {
                 tabIndex={isActive || (activeIndex === -1 && idx === 0) ? 0 : -1}
                 onClick={(event) => {
                   if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                  transitionFromLabel = navItems[activeIndex]?.label;
                   const atRoot = location.pathname === item.path || (item.path === '/' && ['/home', '/index'].includes(location.pathname));
                   if (atRoot) {
                     event.preventDefault();
