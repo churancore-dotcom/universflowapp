@@ -192,5 +192,5 @@
 - [x] Strengthen tab transitions with merging drops and preserve the outgoing tab across page switches.
 - [x] Add liquid switch movement and like-heart splashes without vibration or layout changes.
 - [x] Phone-size preview: tabs stretch with merging droplets and settle on selection; switches toggle and restore correctly; reduced motion suppresses switch effects.
-- [ ] Run regressions.
+- [x] All 261 regression tests pass; independent review fix keeps heart splashes tied to the tapped song.
 - [ ] Check liquid movement on a physical Android phone (requires the next APK).
