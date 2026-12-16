@@ -9,3 +9,5 @@
 - Discover shelf seeds from saved + recently played songs and never shows songs the listener already knows (discoveryShelf).
 
 - Primary navigation uses navigation.ts for aliases and reselect scrolling; stable main-scrollable-area IDs and usePageScroll restore lazy listener content per history entry with a bounded session-only cache, never affecting sheets.
+
+- Never resolve a promise (or return from an async function) with a Capacitor plugin object: its proxy answers `then`, so the promise never settles. Return a plain wrapper of the methods used; startup waits on native answers must also have a time limit.

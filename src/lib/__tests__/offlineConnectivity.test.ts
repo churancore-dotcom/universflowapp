@@ -71,6 +71,34 @@ describe('offline startup connectivity', () => {
     stop();
   });
 
+  it('opens the app when listener registration never settles', async () => {
+    const ready = vi.fn();
+    const change = vi.fn();
+    const stop = monitorOfflineConnectivity(change, browser(true), async () => ({
+      getStatus: async () => ({ connected: true }),
+      addListener: () => new Promise(() => {}),
+    }), ready);
+    await tick();
+    expect(ready).toHaveBeenCalledTimes(1);
+    stop();
+  });
+
+  it('opens the app after a short wait when the native plugin never answers', async () => {
+    vi.useFakeTimers();
+    try {
+      const ready = vi.fn();
+      const stop = monitorOfflineConnectivity(vi.fn(), browser(true), async () => ({
+        getStatus: () => new Promise(() => {}),
+        addListener: () => new Promise(() => {}),
+      }), ready, 1500);
+      await vi.advanceTimersByTimeAsync(1400);
+      expect(ready).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(200);
+      expect(ready).toHaveBeenCalledTimes(1);
+      stop();
+    } finally { vi.useRealTimers(); }
+  });
+
   it('responds to browser reconnect and stops listening on teardown', () => {
     const device = browser(false);
     const change = vi.fn();

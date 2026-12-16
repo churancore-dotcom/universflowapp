@@ -13,6 +13,7 @@ export function monitorOfflineConnectivity(
   browser: Pick<Window, 'addEventListener' | 'removeEventListener'> & { navigator: { onLine: boolean } },
   loadNative?: () => Promise<NativeNetwork>,
   onReady?: () => void,
+  readyTimeoutMs = 1500,
 ): () => void {
   let stopped = false;
   let ready = false;
@@ -34,31 +35,45 @@ export function monitorOfflineConnectivity(
   browser.addEventListener('online', online);
   browser.addEventListener('offline', offline);
 
+  // The native plugin can stall or never answer (a rejected listener
+  // registration never settles in Capacitor). Startup must not wait on it:
+  // after a short grace period the browser's answer opens the app, and the
+  // native answer still corrects it whenever it arrives.
+  let readyTimer: ReturnType<typeof setTimeout> | undefined;
   if (loadNative) {
+    readyTimer = setTimeout(markReady, readyTimeoutMs);
     void (async () => {
       try {
         const network = await loadNative();
         if (stopped) return;
-        listener = await network.addListener('networkStatusChange', (status) => {
-          revision += 1;
-          nativeActive = true;
-          publish(status.connected);
-          markReady();
-        });
-        if (stopped) { await listener.remove(); return; }
+        // Not awaited before the status read: listening and reading are
+        // independent, so a stuck registration cannot block the first answer.
+        void Promise.resolve()
+          .then(() => network.addListener('networkStatusChange', (status) => {
+            revision += 1;
+            nativeActive = true;
+            publish(status.connected);
+            markReady();
+          }))
+          .then((handle) => {
+            if (stopped) void handle.remove().catch(() => {});
+            else listener = handle;
+          })
+          .catch(() => { /* status read below still answers */ });
         const beforeRead = revision;
         const status = await network.getStatus();
         if (revision === beforeRead) {
           nativeActive = true;
           publish(status.connected);
-          markReady();
         }
+        markReady();
       } catch { markReady(); /* Browser connectivity remains available if the plugin fails. */ }
     })();
   }
 
   return () => {
     stopped = true;
+    if (readyTimer) clearTimeout(readyTimer);
     browser.removeEventListener('online', online);
     browser.removeEventListener('offline', offline);
     if (listener) void listener.remove().catch(() => {});
@@ -69,7 +84,15 @@ export function watchOfflineConnectivity(onChange: (offline: boolean) => void, o
   return monitorOfflineConnectivity(
     onChange,
     window,
-    Capacitor.isNativePlatform() ? () => import('@capacitor/network').then(({ Network }) => Network) : undefined,
+    // Never resolve a promise with the plugin object itself: Capacitor plugins
+    // answer every property, so the promise treats it as a "then-able", calls
+    // a native `then` that does not exist, and never settles.
+    Capacitor.isNativePlatform()
+      ? () => import('@capacitor/network').then(({ Network }) => ({
+          getStatus: () => Network.getStatus(),
+          addListener: (event, callback) => Network.addListener(event, callback),
+        }))
+      : undefined,
     onReady,
   );
 }
