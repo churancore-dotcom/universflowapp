@@ -135,6 +135,9 @@ interface ExoPlayerPluginShape {
     spaceSize?: number;
     spaceKind?: string;
     spaceBeThere?: boolean;
+    crossfeed?: number;
+    balance?: number;
+    mono?: boolean;
     vocalMix: number;
     instrumentalMix: number;
     playbackSpeed: number;
@@ -444,6 +447,10 @@ export async function applyNativeAudioEffects(opts: {
   space?: NativeSpaceGeometry | null;
   /** "Be There": hear the chosen space through two virtual front speakers. */
   beThere?: boolean;
+  /** Output stage: headphone crossfeed 0..100, balance -100..100, mono. */
+  crossfeed?: number;
+  balance?: number;
+  mono?: boolean;
 
   vocalMix: number;
   instrumentalMix: number;
@@ -486,6 +493,9 @@ export async function applyNativeAudioEffects(opts: {
       spaceSize: Math.round(opts.space?.size ?? 100),
       spaceKind: opts.space?.kind ?? '',
       spaceBeThere: !!opts.space && !!opts.beThere,
+      crossfeed: Math.max(0, Math.min(100, Math.round(opts.crossfeed ?? 0))),
+      balance: Math.max(-100, Math.min(100, Math.round(opts.balance ?? 0))),
+      mono: !!opts.mono,
 
       vocalMix: Math.max(0, Math.min(100, Math.round(opts.vocalMix))),
       instrumentalMix: Math.max(0, Math.min(100, Math.round(opts.instrumentalMix))),

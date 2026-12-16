@@ -78,6 +78,10 @@ class StemAudioProcessor : BaseAudioProcessor() {
     }
 
 
+    /** Headphone crossfeed, balance and mono, last before the limiter (see OutputStage). */
+    val outputStage = OutputStage()
+    private val outputScratch = FloatArray(2)
+
     /** Device-independent 10-band EQ; replaces the vendor AudioFX equalizer. */
     val equalizer = PcmEqualizer()
     private var blockCounter = 0
@@ -154,6 +158,7 @@ class StemAudioProcessor : BaseAudioProcessor() {
         stageWrite = 0
         reverb.configure(inputAudioFormat.sampleRate)
         speakers.configure(inputAudioFormat.sampleRate)
+        outputStage.configure(inputAudioFormat.sampleRate)
         limiterRelease = 1f - kotlin.math.exp((-1f / (inputAudioFormat.sampleRate * 0.12f)).toDouble()).toFloat()
         limiterGain = 1f
         limiterHeld = 1f
@@ -183,6 +188,7 @@ class StemAudioProcessor : BaseAudioProcessor() {
         equalizer.reset()
         reverb.reset()
         speakers.reset()
+        outputStage.reset()
         orbit.reset()
         lookaheadL.fill(0f)
         lookaheadR.fill(0f)
@@ -282,6 +288,13 @@ class StemAudioProcessor : BaseAudioProcessor() {
                 orbitRunning = false
             }
 
+            // Crossfeed rests while 9D or Be There already render ear-to-ear bleed.
+            if (outputStage.isActive) {
+                outputStage.process(rawLeft, rawRight, outputScratch, currentSurround <= 0.0005f && !speakers.isActive)
+                rawLeft = outputScratch[0]
+                rawRight = outputScratch[1]
+            }
+
             // Look-ahead stereo-linked limiter. The previous limiter slammed
             // the gain down on the exact sample that peaked, which is an
             // audible click/crunch on every loud hit once a room adds level.
@@ -291,7 +304,7 @@ class StemAudioProcessor : BaseAudioProcessor() {
             // Flat playback must not compress an already mastered track just
             // because its normal peaks exceed the effects safety ceiling.
             // Keep the same delay path so toggling effects cannot click.
-            val neutral = !eqActive && !reverb.isActive && !speakers.isActive &&
+            val neutral = !eqActive && !reverb.isActive && !speakers.isActive && !outputStage.isActive &&
                 kotlin.math.abs(currentVocalMix - 1f) < 0.00001f &&
                 kotlin.math.abs(currentInstrumentalMix - 1f) < 0.00001f &&
                 kotlin.math.abs(currentWidth - 1f) < 0.00001f &&

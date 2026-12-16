@@ -1,6 +1,6 @@
 import { playerProgressStore } from '@/lib/playerProgressStore';
 import { useEffect, useState } from 'react';
-import { bypassAudioElement, connectAudioElement, getState, setBands, setReverb, setSpatial, setLateNight, setHeadphoneSurround, setStudioSpace as engineSetStudioSpace, setVocalMix, setInstrumentalMix, resume, subscribe } from '@/lib/audioEngine';
+import { bypassAudioElement, connectAudioElement, getState, setBands, setReverb, setSpatial, setLateNight, setHeadphoneSurround, setStudioSpace as engineSetStudioSpace, setVocalMix, setInstrumentalMix, setOutputStage, resume, subscribe } from '@/lib/audioEngine';
 import { getEQSettings, hasWebAudioEffects, roomStrengthFactor, effectivePlayback } from '@/lib/eqSettings';
 import { getRuntimePremium } from '@/lib/premiumState';
 import { getActiveStemMix, isDefaultMix } from '@/lib/stemLab';
@@ -171,6 +171,9 @@ export function useGlobalAudioEngine(
         reverbAmount: Math.max(effectivePlayback(s).reverb, space.reverb),
         space: space.geo ? { ...space.geo, wet: Math.min(100, Math.round(space.geo.wet * roomStrengthFactor(s.roomStrength))), kind: s.studioSpace } : null,
         beThere: s.beThere,
+        crossfeed: s.crossfeed,
+        balance: s.balance,
+        mono: s.mono,
 
         vocalMix: stem.vocals,
         instrumentalMix: stem.backing,
@@ -244,7 +247,7 @@ export function useGlobalAudioEngine(
         ? saved
         : { ...saved, bands: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], bassBoost: 0, reverb: 0,
             spatialAudio: false, studioSpace: 'off' as const, lateNight: false,
-            headphoneSurround: false, harmonicExciter: 0, stereoWidth: 50, playbackSpeed: 1, vibe: 'normal' as const };
+            headphoneSurround: false, harmonicExciter: 0, stereoWidth: 50, crossfeed: 0, playbackSpeed: 1, vibe: 'normal' as const };
       const stem = premium ? getActiveStemMix() : { vocals: 100, backing: 100, shine: 0, width: 50 };
 
       // Always honor playback rate — native <audio> property, no graph needed.
@@ -282,6 +285,7 @@ export function useGlobalAudioEngine(
         setSpatial(false);
         setLateNight(false);
         setHeadphoneSurround(false);
+        setOutputStage(0, 0, false);
         const offFx = effectiveStemFx(s, stem);
         setVocalMix(offFx.shine);
         setInstrumentalMix(offFx.width);
@@ -299,6 +303,7 @@ export function useGlobalAudioEngine(
       setSpatial(s.spatialAudio);
       setLateNight(s.lateNight);
       setHeadphoneSurround(s.headphoneSurround);
+      setOutputStage(s.crossfeed, s.balance, s.mono);
       const webFx = effectiveStemFx(s, stem);
       setVocalMix(webFx.shine);
       setInstrumentalMix(webFx.width);

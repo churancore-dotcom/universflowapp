@@ -1,6 +1,7 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import type { StudioSpaceId } from '@/lib/audioEngine';
+import { isOutputStageActive } from '@/lib/outputStage';
 
 export type SoundVibe = 'normal' | 'slowed' | 'nightcore';
 
@@ -23,6 +24,12 @@ export interface EQSettings {
   roomStrength: number;
   /** APK only: hear the Studio Space through two virtual speakers in front of you. */
   beThere: boolean;
+  /** 0..100 — headphone crossfeed. 0 = off. */
+  crossfeed: number;
+  /** -100 (left) .. 100 (right). 0 = centre. */
+  balance: number;
+  /** Play both sides summed in each ear. */
+  mono: boolean;
   activePreset: string;
   /** Slowed + Reverb / Nightcore: changes speed AND pitch together (tape style). */
   vibe: SoundVibe;
@@ -41,6 +48,9 @@ export const DEFAULT_EQ_SETTINGS: EQSettings = {
   stereoWidth: 50,
   roomStrength: 50,
   beThere: false,
+  crossfeed: 0,
+  balance: 0,
+  mono: false,
   activePreset: 'flat',
   vibe: 'normal',
 };
@@ -76,6 +86,9 @@ export function normalizeEQSettings(input: Partial<EQSettings> | null | undefine
     stereoWidth: clamp(input?.stereoWidth, 0, 100, DEFAULT_EQ_SETTINGS.stereoWidth),
     roomStrength: clamp(input?.roomStrength, 0, 100, DEFAULT_EQ_SETTINGS.roomStrength),
     beThere: !!input?.beThere,
+    crossfeed: clamp(input?.crossfeed, 0, 100, DEFAULT_EQ_SETTINGS.crossfeed),
+    balance: clamp(input?.balance, -100, 100, DEFAULT_EQ_SETTINGS.balance),
+    mono: !!input?.mono,
     activePreset: input?.activePreset || DEFAULT_EQ_SETTINGS.activePreset,
     vibe: input?.vibe === 'slowed' || input?.vibe === 'nightcore' ? input.vibe : 'normal',
   };
@@ -143,6 +156,7 @@ export function hasWebAudioEffects(settings = currentSettings): boolean {
   if (settings.headphoneSurround) return true;
   if (settings.harmonicExciter > 0) return true;
   if (settings.stereoWidth !== 50) return true;
+  if (isOutputStageActive(settings)) return true;
   return false;
 }
 

@@ -12,6 +12,7 @@
  *
  * All parameter changes use setTargetAtTime() for click-free transitions.
  */
+import { CROSSFEED_CUTOFF_HZ, CROSSFEED_DELAY_S, crossfeedGains, outputMatrix } from '@/lib/outputStage';
 
 // Smoothing — small enough to feel instant (one audio render quantum at 48k
 // ≈ 2.7ms), large enough to prevent zipper/click artifacts on gain ramps.
@@ -776,7 +777,7 @@ function buildProcessedChain(ctx: AudioContext, source: MediaElementAudioSourceN
 
   surroundMerger.connect(ninePanner);
   ninePanner.connect(nineShadow);
-  nineShadow.connect(limiter);
+  buildOutStage(ctx, nineShadow, limiter);
   limiter.connect(ctx.destination);
 
   engine.source = source;
@@ -922,6 +923,77 @@ export function getStemLevels(): { vocals: number; backing: number } {
   return { vocals: engine.stemVocal, backing: engine.stemBacking };
 }
 
+// --- Output stage: headphone crossfeed, balance and mono (see outputStage.ts) ---
+let outStage: {
+  nodes: AudioNode[];
+  direct: GainNode[]; feed: GainNode[];
+  ll: GainNode; rl: GainNode; lr: GainNode; rr: GainNode;
+} | null = null;
+const outSettings = { crossfeed: 0, balance: 0, mono: false };
+
+function buildOutStage(ctx: AudioContext, input: AudioNode, dest: AudioNode) {
+  const split = ctx.createChannelSplitter(2);
+  const xMerge = ctx.createChannelMerger(2);
+  const split2 = ctx.createChannelSplitter(2);
+  const merge = ctx.createChannelMerger(2);
+  const g = () => ctx.createGain();
+  const direct = [g(), g()];
+  const feed = [g(), g()];
+  const lps: BiquadFilterNode[] = [];
+  const delays: DelayNode[] = [];
+  for (const ch of [0, 1]) {
+    split.connect(direct[ch], ch);
+    direct[ch].connect(xMerge, 0, ch);
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass'; lp.frequency.value = CROSSFEED_CUTOFF_HZ; lp.Q.value = 0.5;
+    const delay = ctx.createDelay(0.01);
+    delay.delayTime.value = CROSSFEED_DELAY_S;
+    split.connect(lp, ch);
+    lp.connect(delay);
+    delay.connect(feed[ch]);
+    feed[ch].connect(xMerge, 0, 1 - ch);
+    lps.push(lp); delays.push(delay);
+  }
+  const ll = g(), rl = g(), lr = g(), rr = g();
+  xMerge.connect(split2);
+  split2.connect(ll, 0); ll.connect(merge, 0, 0);
+  split2.connect(rl, 1); rl.connect(merge, 0, 0);
+  split2.connect(lr, 0); lr.connect(merge, 0, 1);
+  split2.connect(rr, 1); rr.connect(merge, 0, 1);
+  input.connect(split);
+  merge.connect(dest);
+  outStage = { nodes: [split, xMerge, split2, merge, ...direct, ...feed, ...lps, ...delays, ll, rl, lr, rr], direct, feed, ll, rl, lr, rr };
+  applyOutStage(true);
+}
+
+function teardownOutStage() {
+  if (!outStage) return;
+  for (const n of outStage.nodes) { try { n.disconnect(); } catch { /* ignore */ } }
+  outStage = null;
+}
+
+function applyOutStage(immediate = false) {
+  if (!outStage || !engine.ctx) return;
+  const now = engine.ctx.currentTime;
+  const x = crossfeedGains(outSettings.crossfeed);
+  const m = outputMatrix(outSettings.balance, outSettings.mono);
+  const set = (node: GainNode, v: number) => {
+    if (immediate) node.gain.value = v;
+    else node.gain.setTargetAtTime(v, now, SMOOTH);
+  };
+  for (const n of outStage.direct) set(n, x.direct);
+  for (const n of outStage.feed) set(n, x.feed);
+  set(outStage.ll, m.ll); set(outStage.rl, m.rl); set(outStage.lr, m.lr); set(outStage.rr, m.rr);
+}
+
+/** Headphone crossfeed (0..100), balance (-100..100) and mono. */
+export function setOutputStage(crossfeed: number, balance: number, mono: boolean) {
+  outSettings.crossfeed = crossfeed;
+  outSettings.balance = balance;
+  outSettings.mono = mono;
+  applyOutStage();
+}
+
 const NINE_D_RATE_HZ = 0.07;
 let nineD: {
   panner: StereoPannerNode; shadow: BiquadFilterNode; lfos: OscillatorNode[];
@@ -1049,6 +1121,7 @@ function buildDirectChain(source: MediaElementAudioSourceNode, ctx: AudioContext
   engine.wetTone = null;
   engine.wetLp = null;
   teardownNineD();
+  teardownOutStage();
   engine.stereoPanner = null;
   engine.surroundSplitter = null;
   engine.surroundMerger = null;

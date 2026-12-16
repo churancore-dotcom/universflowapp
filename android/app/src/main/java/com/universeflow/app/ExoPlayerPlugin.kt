@@ -1117,6 +1117,9 @@ class ExoPlayerPlugin : Plugin() {
         val spaceSize = (call.getInt("spaceSize") ?: 100).coerceIn(50, 240)
         val spaceKind = call.getString("spaceKind")?.trim()?.lowercase()?.takeIf { it.isNotEmpty() }
         val beThere = call.getBoolean("spaceBeThere") ?: false
+        val crossfeed = (call.getInt("crossfeed") ?: 0).coerceIn(0, 100)
+        val balance = (call.getInt("balance") ?: 0).coerceIn(-100, 100)
+        val mono = call.getBoolean("mono") ?: false
         val vocal = (call.getInt("vocalMix") ?: 100).coerceIn(0, 100)
         val instrumental = (call.getInt("instrumentalMix") ?: 100).coerceIn(0, 100)
         val speed = (call.getDouble("playbackSpeed") ?: 1.0).coerceIn(0.5, 2.0).toFloat()
@@ -1139,6 +1142,7 @@ class ExoPlayerPlugin : Plugin() {
             svc.savedLoudnessGainMb = loudness
             svc.applyPcmEq()
             svc.applyBeThere(beThere)
+            svc.applyOutputStage(crossfeed, balance, mono)
             // Settle the room FIRST so the enhancement/reverb updates below
             // never briefly replace the chosen Studio Space.
             if (spaceWet >= 0) {

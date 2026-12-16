@@ -272,6 +272,9 @@ class ExoPlayerService : MediaSessionService() {
     /** Studio Space id (hall, stadium, ...) that selects the room fingerprint. */
     @Volatile private var savedSpaceKind: String? = null
     @Volatile private var savedBeThere = false
+    @Volatile private var savedCrossfeed = 0
+    @Volatile private var savedBalance = 0
+    @Volatile private var savedMono = false
 
     private val stemAudioProcessor = StemAudioProcessor()
 
@@ -320,6 +323,7 @@ class ExoPlayerService : MediaSessionService() {
         processor.setEnhancements(savedSpatialStrength, savedSurroundStrength, savedLoudnessGainMb, savedReverbAmount)
         val space = savedSpace
         processor.setBeThere(savedBeThere)
+        processor.outputStage.set(savedCrossfeed, savedBalance, savedMono)
         if (space != null) processor.setSpace(space[0], space[1], space[2], space[3], space[4], space[5], savedSpaceKind)
         else processor.clearSpace()
     }
@@ -999,6 +1003,15 @@ class ExoPlayerService : MediaSessionService() {
         tailProcessor?.setBeThere(enabled)
     }
 
+    /** Headphone crossfeed (0..100), balance (-100..100) and mono for both overlap players. */
+    fun applyOutputStage(crossfeed: Int, balance: Int, mono: Boolean) {
+        savedCrossfeed = crossfeed.coerceIn(0, 100)
+        savedBalance = balance.coerceIn(-100, 100)
+        savedMono = mono
+        stemAudioProcessor.outputStage.set(savedCrossfeed, savedBalance, savedMono)
+        tailProcessor?.outputStage?.set(savedCrossfeed, savedBalance, savedMono)
+    }
+
     /** Studio Space set to Off: the plain reverb slider takes over again. */
     fun clearSpace() {
         savedSpace = null
@@ -1055,6 +1068,9 @@ class ExoPlayerService : MediaSessionService() {
                 .putString("space", savedSpace?.joinToString(","))
                 .putString("spaceKind", savedSpaceKind)
                 .putBoolean("beThere", savedBeThere)
+                .putInt("crossfeed", savedCrossfeed)
+                .putInt("balance", savedBalance)
+                .putBoolean("mono", savedMono)
                 .putInt("loudness", savedLoudnessGainMb)
                 .putInt("reverb", savedReverbAmount)
                 .putInt("vocalMix", savedVocalMix)
@@ -1076,6 +1092,10 @@ class ExoPlayerService : MediaSessionService() {
             savedSpace = prefs.getString("space", null)?.split(',')?.mapNotNull { it.toIntOrNull() }?.takeIf { it.size == 6 }?.toIntArray()
             savedSpaceKind = prefs.getString("spaceKind", null)?.takeIf { RoomReverb.CHARACTERS.containsKey(it) }
             savedBeThere = prefs.getBoolean("beThere", false)
+            savedCrossfeed = prefs.getInt("crossfeed", 0).coerceIn(0, 100)
+            savedBalance = prefs.getInt("balance", 0).coerceIn(-100, 100)
+            savedMono = prefs.getBoolean("mono", false)
+            stemAudioProcessor.outputStage.set(savedCrossfeed, savedBalance, savedMono)
             savedLoudnessGainMb = prefs.getInt("loudness", 0).coerceIn(0, 2000)
             savedReverbAmount = prefs.getInt("reverb", 0).coerceIn(0, 100)
             savedVocalMix = prefs.getInt("vocalMix", 100).coerceIn(0, 140)

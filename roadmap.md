@@ -194,3 +194,7 @@
 - [x] Phone-size preview: tabs stretch with merging droplets and settle on selection; switches toggle and restore correctly; reduced motion suppresses switch effects.
 - [x] All 261 regression tests pass; independent review fix keeps heart splashes tied to the tapped song.
 - [ ] Check liquid movement on a physical Android phone (requires the next APK).
+
+## Equalizer — real listening tools
+- [x] Headphone crossfeed (Off / Light / Medium / Strong), balance slider and mono switch, on Android and web.
+- [ ] Listen on a real phone with headphones (needs the next APK build).

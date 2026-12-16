@@ -159,6 +159,7 @@ const NEUTRAL_PATCH: Partial<EQSettings> = {
   headphoneSurround: false,
   harmonicExciter: 0,
   stereoWidth: 50,
+  crossfeed: 0,
 };
 
 type StemMode = 'normal' | 'karaoke' | 'acappella' | 'custom';
@@ -552,6 +553,36 @@ const EqualizerModal = ({ isOpen, onClose }: EqualizerModalProps) => {
                   onChange={(value) => setEQSettings({ stereoWidth: value, activePreset: 'custom' })}
                 />
 
+                <SectionLabel title="Listening" value={settings.mono ? 'Mono' : 'Stereo'} />
+                <ChoiceRow
+                  icon={Headphones}
+                  label="Headphone crossfeed"
+                  options={CROSSFEED_LEVELS}
+                  value={nearestLevel(CROSSFEED_LEVELS, settings.crossfeed)}
+                  onChange={(value) => setEQSettings({ crossfeed: value, activePreset: 'custom' })}
+                />
+                <ControlSlider
+                  icon={SlidersHorizontal}
+                  label="Balance"
+                  value={settings.balance}
+                  min={-100}
+                  max={100}
+                  step={5}
+                  display={settings.balance === 0 ? 'Centre' : settings.balance < 0 ? `Left ${-settings.balance}%` : `Right ${settings.balance}%`}
+                  onChange={(value) => setEQSettings({ balance: value })}
+                />
+                <ToggleRow
+                  icon={Speaker}
+                  label="Mono"
+                  desc="Plays the whole song in both ears. Good with one earbud."
+                  checked={settings.mono}
+                  onCheckedChange={(value) => setEQSettings({ mono: value })}
+                />
+
+                <p className="border-l-2 border-primary bg-secondary/40 px-3 py-2.5 text-[11px] leading-relaxed text-muted-foreground">
+                  Crossfeed lets each ear hear a little of the other side, like real speakers, so headphones feel less tiring. It rests while 9D or Be there is on.
+                </p>
+
                 <p className="border-l-2 border-primary bg-secondary/40 px-3 py-2.5 text-[11px] leading-relaxed text-muted-foreground">
                   The Master Chain adds harmonic richness and stereo depth.
                   Exciter adds high-end sparkle and "air", while Width expands the stage beyond your speakers.
@@ -728,6 +759,12 @@ const REVERB_LEVELS = [
   { value: 12, label: 'Light' },
   { value: 25, label: 'Medium' },
   { value: 40, label: 'Large' },
+];
+const CROSSFEED_LEVELS = [
+  { value: 0, label: 'Off' },
+  { value: 35, label: 'Light' },
+  { value: 65, label: 'Medium' },
+  { value: 100, label: 'Strong' },
 ];
 const nearestLevel = (levels: Array<{ value: number }>, v: number) =>
   levels.reduce((best, l) => (Math.abs(l.value - v) < Math.abs(best - v) ? l.value : best), levels[0].value);
