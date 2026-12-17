@@ -200,3 +200,8 @@
 - [x] Phone-sized preview: select, save, reload and reset listening controls.
 - [x] Compile and pass seven Kotlin output-stage tests; pass the web regression suite.
 - [ ] Listen on a real phone with headphones (needs the next APK build).
+
+## Playback failures (from admin error reports)
+- [x] A rejected stream (403) now triggers a fresh lookup on the first failed load instead of after twelve retries.
+- [x] Android app reports a real "no playable source" event; React crash reports keep their error number.
+- [ ] Read the next APK crash reports (Error.React###) to fix the startup error; confirm 403 stalls are gone on a phone.

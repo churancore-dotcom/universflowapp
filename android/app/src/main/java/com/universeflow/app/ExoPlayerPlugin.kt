@@ -60,6 +60,8 @@ class ExoPlayerPlugin : Plugin() {
     private var readyItemId: String? = null
     private var lastSeekAt = 0L
     private var lastLoadHost: String? = null
+    private var lastRejectedVideoId: String? = null
+    private var lastRejectedAtMs = 0L
 
     private data class NativeTrack(
         val id: String,
@@ -392,21 +394,7 @@ class ExoPlayerPlugin : Plugin() {
                 )
                 val retryDelay = if (transient && player.playWhenReady) errorRetryBudget.nextDelay(android.os.SystemClock.elapsedRealtime()) else null
                 if (retryDelay != null) {
-                    if (error.errorCode == PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS) {
-                        val uri = player.currentMediaItem?.localConfiguration?.uri
-                        val videoId = uri?.takeIf { it.scheme == "yt" }?.host
-                        if (videoId?.length == 11) {
-                            NativeYouTubeResolver.invalidate(videoId)
-                            NewPipeResolver.invalidate(videoId)
-                            NativeMediaSourceFactory.forget(videoId)
-                            // Player-JS refresh does network I/O; never on the main thread.
-                            Thread({
-            android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND)
-            runCatching { PlayerJsManager.onStreamRejected() }
-        }, "uf-playerjs-refresh").start()
-                            Log.w("ExoPlayerPlugin", "re-resolving rejected stream for $videoId")
-                        }
-                    }
+                    if (error.errorCode == PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS) refreshRejectedStream(player)
                     val delayMs = retryDelay
                     val generation = playGeneration.get()
                     val mediaId = player.currentMediaItem?.mediaId
@@ -615,6 +603,29 @@ class ExoPlayerPlugin : Plugin() {
         } catch (_: Throwable) {}
     }
 
+    /**
+     * Forget a stream URL the CDN rejected so the very next reopen looks the
+     * song up again. Throttled per song so a burst of failed reopens causes one
+     * fresh lookup, not one per failure.
+     */
+    private fun refreshRejectedStream(player: Player) {
+        val uri = player.currentMediaItem?.localConfiguration?.uri
+        val videoId = uri?.takeIf { it.scheme == "yt" }?.host?.takeIf { it.length == 11 } ?: return
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (!StreamUrlPolicy.shouldRefreshAfterRejection(lastRejectedVideoId == videoId, lastRejectedAtMs, now)) return
+        lastRejectedVideoId = videoId
+        lastRejectedAtMs = now
+        NativeYouTubeResolver.invalidate(videoId)
+        NewPipeResolver.invalidate(videoId)
+        NativeMediaSourceFactory.forget(videoId)
+        // Player-JS refresh does network I/O; never on the main thread.
+        Thread({
+            android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND)
+            runCatching { PlayerJsManager.onStreamRejected() }
+        }, "uf-playerjs-refresh").start()
+        Log.w("ExoPlayerPlugin", "re-resolving rejected stream for $videoId")
+    }
+
     private fun healthAnalytics(player: ExoPlayer) = object : AnalyticsListener {
         override fun onAudioUnderrun(eventTime: AnalyticsListener.EventTime, bufferSize: Int, bufferSizeMs: Long, elapsedSinceLastFeedMs: Long) {
             // Data was buffered but audio was not produced in time: CPU starvation.
@@ -627,6 +638,13 @@ class ExoPlayerPlugin : Plugin() {
             if (wasCanceled) return
             loadEventInfo.uri.host?.takeIf { loadEventInfo.uri.scheme?.startsWith("http") == true }?.let { lastLoadHost = it }
             reportHealth("load_error", player) { put("detail", "${error.javaClass.simpleName}: ${(error.message ?: "").take(140)}") }
+            // A rejected (expired/blocked) stream URL never recovers: without this the
+            // twelve in-place retries all reopened the same dead URL, so the song
+            // stayed silent for most of a minute or stalled when its buffer ran out.
+            var cause: Throwable? = error
+            while (cause != null && cause !is androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException) cause = cause.cause
+            val code = (cause as? androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException)?.responseCode
+            if (code != null && StreamUrlPolicy.isRejection(code)) refreshRejectedStream(player)
         }
     }
 

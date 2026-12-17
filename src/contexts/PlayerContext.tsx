@@ -1692,7 +1692,16 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
     // Last resort for catalog uploads/direct CDN URLs. If this is a cloud-signed
     // googlevideo URL, buildStreamProxyUrl keeps the fetch on the signing side.
-    return directUrl && !opts.skipNativeFastPath ? buildNativeExoPlayerUrl(directUrl) : null;
+    const lastResort = directUrl && !opts.skipNativeFastPath ? buildNativeExoPlayerUrl(directUrl) : null;
+    // The one honest "this song could not be played" signal for the Android app.
+    if (!lastResort) recordPerfEvent({
+      event_type: 'resolve_failed',
+      severity: 'error',
+      source: 'native',
+      track_id: videoId ? `ytm-${videoId}` : `${song.artist ?? ''}::${song.title ?? ''}`.slice(0, 200),
+      message: 'No playable source found on device',
+    });
+    return lastResort;
   }, [isPlayableUrl, resolveAudioUrl, playbackSettingsVersion]);
 
   // ── Preload NEXT queued track for zero-gap transitions ──

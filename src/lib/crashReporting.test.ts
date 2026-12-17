@@ -58,3 +58,14 @@ describe('APK crash reports', () => {
     expect(mocks.insert).not.toHaveBeenCalled();
   });
 });
+describe('crashName', () => {
+  it('keeps the public React error number', async () => {
+    const { crashName } = await import('@/lib/crashPayload');
+    expect(crashName(new Error('Minified React error #418; visit https://react.dev/errors/418 for the full message'))).toBe('Error.React418');
+  });
+  it('never keeps a private message', async () => {
+    const { crashName } = await import('@/lib/crashPayload');
+    expect(crashName(new TypeError('user a@b.com searched "secret"'))).toBe('TypeError');
+    expect(crashName('boom')).toBe('UnhandledRejection');
+  });
+});

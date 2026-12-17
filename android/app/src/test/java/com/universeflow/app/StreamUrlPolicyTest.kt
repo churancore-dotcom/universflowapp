@@ -41,4 +41,21 @@ class StreamUrlPolicyTest {
         assertTrue(StreamUrlPolicy.canReuse(url, 0L, 4L * 3600_000L - 1))
         assertFalse(StreamUrlPolicy.canReuse(url, 0L, 4L * 3600_000L))
     }
+
+    @Test
+    fun rejectedUrlsAreDeadButServerHiccupsAreNot() {
+        assertTrue(StreamUrlPolicy.isRejection(403))
+        assertTrue(StreamUrlPolicy.isRejection(410))
+        assertTrue(StreamUrlPolicy.isRejection(401))
+        assertFalse(StreamUrlPolicy.isRejection(416))
+        assertFalse(StreamUrlPolicy.isRejection(500))
+        assertFalse(StreamUrlPolicy.isRejection(200))
+    }
+
+    @Test
+    fun rejectionRefreshIsOncePerSongPerGap() {
+        assertTrue(StreamUrlPolicy.shouldRefreshAfterRejection(false, 10_000L, 10_001L))
+        assertFalse(StreamUrlPolicy.shouldRefreshAfterRejection(true, 10_000L, 13_999L))
+        assertTrue(StreamUrlPolicy.shouldRefreshAfterRejection(true, 10_000L, 14_000L))
+    }
 }

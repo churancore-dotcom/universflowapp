@@ -29,3 +29,14 @@ export function parseCrashReports(value: unknown): CrashReport[] {
       typeof v.version === 'string' && typeof v.thread === 'string';
   }).slice(-20);
 }
+/**
+ * Report name without the message (messages can hold private text). React's
+ * production errors are only a public code number, so that number is kept:
+ * without it every React failure arrived as a bare "Error" nobody could act on.
+ */
+export function crashName(error: unknown): string {
+  if (!(error instanceof Error)) return 'UnhandledRejection';
+  const name = error.name.replace(/[^\w.$]/g, '').slice(0, 100) || 'Error';
+  const react = /^Minified React error #(\d{1,4})\b/.exec(error.message ?? '');
+  return react ? `${name}.React${react[1]}` : name;
+}

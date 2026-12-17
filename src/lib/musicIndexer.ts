@@ -2,6 +2,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { findSongStreamUrl } from '@/lib/jiosaavn';
 import { getCachedStream as getYtmCached, setCachedStream as setYtmCached, invalidateStream as invalidateYtmCached, invalidateStreamUrl as invalidateYtmCachedByUrl } from '@/lib/ytmStreamCache';
 import { withRequestLock, isInFailureCooldown, markRequestFailed, clearRequestFailure } from '@/lib/requestLock';
+import { Capacitor } from '@capacitor/core';
 import { recordPerfEvent } from '@/lib/perfMonitor';
 import { isYouTubeMixSearch, youTubeMixSearchQueries } from '@/lib/searchQuery';
 import { RELEASE_REFRESH_MS } from '@/lib/releaseRefreshPolicy';
@@ -1017,7 +1018,9 @@ export async function resolveIndexedTrack(
     }
     if (!opts.background) recordPerfEvent({
       event_type: 'resolve_failed',
-      severity: 'error',
+      // In the Android app this lookup only runs beside the on-device one, which
+      // usually still plays the song; the real failure is reported as 'native'.
+      severity: Capacitor.isNativePlatform() ? 'info' : 'error',
       source: 'catalog',
       track_id: cacheKey,
       latency_ms: Date.now() - startedAt,

@@ -37,6 +37,17 @@ object StreamUrlPolicy {
         else nowMs - resolvedAtMs < DEFAULT_TTL_MS
     }
 
+    /** HTTP statuses that mean the signed URL itself is dead, not the network. */
+    fun isRejection(httpStatus: Int): Boolean = httpStatus == 401 || httpStatus == 403 || httpStatus == 410
+
+    /**
+     * After a rejection, look the song up again at most once per [REJECTION_REFRESH_GAP_MS]
+     * for the same song; a different song always gets its own fresh lookup.
+     */
+    const val REJECTION_REFRESH_GAP_MS = 4_000L
+    fun shouldRefreshAfterRejection(sameSong: Boolean, lastRefreshAtMs: Long, nowMs: Long): Boolean =
+        !sameSong || nowMs - lastRefreshAtMs >= REJECTION_REFRESH_GAP_MS
+
     fun isUsable(expiresAtMs: Long, nowMs: Long = System.currentTimeMillis()): Boolean =
         expiresAtMs > nowMs
 

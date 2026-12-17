@@ -1,6 +1,6 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { supabase } from '@/integrations/supabase/client';
-import { parseCrashReports, safeCrashStack, type CrashReport } from '@/lib/crashPayload';
+import { crashName, parseCrashReports, safeCrashStack, type CrashReport } from '@/lib/crashPayload';
 
 const NativeReports = registerPlugin<{
   pending(): Promise<{ reports: unknown }>;
@@ -14,7 +14,7 @@ const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(queue)); 
 
 export function reportApkCrash(error: unknown) {
   if (!Capacitor.isNativePlatform()) return;
-  const name = error instanceof Error ? error.name.replace(/[^\w.$]/g, '').slice(0, 120) : 'UnhandledRejection';
+  const name = crashName(error);
   const stack = error instanceof Error ? safeCrashStack(error.stack ?? '') : '';
   // Window listeners and Sentry can observe the same exception.
   if (queue.some(r => r.name === name && r.stack === stack && Date.now() - r.timestamp < 10000)) return;
