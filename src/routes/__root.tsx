@@ -9,6 +9,7 @@ import {
   Scripts,
   useRouter,
   useRouterState,
+  useHydrated,
 } from "@tanstack/react-router";
 
 import appCss from "../styles.css?url";
@@ -248,14 +249,32 @@ const PostAuthGate = () => {
 
 const LazyFallback = () => <PageLoader />;
 
+const IS_NATIVE_BUILD = import.meta.env["VITE_NATIVE_BUILD"] === "1";
+
+// The APK's bundled first screen holds only the loader. The router can finish
+// loading the page before React reaches this spot, and would then draw the page
+// over HTML that holds the loader (React #418 on launch). Draw the loader for
+// that first pass and the page right after, so the two always agree.
+const NativeFirstOutlet = () => (useHydrated() ? <Outlet /> : <PageLoader />);
+
 const NavigationPending = () => {
   const pending = useRouterState({ select: (state) => state.isLoading });
-  return pending ? <PageLoader /> : null;
+  // The router is already loading on the client's first render but was idle
+  // when the first screen was prerendered; rendering the loader before mount
+  // makes that first render differ from the HTML (React #418 on every APK launch).
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  return mounted && pending ? <PageLoader /> : null;
 };
 
 const AppContent = () => {
   // The APK keeps only its native splash; the web logo cover never renders there.
-  const [showSplash, setShowSplash] = useState(() => !Capacitor.isNativePlatform());
+  // The APK's bundled first screen is prerendered at build time, so the build
+  // flag (not just the runtime check) must drop the cover: otherwise the phone's
+  // first render differs from the bundled HTML and React throws #418 at launch.
+  const [showSplash, setShowSplash] = useState(
+    () => !IS_NATIVE_BUILD && !Capacitor.isNativePlatform(),
+  );
   useEffect(() => {
     void import("@/lib/capacitorBoot").then((m) => m.hideNativeSplash());
   }, []);
@@ -300,7 +319,7 @@ const AppContent = () => {
         </Suspense>
         <Suspense fallback={<LazyFallback />}>
           <div id="main-content" tabIndex={-1} style={{ display: 'contents' }}>
-            <Outlet />
+            {IS_NATIVE_BUILD ? <NativeFirstOutlet /> : <Outlet />}
           </div>
         </Suspense>
       </NavDirectionProvider>
