@@ -571,6 +571,7 @@ export function getStudioSpace(): StudioSpaceId {
 function disconnectAll() {
   // Stop the 9D oscillators too, or each processed rebuild leaks two running LFOs.
   teardownNineD();
+  teardownOutStage();
   if (overlapSource) { try { overlapSource.disconnect(); } catch {} overlapSource = null; }
   const nodes: (AudioNode | null)[] = [
     engine.source, ...engine.filters, engine.preGain,
@@ -975,7 +976,7 @@ function teardownOutStage() {
 function applyOutStage(immediate = false) {
   if (!outStage || !engine.ctx) return;
   const now = engine.ctx.currentTime;
-  const x = crossfeedGains(outSettings.crossfeed);
+  const x = crossfeedGains(outSettings.crossfeed, engine.surroundEnabled);
   const m = outputMatrix(outSettings.balance, outSettings.mono);
   const set = (node: GainNode, v: number) => {
     if (immediate) node.gain.value = v;
@@ -1038,6 +1039,7 @@ function applySurround() {
     engine.surroundDirectL.gain.setTargetAtTime(1, now, SMOOTH);
     engine.surroundDirectR.gain.setTargetAtTime(1, now, SMOOTH);
   }
+  applyOutStage();
 }
 
 export function setHeadphoneSurround(enabled: boolean) {

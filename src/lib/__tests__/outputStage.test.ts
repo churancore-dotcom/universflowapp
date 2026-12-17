@@ -6,6 +6,10 @@ describe('headphone crossfeed', () => {
   it('off leaves each side untouched', () => {
     expect(crossfeedGains(0)).toEqual({ direct: 1, feed: 0 });
   });
+  it('rests under binaural sound and restores the selected strength afterwards', () => {
+    expect(crossfeedGains(100, true)).toEqual({ direct: 1, feed: 0 });
+    expect(crossfeedGains(100, false)).toEqual({ direct: 0.7, feed: 0.45 });
+  });
   it('stronger settings send more to the other ear without getting louder than the direct sound', () => {
     const light = crossfeedGains(35);
     const strong = crossfeedGains(100);

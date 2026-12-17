@@ -9,8 +9,8 @@ const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, N
 export const CROSSFEED_CUTOFF_HZ = 700;
 export const CROSSFEED_DELAY_S = 0.0003;
 
-export function crossfeedGains(percent: number): { direct: number; feed: number } {
-  const x = clamp(percent, 0, 100) / 100;
+export function crossfeedGains(percent: number, binauralActive = false): { direct: number; feed: number } {
+  const x = binauralActive ? 0 : clamp(percent, 0, 100) / 100;
   return { direct: 1 - 0.3 * x, feed: 0.45 * x };
 }
 

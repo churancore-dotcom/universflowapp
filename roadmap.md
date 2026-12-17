@@ -197,4 +197,6 @@
 
 ## Equalizer — real listening tools
 - [x] Headphone crossfeed (Off / Light / Medium / Strong), balance slider and mono switch, on Android and web.
+- [x] Phone-sized preview: select, save, reload and reset listening controls.
+- [x] Compile and pass seven Kotlin output-stage tests; pass the web regression suite.
 - [ ] Listen on a real phone with headphones (needs the next APK build).

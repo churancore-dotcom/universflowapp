@@ -160,6 +160,8 @@ const NEUTRAL_PATCH: Partial<EQSettings> = {
   harmonicExciter: 0,
   stereoWidth: 50,
   crossfeed: 0,
+  balance: 0,
+  mono: false,
 };
 
 type StemMode = 'normal' | 'karaoke' | 'acappella' | 'custom';
