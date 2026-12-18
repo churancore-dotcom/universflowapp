@@ -158,9 +158,14 @@ const FullscreenPlayer = memo(function FullscreenPlayer() {
             audio_url: m.audio_url || (m.videoId ? `yt-video:${m.videoId}` : 'resolving'),
             duration: m.duration, source: 'indexed' as const,
           }));
-          if (vibeCache.size > 60) vibeCache.clear();
-          vibeCache.set(key, songs);
-          if (alive) setVibeSuggestions(songs);
+          // A temporary empty response is not a reusable mix. Caching it
+          // hid Same Vibe for this song even after the listener reconnected.
+          if (!alive) return;
+          if (songs.length) {
+            if (vibeCache.size > 60) vibeCache.clear();
+            vibeCache.set(key, songs);
+          }
+          setVibeSuggestions(songs);
         })
         .catch(() => {});
     }, 600);

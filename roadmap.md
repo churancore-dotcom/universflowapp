@@ -204,4 +204,7 @@
 ## Playback failures (from admin error reports)
 - [x] A rejected stream (403) now triggers a fresh lookup on the first failed load instead of after twelve retries.
 - [x] Android app reports a real "no playable source" event; React crash reports keep their error number.
-- [ ] Read the next APK crash reports (Error.React###) to fix the startup error; confirm 403 stalls are gone on a phone.
+- [x] Reproduce React #418 from the bundled APK screen and remove first-render mismatches; browser diagnostic build no longer reports #418.
+- [x] Restore actual song-radio queue refill and phone-first YouTube Music mixes; do not cache empty Same Vibe responses.
+- [ ] Confirm the startup fix, new song-radio path and 403 recovery on a physical phone with the next APK.
+- [ ] Songs with genuinely unavailable sources cannot be guaranteed playable; real-device reports after the update are needed to identify any remaining failures.

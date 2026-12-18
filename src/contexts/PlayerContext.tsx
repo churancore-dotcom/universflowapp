@@ -1380,10 +1380,24 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       // deterministic RDAMVM mix, i.e. the exact same up-next list every
       // session. Rotate the seed across the current track plus recent queue /
       // history entries so repeated sessions build genuinely different mixes.
-      // YOUTUBE REMOVED: the auto-mix no longer calls the YouTube radio
-      // endpoint. Step 2 below builds the mix from the licensed catalog
-      // (JioSaavn + Audius), where every row already has a playable URL.
-
+      try {
+        const { fetchSongMix } = await import('@/lib/similarSongs');
+        const videoId = getNativePlaybackVideoId(seed) || undefined;
+        const mix = await fetchSongMix({ title: seed.title, artist: seed.artist, videoId }, 25);
+        for (const t of mix) {
+          if (existing.has(t.id) || isDuplicate(t)) continue;
+          existing.add(t.id);
+          markSeen(t);
+          pool.push({
+            id: t.id, title: t.title, artist: t.artist,
+            cover_url: t.cover_url, audio_url: t.audio_url,
+            duration: t.duration, source: 'indexed',
+          });
+          if (pool.length >= 25) break;
+        }
+      } catch (e) {
+        console.warn('[autoMix] song radio unavailable; using relevant catalog matches', e);
+      }
 
 
       // 2) Taste-aware search mix — same artist / similar sound from the live
