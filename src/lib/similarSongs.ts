@@ -63,9 +63,13 @@ export async function fetchSongMix(song: { title: string; artist: string; videoI
     videoId = (data?.results ?? []).find((r: SimilarTrack) => r?.videoId)?.videoId;
   }
   if (!videoId) return [];
+  const title = song.title.replace(/\s*\((from|feat|ft)[^)]*\)/gi, '').trim();
+  // The APK asks YouTube Music from the phone first; the server is the fallback.
+  const { getDeviceSongMix } = await import('@/lib/deviceSongMix');
+  const own = filterSimilar(await getDeviceSongMix(videoId), { title, query: title }, limit);
+  if (own.length) return own;
   const { data, error } = await supabase.functions.invoke('ytm-radio', { body: { videoId } });
   if (error) throw error;
-  const title = song.title.replace(/\s*\((from|feat|ft)[^)]*\)/gi, '').trim();
   return filterSimilar(Array.isArray(data?.tracks) ? data.tracks : [], { title, query: title }, limit);
 }
 
