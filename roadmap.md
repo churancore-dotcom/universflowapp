@@ -206,7 +206,11 @@
 - [x] Android app reports a real "no playable source" event; React crash reports keep their error number.
 - [x] Reproduce React #418 from the bundled APK screen and remove first-render mismatches; browser diagnostic build no longer reports #418.
 - [x] Restore actual song-radio queue refill and phone-first YouTube Music mixes; do not cache empty Same Vibe responses.
+- [x] Check all shared song-radio callers: Home taste pool, Discover, Made For You, Search, fullscreen suggestions and automatic/manual refill.
+- [x] Final APK shell and website reach Sign in without page errors; 288 regression tests pass.
+- [x] Catch unavailable native audio-focus plugin promises instead of reporting unhandled startup errors.
+- [x] Reconnect GitHub API and Google Search Console after the workspace move.
 - [ ] Confirm the startup fix, new song-radio path and 403 recovery on a physical phone with the next APK.
 - [ ] Songs with genuinely unavailable sources cannot be guaranteed playable; real-device reports after the update are needed to identify any remaining failures.
 
-- [ ] Explain web embedded-player fallback with examples; hold any removal until the user decides.
+- [x] Explain web embedded-player fallback; user explicitly chose to keep it on the website.

@@ -39,15 +39,20 @@ export function initNativeBridge(
   if (!AudioFocus) return;
 
   if (!listenerAttached) {
-    AudioFocus.addListener?.('audioFocus', (data: { action: string }) => {
-      if (data?.action === 'pause') latestPause?.();
-      if (data?.action === 'resume') latestResume?.();
-    });
     listenerAttached = true;
+    // Capacitor rejects asynchronously when a plugin isn't present. A sync
+    // try/catch doesn't catch that; older shells must not produce an unhandled
+    // rejection (or mark a listener attached when it never was).
+    try {
+      Promise.resolve(AudioFocus.addListener?.('audioFocus', (data: { action: string }) => {
+        if (data?.action === 'pause') latestPause?.();
+        if (data?.action === 'resume') latestResume?.();
+      })).catch(() => { listenerAttached = false; });
+    } catch { listenerAttached = false; }
   }
 
   try {
-    AudioFocus.keepAlive?.();
+    Promise.resolve(AudioFocus.keepAlive?.()).catch(() => { /* older shell */ });
   } catch {
     /* noop */
   }
