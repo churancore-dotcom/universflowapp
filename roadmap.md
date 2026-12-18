@@ -208,3 +208,5 @@
 - [x] Restore actual song-radio queue refill and phone-first YouTube Music mixes; do not cache empty Same Vibe responses.
 - [ ] Confirm the startup fix, new song-radio path and 403 recovery on a physical phone with the next APK.
 - [ ] Songs with genuinely unavailable sources cannot be guaranteed playable; real-device reports after the update are needed to identify any remaining failures.
+
+- [ ] Explain web embedded-player fallback with examples; hold any removal until the user decides.
