@@ -34,6 +34,8 @@ const SPLASH = [0, 1, 2, 3, 4, 5].map((i) => {
 const LikeButton = memo(({ songId, song, size = 'md', className = '' }: LikeButtonProps) => {
   const { isLiked, isLoading, toggleLike } = useLike(songId, song);
   const [splash, setSplash] = useState({ songId: '', event: 0 });
+  const [dip, setDip] = useState({ songId: '', event: 0 });
+  const dipEvent = dip.songId === songId ? dip.event : 0;
   const splashEvent = splash.songId === songId ? splash.event : 0;
   const reduceMotion = useReducedMotion();
 
@@ -49,12 +51,24 @@ const LikeButton = memo(({ songId, song, size = 'md', className = '' }: LikeButt
       onClick={(e) => {
         e.stopPropagation();
         if (!isLiked) setSplash((previous) => ({ songId, event: previous.event + 1 }));
+        else setDip((previous) => ({ songId, event: previous.event + 1 }));
         toggleLike();
       }}
       whileTap={{ scale: 0.9 }}
       transition={iosBounce}
       disabled={isLoading}
     >
+      {splashEvent > 0 && isLiked && !reduceMotion && (
+        <motion.span
+          key={`ring-${splashEvent}`}
+          aria-hidden
+          data-testid="like-ring"
+          className="pointer-events-none absolute left-1/2 top-1/2 h-6 w-6 -ml-3 -mt-3 rounded-full border-2 border-primary"
+          initial={{ scale: 0.4, opacity: 0.7 }}
+          animate={{ scale: 2, opacity: 0 }}
+          transition={{ duration: 0.45, ease: [0.2, 0.8, 0.3, 1] }}
+        />
+      )}
       {splashEvent > 0 && isLiked && !reduceMotion && SPLASH.map((drop, i) => (
         <motion.span
           key={`${splashEvent}-${i}`}
@@ -67,9 +81,9 @@ const LikeButton = memo(({ songId, song, size = 'md', className = '' }: LikeButt
         />
       ))}
       <motion.span
-        key={isLiked ? `on-${splashEvent}` : 'off'}
+        key={isLiked ? `on-${splashEvent}` : `off-${dipEvent}`}
         className="flex"
-        initial={splashEvent > 0 && isLiked && !reduceMotion ? { scale: 0.5 } : false}
+        initial={reduceMotion ? false : splashEvent > 0 && isLiked ? { scale: 0.5 } : dipEvent > 0 && !isLiked ? { scale: 0.78 } : false}
         animate={{ scale: 1 }}
         transition={{ type: 'spring', stiffness: 520, damping: 13 }}
       >

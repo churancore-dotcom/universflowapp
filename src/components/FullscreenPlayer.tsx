@@ -1,6 +1,6 @@
 import { useCoverGlow } from "@/hooks/useCoverGlow";
 import { useState, memo, useCallback, useRef, useEffect, useMemo } from 'react';
-import { motion, AnimatePresence, useMotionValue, animate } from 'framer-motion';
+import { motion, AnimatePresence, useMotionValue, animate, useReducedMotion } from 'framer-motion';
 import { Play, Pause, SkipBack, SkipForward, Volume2, VolumeX, Shuffle, Repeat, Repeat1, ChevronDown, ListMusic, Share2, Sliders, ListOrdered, Mic2, Bookmark, AudioLines, ImagePlus, ThumbsDown } from 'lucide-react';
 import SyncedLyricsView from './SyncedLyricsView';
 import { SameVibeSkeleton } from './PageSkeletons';
@@ -287,6 +287,7 @@ const FullscreenPlayer = memo(function FullscreenPlayer() {
   }, [prevSong]);
 
   const coverGlow = useCoverGlow(currentSong?.cover_url);
+  const reduceMotion = useReducedMotion();
   if (!currentSong || !isExpanded) return null;
 
   const liveProgress = isFinite(progress) ? progress : 0;
@@ -395,7 +396,13 @@ const FullscreenPlayer = memo(function FullscreenPlayer() {
               >
                 <motion.div
                   className="absolute inset-0 rounded-[28px] overflow-hidden z-10"
-                  transition={{ duration: 0.18, ease: 'easeOut' }}
+                  data-testid="player-cover"
+                  data-playing={isPlaying ? 'true' : 'false'}
+                  initial={false}
+                  // The cover settles smaller while paused and lifts back when
+                  // playing; it never moves on its own during playback.
+                  animate={{ scale: isPlaying || reduceMotion ? 1 : 0.86 }}
+                  transition={reduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 260, damping: 24, mass: 0.9 }}
                 >
                   <AnimatePresence mode="popLayout" initial={false}>
                     <motion.div
@@ -517,10 +524,10 @@ const FullscreenPlayer = memo(function FullscreenPlayer() {
                   <AnimatePresence mode="wait" initial={false}>
                     <motion.div
                       key={isPlaying ? 'pause' : 'play'}
-                      initial={{ scale: 0.5, opacity: 0, rotate: -90 }}
-                      animate={{ scale: 1, opacity: 1, rotate: 0 }}
-                      exit={{ scale: 0.5, opacity: 0, rotate: 90 }}
-                      transition={{ duration: 0.15 }}
+                      initial={{ scale: reduceMotion ? 1 : 0.55, opacity: 0 }}
+                      animate={{ scale: 1, opacity: 1 }}
+                      exit={{ scale: reduceMotion ? 1 : 0.7, opacity: 0, transition: { duration: 0.09 } }}
+                      transition={reduceMotion ? { duration: 0.1 } : { type: 'spring', stiffness: 520, damping: 17 }}
                     >
                       {isPlaying ? (
                         <Pause className="w-9 h-9 text-primary-foreground" fill="currentColor" />
