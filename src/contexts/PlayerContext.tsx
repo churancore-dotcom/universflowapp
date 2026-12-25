@@ -20,6 +20,7 @@ import { prewarmSongs } from '@/lib/instantPlay';
 import { isAiGeneratedTrack } from '@/lib/aiSlopFilter';
 import { markAudible, markPlayStage, startPlayTrace } from '@/lib/playTrace';
 import { insertPlayNext } from '@/lib/queueManagement';
+import { RadioHistory, radioSeeds, remapHeardIndices, unplayedShuffleIndices } from '@/lib/songRadioQueue';
 import { dedupePlayerQueue, findNativeQueueIndex, getNativeQueueMediaId, getQueueFingerprint, resolveNativeQueueSync } from '@/lib/playerQueue';
 import { applyStemMix } from '@/hooks/useStemLab';
 import { getRemixForSong, loadMix } from '@/lib/stemLab';
@@ -647,6 +648,9 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   // recommendations forever.
   const autoMixInFlightRef = useRef(false);
   const autoMixSeenRef = useRef<Set<string>>(new Set());
+  const radioHistoryRef = useRef(new RadioHistory());
+  const radioSeedAttemptsRef = useRef(new Map<string, number>());
+  const autoMixPromiseRef = useRef<Promise<Song[]> | null>(null);
   // True when the current queue is an explicit user collection (playlist,
   // liked songs, downloads). Those queues must play exactly what the user
   // chose — never top up with algorithmic "radio" tracks.
@@ -1272,12 +1276,8 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   }, [currentSong?.audio_url]);
 
   // ---------------------------------------------------------------------------
-  // Endless auto-queue (YouTube-style mix). When the queue ends with no manual
-  // next track and repeat is off, we pull more songs from the catalog:
-  //   1) same artist (not already in the queue/seen)
-  //   2) same genre OR mood
-  //   3) trending fallback (most-played)
-  // The result is appended to the queue so playback never stops.
+  // Continuous related radio: YouTube mixes first, then relevant catalog
+  // matches. Never pad an exhausted mix with unrelated global hits or replay it.
   // ---------------------------------------------------------------------------
   type SongRowWithArtist = {
     id: string;
@@ -1316,8 +1316,10 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   };
 
   const extendQueueWithMix = useCallback(async (seed: Song | null): Promise<Song[]> => {
-    if (!seed || autoMixInFlightRef.current) return [];
+    if (!seed) return [];
+    if (autoMixPromiseRef.current) return autoMixPromiseRef.current;
     autoMixInFlightRef.current = true;
+    const task = (async () => {
     try {
       const existing = new Set(queueRef.current.map((s) => s.id));
       autoMixSeenRef.current.forEach((id) => existing.add(id));
@@ -1328,20 +1330,11 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       // because the same track arrives as a library UUID, a `ytm-<videoId>`,
       // and sometimes several different videoIds (topic/audio/lyric uploads).
       // Track a normalized title+artist fingerprint as well.
-      const fingerprint = (title?: string, artist?: string) => {
-        const clean = (v: string) => v
-          .toLowerCase()
-          .replace(/\([^)]*\)|\[[^\]]*\]/g, ' ')
-          .replace(/\b(official|video|audio|lyrics?|lyrical|full song|hd|4k|remaster(ed)?|visualizer|mv)\b/g, ' ')
-          .replace(/[^a-z0-9]+/g, '');
-        return `${clean(title || '')}~${clean((artist || '').split(/[,&/]|feat|ft\./)[0] || '')}`;
-      };
+      radioHistoryRef.current.remember([...queueRef.current, seed]);
       const seenPrints = new Set<string>();
-      const markSeen = (s: { title?: string; artist?: string }) => seenPrints.add(fingerprint(s.title, s.artist));
+      const markSeen = (s: { title?: string; artist?: string }) => seenPrints.add(getQueueFingerprint(s));
       const isDuplicate = (s: { title?: string; artist?: string }) => {
-        const key = fingerprint(s.title, s.artist);
-        if (key === '~') return false;
-        return seenPrints.has(key);
+        return seenPrints.has(getQueueFingerprint(s)) || radioHistoryRef.current.has(s);
       };
       queueRef.current.forEach(markSeen);
       markSeen(seed);
@@ -1382,8 +1375,15 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       // history entries so repeated sessions build genuinely different mixes.
       try {
         const { fetchSongMix } = await import('@/lib/similarSongs');
-        const videoId = getNativePlaybackVideoId(seed) || undefined;
-        const mix = await fetchSongMix({ title: seed.title, artist: seed.artist, videoId }, 25);
+        const seeds = radioSeeds(seed, queueRef.current, currentIndexRef.current, radioSeedAttemptsRef.current);
+        for (const radioSeed of seeds) {
+        if (pool.length >= 20) break;
+        const key = getQueueFingerprint(radioSeed);
+        radioSeedAttemptsRef.current.set(key, (radioSeedAttemptsRef.current.get(key) || 0) + 1);
+        if (radioSeedAttemptsRef.current.size > 200) radioSeedAttemptsRef.current.delete(radioSeedAttemptsRef.current.keys().next().value!);
+        const videoId = getNativePlaybackVideoId(radioSeed) || undefined;
+        const mix = await fetchSongMix({ title: radioSeed.title, artist: radioSeed.artist, videoId }, 25 - pool.length,
+          t => existing.has(t.id) || isDuplicate(t)).catch(() => []);
         for (const t of mix) {
           if (existing.has(t.id) || isDuplicate(t)) continue;
           existing.add(t.id);
@@ -1394,6 +1394,7 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             duration: t.duration, source: 'indexed',
           });
           if (pool.length >= 25) break;
+        }
         }
       } catch (e) {
         console.warn('[autoMix] song radio unavailable; using relevant catalog matches', e);
@@ -1471,15 +1472,16 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       // Never fill a thin mix with unrelated global hits. A shorter relevant
       // queue is more useful than a long random one.
 
+      // A manually replaced queue must never receive the previous radio's reply.
+      if (!queueRef.current.some(s => getQueueFingerprint(s) === getQueueFingerprint(seed))) return [];
       pool.forEach((s) => autoMixSeenRef.current.add(s.id));
+      radioHistoryRef.current.remember(pool);
 
 
       if (pool.length > 0) {
-        setQueueState((prev) => {
-          const next = dedupePlayerQueue([...prev, ...pool]);
-          queueRef.current = next;
-          return next;
-        });
+        const next = dedupePlayerQueue([...queueRef.current, ...pool]);
+        queueRef.current = next;
+        setQueueState(next);
       }
       return pool;
     } catch (e) {
@@ -1488,6 +1490,10 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     } finally {
       autoMixInFlightRef.current = false;
     }
+    })();
+    autoMixPromiseRef.current = task;
+    try { return await task; }
+    finally { if (autoMixPromiseRef.current === task) autoMixPromiseRef.current = null; }
   }, []);
 
   // Manual smart-mix top-up (Up Next sheet). Uses the current track as the
@@ -1499,9 +1505,6 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const fillSmartQueue = useCallback(async () => {
     const seed = currentSongRef.current || queueRef.current[currentIndexRef.current] || null;
     if (!seed) return 0;
-    for (let attempt = 0; attempt < 12 && autoMixInFlightRef.current; attempt += 1) {
-      await new Promise((resolve) => setTimeout(resolve, 250));
-    }
     const before = queueRef.current.length;
     const added = await extendQueueWithMix(seed);
     if (added.length > 0) return added.length;
@@ -1512,10 +1515,11 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
 
 
-  // Reset the auto-mix dedupe set whenever the user manually loads a new queue
-  // from a different entry point (so they get fresh recommendations).
+  // Queue edits must not erase radio history and let removed songs return.
   useEffect(() => {
-    autoMixSeenRef.current = new Set(queue.map((s) => s.id));
+    radioHistoryRef.current.remember(queue);
+    queue.forEach(s => autoMixSeenRef.current.add(s.id));
+    if (autoMixSeenRef.current.size > 2000) autoMixSeenRef.current = new Set(queue.map(s => s.id));
   }, [queue]);
 
   // Proactive YouTube-style auto-queue refill: when the user is within 2 tracks
@@ -1563,24 +1567,22 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       if (peek) {
         const played = new Set(shuffleHistoryRef.current);
         played.add(currentIdx);
-        const pool = Array.from({ length: queueLength }, (_, i) => i).filter(i => !played.has(i));
-        const pick = pool.length ? pool[Math.floor(Math.random() * pool.length)] : Math.floor(Math.random() * queueLength);
+        const pool = unplayedShuffleIndices(currentIdx, queueLength, played, repeatMode);
+        if (!pool.length) return null;
+        const pick = pool[Math.floor(Math.random() * pool.length)]!;
         pendingShuffleRef.current = { from: currentIdx, to: pick, len: queueLength };
         return pick;
       }
       // Smart shuffle: avoid repeating until all songs played
-      if (shuffleHistoryRef.current.size >= queueLength) {
+      if (repeatMode !== 'off' && shuffleHistoryRef.current.size >= queueLength) {
         shuffleHistoryRef.current.clear();
       }
       shuffleHistoryRef.current.add(currentIdx);
       
-      const available = Array.from({ length: queueLength }, (_, i) => i)
-        .filter(i => !shuffleHistoryRef.current.has(i));
+      const available = unplayedShuffleIndices(currentIdx, queueLength, shuffleHistoryRef.current, repeatMode);
       
       if (available.length === 0) {
-        // All played, start fresh
-        shuffleHistoryRef.current.clear();
-        return Math.floor(Math.random() * queueLength);
+        return null;
       }
       
       return available[Math.floor(Math.random() * available.length)];
@@ -2235,7 +2237,7 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         playSongAtIndex(nextIdx, activeQueue);
       } else if (activeRepeat === 'off' && activeQueue.length > 0) {
         // End of queue — fire YouTube-style endless mix: pull more songs
-        // (same artist → genre/mood → trending) and continue playing.
+        // (YouTube radio → relevant artist/genre/mood) and continue playing.
         // Curated queues (playlist / liked / downloads) simply end instead.
         if (!canExtendQueue(isAutoplayEnabled(), curatedQueueRef.current, activeRepeat)) {
           wasPlayingRef.current = false;
@@ -3526,10 +3528,17 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     if (nextIdx !== null) {
       playSongAtIndex(nextIdx, queue);
     } else {
-      // Loop back to start even if repeat is off when manually pressing next
-      playSongAtIndex(0, queue);
+      if (canExtendQueue(isAutoplayEnabled(), curatedQueueRef.current, repeat)) {
+        const seq = playRequestSeqRef.current;
+        const added = await extendQueueWithMix(currentSongRef.current);
+        if (seq !== playRequestSeqRef.current) return;
+        const target = added[0];
+        const index = target ? queueRef.current.findIndex(s => s.id === target.id) : -1;
+        if (index >= 0) { playSongAtIndex(index, queueRef.current); return; }
+      }
+      toast.info('No new related songs available right now');
     }
-  }, [queue, currentIndex, shuffle, repeat, showPrerollAd, currentSong, getNextIndex, playSongAtIndex]);
+  }, [queue, currentIndex, shuffle, repeat, showPrerollAd, currentSong, getNextIndex, playSongAtIndex, extendQueueWithMix]);
 
   const prevSong = useCallback(async () => {
     if (queue.length === 0) return;
@@ -3617,6 +3626,8 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   const setQueue = useCallback((songs: Song[]) => {
     const uniqueSongs = dedupePlayerQueue(songs);
+    shuffleHistoryRef.current = remapHeardIndices(queueRef.current, uniqueSongs, shuffleHistoryRef.current);
+    pendingShuffleRef.current = null;
     const currentFingerprint = currentSong ? getQueueFingerprint(currentSong) : null;
     const preservedIndex = currentFingerprint
       ? uniqueSongs.findIndex((song) => getQueueFingerprint(song) === currentFingerprint)
@@ -3625,7 +3636,6 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setQueueState(uniqueSongs);
     currentIndexRef.current = preservedIndex >= 0 ? preservedIndex : 0;
     setCurrentIndex(currentIndexRef.current);
-    shuffleHistoryRef.current.clear();
   }, [currentSong]);
 
   const addToQueue = useCallback((song: Song) => {
@@ -3651,7 +3661,7 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       // Clear shuffle history when toggling
       pendingShuffleRef.current = null;
       if (newVal) {
-        shuffleHistoryRef.current.clear();
+        shuffleHistoryRef.current = new Set(Array.from({ length: currentIndexRef.current }, (_, i) => i));
       }
       return newVal;
     });

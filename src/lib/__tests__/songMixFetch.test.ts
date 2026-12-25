@@ -3,12 +3,38 @@ const { getDeviceSongMix, invoke } = vi.hoisted(() => ({ getDeviceSongMix: vi.fn
 vi.mock('@/lib/deviceSongMix', () => ({ getDeviceSongMix }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { functions: { invoke } } }));
 import { fetchSongMix } from '@/lib/similarSongs';
+import { RadioHistory } from '@/lib/songRadioQueue';
 
 const seed = { title: 'Seed Song', artist: 'Seed Artist', videoId: 'seedseed111' };
 const track = { id: 'ytm-aaaaaaaaaaa', videoId: 'aaaaaaaaaaa', title: 'Different Song', artist: 'Other Artist', audio_url: 'yt-video:aaaaaaaaaaa' };
 
 beforeEach(() => { vi.resetAllMocks(); });
 describe('song radio source choice', () => {
+  it('adds different related songs over repeated refills instead of recycling the first mix', async () => {
+    const history = new RadioHistory();
+    const tracks = Array.from({ length: 3 }, (_, i) => ({ ...track, id: `related-${i}`, title: `Related Song ${i}` }));
+    getDeviceSongMix.mockResolvedValue([]);
+    invoke.mockResolvedValue({ data: { tracks }, error: null });
+    const added = [];
+    for (let refill = 0; refill < 3; refill++) {
+      const next = await fetchSongMix(seed, 1, t => history.has(t));
+      added.push(...next);
+      history.remember(next);
+    }
+    expect(added.map(t => t.id)).toEqual(['related-0', 'related-1', 'related-2']);
+    expect(await fetchSongMix(seed, 1, t => history.has(t))).toEqual([]);
+  });
+  it('excludes heard songs before applying the limit so later new songs survive', async () => {
+    const heard = Array.from({ length: 25 }, (_, i) => ({ ...track, id: `heard-${i}`, title: `Heard ${i}` }));
+    getDeviceSongMix.mockResolvedValue([...heard, track]);
+    expect(await fetchSongMix(seed, 1, t => t.id.startsWith('heard-'))).toEqual([track]);
+  });
+  it('tries the server when the phone mix contains only already-heard songs', async () => {
+    getDeviceSongMix.mockResolvedValue([track]);
+    const fresh = { ...track, id: 'fresh', title: 'Fresh Song' };
+    invoke.mockResolvedValue({ data: { tracks: [track, fresh] }, error: null });
+    expect(await fetchSongMix(seed, 25, t => t.id === track.id)).toEqual([fresh]);
+  });
   it('uses the phone mix without making a server call when it has relevant songs', async () => {
     getDeviceSongMix.mockResolvedValue([track]);
     expect(await fetchSongMix(seed)).toEqual([track]);

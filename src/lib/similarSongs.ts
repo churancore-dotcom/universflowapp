@@ -54,7 +54,7 @@ export function filterSimilar(
  * YouTube Music "up next" mix for a song: different songs with a similar sound.
  * Songs without a YouTube id are first matched to YouTube's top result.
  */
-export async function fetchSongMix(song: { title: string; artist: string; videoId?: string }, limit = 25): Promise<SimilarTrack[]> {
+export async function fetchSongMix(song: { title: string; artist: string; videoId?: string }, limit = 25, exclude: (track: SimilarTrack) => boolean = () => false): Promise<SimilarTrack[]> {
   const { supabase } = await import('@/integrations/supabase/client');
   let videoId = song.videoId;
   if (!videoId) {
@@ -66,11 +66,11 @@ export async function fetchSongMix(song: { title: string; artist: string; videoI
   const title = song.title.replace(/\s*\((from|feat|ft)[^)]*\)/gi, '').trim();
   // The APK asks YouTube Music from the phone first; the server is the fallback.
   const { getDeviceSongMix } = await import('@/lib/deviceSongMix');
-  const own = filterSimilar(await getDeviceSongMix(videoId), { title, query: title }, limit);
+  const own = filterSimilar((await getDeviceSongMix(videoId)).filter(t => !exclude(t)), { title, query: title }, limit);
   if (own.length) return own;
   const { data, error } = await supabase.functions.invoke('ytm-radio', { body: { videoId } });
   if (error) throw error;
-  return filterSimilar(Array.isArray(data?.tracks) ? data.tracks : [], { title, query: title }, limit);
+  return filterSimilar((Array.isArray(data?.tracks) ? data.tracks : []).filter((t: SimilarTrack) => !exclude(t)), { title, query: title }, limit);
 }
 
 /** A song the listener actually played/liked, used to seed YouTube mixes. */

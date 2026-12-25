@@ -1,5 +1,11 @@
 # Roadmap
 
+## Current request — Stop recommendation loops
+- [x] Fix exhausted shuffle and manual Next looping with Repeat off; preserve heard positions across queue edits.
+- [x] Explore up to four current/recent related-song seeds, filter queued/heard songs before limits, retain bounded session exclusions, and share in-flight refill results.
+- [x] All 300 regressions passed; browser verifies ordinary/shuffled Next do not replay an exhausted Repeat-off queue; build OK.
+- [ ] Verify continuous live recommendations in a newly built APK on a physical Android phone; browser fixtures and provider-mocked tests cannot establish real-device behavior.
+
 ## Current request — Finish Android verification (25 December)
 - [x] Confirm GitHub APK build #1140 includes commit 5a137840; native unit tests, signed release compilation, manifest/signature checks and website publication all succeeded.
 - [x] Download the live website APK and verify its actual bundled shell reaches Sign in without page errors in Chromium with a stubbed Android bridge; website startup also passes.
