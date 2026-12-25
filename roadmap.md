@@ -13,6 +13,7 @@
 - [ ] Verify streamed-song 403 recovery, song-radio refill, seeking and lock-screen/app-switch playback on a physical Android phone using the latest website APK. Chromium cannot exercise the Android audio service.
 
 ## Current request — Workspace connections
+- [x] Relink GitHub API and Google Search Console after the workspace move during the radio fix; both live verification reads returned success.
 - [x] Relink and verify GitHub API after the latest workspace move; live account read succeeded.
 - [x] Relink and verify Google Search Console after the latest workspace move; verified properties read succeeded.
 - [x] Both connections passed live reads after the preceding workspace move.
