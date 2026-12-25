@@ -1,26 +1,27 @@
 import { useSplashActive } from './splash-context';
-
-// One wavelength is 30 user units, so translating by exactly 30 loops seamlessly.
-const WAVE_MAIN =
-  'M -30 20 Q -22.5 0 -15 20 T 0 20 T 15 20 T 30 20 T 45 20 T 60 20 T 75 20 T 90 20 T 105 20 T 120 20 T 135 20 T 150 20';
-const WAVE_ECHO =
-  'M -30 20 Q -22.5 32 -15 20 T 0 20 T 15 20 T 30 20 T 45 20 T 60 20 T 75 20 T 90 20 T 105 20 T 120 20 T 135 20 T 150 20';
+import { Skeleton } from './ui/skeleton';
+import { LibrarySkeleton } from './PageSkeletons';
 
 /** Shared by router pending state, lazy pages and account/access gates. */
 export default function PageLoader() {
-  // Never stack under the opening splash — the fade would reveal a second loader.
+  // Never stack another loading screen beneath the opening splash.
   if (useSplashActive()) return null;
   return (
     <div className="uf-page-loading" role="status" aria-label="Loading page" aria-live="polite">
-      <div className="uf-loader" aria-hidden="true">
-        <svg className="uf-loader-wave" viewBox="0 0 120 40" preserveAspectRatio="xMidYMid meet" fill="none">
-          <g className="uf-wave-group">
-            <path className="uf-wave uf-wave--echo" d={WAVE_ECHO} />
-            <path className="uf-wave uf-wave--main" d={WAVE_MAIN} />
-          </g>
-        </svg>
+      <div className="w-full max-w-lg space-y-6" aria-hidden="true">
+        <div className="flex items-center justify-between gap-4">
+          <div className="space-y-3">
+            <Skeleton className="h-2.5 w-20 rounded-full" />
+            <Skeleton className="h-6 w-44 rounded-full" />
+          </div>
+          <Skeleton className="h-10 w-10 rounded-full" />
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <Skeleton className="aspect-square rounded-3xl" />
+          <Skeleton className="aspect-square rounded-3xl" />
+        </div>
+        <LibrarySkeleton />
       </div>
-      <p className="uf-loading-name">UNIVERS <span className="text-primary">FLOW</span></p>
     </div>
   );
 }

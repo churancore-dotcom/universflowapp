@@ -48,11 +48,16 @@
   --color-sidebar-border: hsl(var(--sidebar-border));
   --color-sidebar-ring: hsl(var(--sidebar-ring));
 
+  --color-skeleton-base: var(--skeleton-base);
+  --color-skeleton-sweep: var(--skeleton-sweep);
+
   --font-display: 'Space Grotesk', 'Archivo Black', system-ui, sans-serif;
   --font-sans: "Inter", system-ui, sans-serif;
 }
 
 :root {
+  --skeleton-base: color-mix(in srgb, hsl(var(--foreground)) 6%, hsl(var(--background)));
+  --skeleton-sweep: color-mix(in srgb, hsl(var(--foreground)) 9%, transparent);
   /* Apple Music Dark Theme */
   --background: 0 0% 0%;
   --foreground: 0 0% 98%;
@@ -1648,9 +1653,10 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
+  overflow: hidden;
   gap: 18px;
-  padding: env(safe-area-inset-top) 24px calc(env(safe-area-inset-bottom) + 80px);
+  padding: calc(env(safe-area-inset-top) + 36px) 24px calc(env(safe-area-inset-bottom) + 80px);
   background: hsl(var(--background));
   color: hsl(var(--foreground));
   pointer-events: none;
@@ -2018,4 +2024,22 @@ html.ios-glass-lite input, html.ios-glass-lite [role="dialog"] { backdrop-filter
 .uf-liquid-thumb[data-liquid][data-state="unchecked"] { animation: uf-liquid-thumb-off 420ms ease-out; }
 @media (prefers-reduced-motion: reduce) {
   .uf-liquid-thumb[data-liquid][data-state] { animation: none; }
+}
+
+/* Shared loading tiles: neutral artwork shapes, no grey card surfaces or flashing. */
+.uf-skeleton { background: var(--skeleton-base); }
+.uf-skeleton::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(100deg, transparent 20%, var(--skeleton-sweep) 50%, transparent 80%);
+  animation: uf-shimmer 2.2s ease-in-out infinite;
+  pointer-events: none;
+}
+.uf-skeleton-screen { animation: uf-skeleton-enter 180ms ease-out both; }
+@keyframes uf-skeleton-enter { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .uf-skeleton-screen, .uf-skeleton::before { animation: none !important; }
+  .uf-skeleton::before { display: none; }
 }

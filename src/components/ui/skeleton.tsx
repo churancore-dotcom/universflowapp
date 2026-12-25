@@ -10,11 +10,7 @@ function Skeleton({ className, ...props }: React.HTMLAttributes<HTMLDivElement>)
   return (
     <div
       className={cn(
-        "relative overflow-hidden rounded-2xl",
-        "bg-[rgba(255,255,255,0.04)]",
-        "before:absolute before:inset-0 before:-translate-x-full",
-        "before:bg-[linear-gradient(90deg,transparent,rgba(255,255,255,0.07),transparent)]",
-        "before:animate-[uf-shimmer_1.4s_infinite]",
+        "uf-skeleton relative overflow-hidden rounded-2xl",
         className,
       )}
       {...props}

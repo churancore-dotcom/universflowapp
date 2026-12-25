@@ -3,6 +3,7 @@ import { useState, memo, useCallback, useRef, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence, useMotionValue, animate } from 'framer-motion';
 import { Play, Pause, SkipBack, SkipForward, Volume2, VolumeX, Shuffle, Repeat, Repeat1, ChevronDown, ListMusic, Share2, Sliders, ListOrdered, Mic2, Bookmark, AudioLines, ImagePlus, ThumbsDown } from 'lucide-react';
 import SyncedLyricsView from './SyncedLyricsView';
+import { SameVibeSkeleton } from './PageSkeletons';
 import { usePlayer } from '@/contexts/PlayerContext';
 import { playerProgressStore, usePlayerProgress } from '@/lib/playerProgressStore';
 import MomentCaptureSheet from './MomentCaptureSheet';
@@ -142,12 +143,14 @@ const FullscreenPlayer = memo(function FullscreenPlayer() {
   // Like YouTube Music: every song gets its own mix of similar-sounding
   // songs, fetched per song (cached), independent of the current queue.
   const [vibeSuggestions, setVibeSuggestions] = useState<Song[]>([]);
+  const [vibeLoading, setVibeLoading] = useState(false);
   useEffect(() => {
-    if (!currentSong) { setVibeSuggestions([]); return; }
+    if (!currentSong) { setVibeSuggestions([]); setVibeLoading(false); return; }
     const key = `${currentSong.title}|${currentSong.artist}`.toLowerCase();
     const cached = vibeCache.get(key);
-    if (cached) { setVibeSuggestions(cached); return; }
+    if (cached) { setVibeSuggestions(cached); setVibeLoading(false); return; }
     setVibeSuggestions([]);
+    setVibeLoading(true);
     let alive = true;
     const vid = /^yt-video:(.+)$/.exec(currentSong.audio_url || '')?.[1];
     const t = setTimeout(() => {
@@ -167,7 +170,8 @@ const FullscreenPlayer = memo(function FullscreenPlayer() {
           }
           setVibeSuggestions(songs);
         })
-        .catch(() => {});
+        .catch(() => {})
+        .finally(() => { if (alive) setVibeLoading(false); });
     }, 600);
     return () => { alive = false; clearTimeout(t); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -549,7 +553,8 @@ const FullscreenPlayer = memo(function FullscreenPlayer() {
               {/* Volume slider */}
               <VolumeSlider value={volume} onChange={setVolume} />
 
-              {visibleVibeSuggestions.length > 0 && (
+              {vibeLoading && <SameVibeSkeleton />}
+              {!vibeLoading && visibleVibeSuggestions.length > 0 && (
                 <div className="flex items-center gap-2 -mx-1 px-1 overflow-x-auto hide-scrollbar">
                   <span className="flex-shrink-0 text-[9px] font-bold uppercase tracking-[0.18em] text-muted-foreground/80 pr-1">{suggestionsLabel}</span>
                   {visibleVibeSuggestions.map((song) => (

@@ -1,5 +1,11 @@
 # Roadmap
 
+## Current request — Updated loading cards
+- [x] Refresh shared music, library, search, artist and playlist skeleton cards and navigation loading screens.
+- [x] Show compact Same Vibe placeholders only while its recommendations are loading.
+- [x] Build OK; actual shared components checked in Chromium at 1280×1800 and 390×844, with no horizontal overflow and reduced-motion shimmer disabled.
+- [ ] Verify Same Vibe loading during live playback on a physical Android phone; isolated browser component checks do not exercise the native player.
+
 ## Current request — Stop recommendation loops
 - [x] Fix exhausted shuffle and manual Next looping with Repeat off; preserve heard positions across queue edits.
 - [x] Explore up to four current/recent related-song seeds, filter queued/heard songs before limits, retain bounded session exclusions, and share in-flight refill results.
