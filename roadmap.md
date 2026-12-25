@@ -1,5 +1,11 @@
 # Roadmap
 
+## Current request — Finish Android verification (25 December)
+- [x] Confirm GitHub APK build #1140 includes commit 5a137840; native unit tests, signed release compilation, manifest/signature checks and website publication all succeeded.
+- [x] Download the live website APK and verify its actual bundled shell reaches Sign in without page errors in Chromium with a stubbed Android bridge; website startup also passes.
+- [x] Rerun all 288 app regression tests; latest preview build reports build OK.
+- [ ] Verify streamed-song 403 recovery, song-radio refill, seeking and lock-screen/app-switch playback on a physical Android phone using the latest website APK. Chromium cannot exercise the Android audio service.
+
 ## Current request — Workspace connections
 - [x] Relink and verify GitHub API after the latest workspace move; live account read succeeded.
 - [x] Relink and verify Google Search Console after the latest workspace move; verified properties read succeeded.
@@ -9,7 +15,8 @@
 - [x] Audit native playback, lifecycle, downloads, startup and Android bridge behavior without changing the layout or sound tuning.
 - [x] Fix 14 confirmed defects across offline startup, queue/seek identity, recovery, event reconnection, listener cleanup, downloads and empty-service notifications; add focused regression coverage and run native tests for Play AABs.
 - [x] 270 app tests, focused reruns, compiled Kotlin state-machine smoke checks, preview build, signed-in online/offline/reconnect browser flow and independent review passed.
-- [ ] Verify a full APK build and real-phone lock-screen/background playback, activity recreation, Bluetooth/audio focus, download migration and update installation; no Android SDK emulator or physical phone is available here.
+- [x] Verify a full APK build: GitHub build #1140 passed native unit tests, signed release compilation and signature checks.
+- [ ] Verify real-phone lock-screen/background playback, activity recreation, Bluetooth/audio focus, download migration and update installation; no physical phone is available here.
 
 ## Current request — Navigation and workspace connections
 - [x] Recheck and relink GitHub API and Google Search Console after the additional workspace move at 12:35 UTC; both live reads succeeded.
@@ -182,7 +189,8 @@
 - [x] Fix APK build: duplicate onPlayWhenReadyChanged in ExoPlayerService.
 - [x] Virtual front speakers ("Be there" toggle, off by default) for Studio Spaces, using the measured head data.
 - [x] New Car, Living room and Cinema spaces (modelled rooms, not recordings).
-- [ ] Full APK build on GitHub and a listen on a real phone with headphones.
+- [x] Full APK build on GitHub: #1140 succeeded, including native tests.
+- [ ] Listen on a real phone with headphones.
 
 ## Current request — Liquid tabs
 - [x] Sliding liquid highlight on the bottom bar, Library, Recap, Studio and admin tabs (same colours and positions).
