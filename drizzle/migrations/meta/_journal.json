@@ -232,6 +232,13 @@
       "when": 1797340497685,
       "tag": "0032_harden_user_count_claims_and_stream_credit",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1798197395001,
+      "tag": "0033_owner_only_team_admin_grants",
+      "breakpoints": true
     }
   ]
 }

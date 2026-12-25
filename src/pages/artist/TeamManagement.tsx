@@ -89,7 +89,7 @@ export default function TeamManagement() {
     });
     if (error) return toast.error(error.message);
     const res = data as any;
-    if (res?.error) return toast.error(res.error);
+    if (res?.error) return toast.error(res.error === 'only_owner_can_grant_admin' ? 'Only the team owner can make someone an admin' : res.error);
     toast.success('Role updated');
     reload(artistProfileId);
   };
@@ -239,7 +239,7 @@ function InviteModal({ artistProfileId, onClose }: { artistProfileId: string; on
       });
       if (error) throw error;
       const res = data as any;
-      if (res?.error) { toast.error(res.error); return; }
+      if (res?.error) { toast.error(res.error === 'only_owner_can_grant_admin' ? 'Only the team owner can add an admin' : res.error); return; }
       setLink(`${window.location.origin}/artist/team/join?code=${res.code}`);
       toast.success('Invite created — share the link');
     } catch (e: any) { toast.error(e.message); }

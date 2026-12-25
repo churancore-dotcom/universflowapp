@@ -573,13 +573,13 @@ serve(async (req) => {
       }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
     }
 
-    // Allow client to force a fresh extraction if its cached URL just failed.
-    if (forceRefresh) {
-      try { await adminClient.from('stream_url_cache').delete().eq('video_id', videoId); } catch { /* ignore */ }
-    }
+    // A caller whose cached URL just failed skips the shared cache for its own
+    // request only. It never deletes the shared row: a fresh successful
+    // extraction below replaces it, so one listener cannot evict entries that
+    // still work for everyone else.
 
     // ---------- DB stream cache check ----------
-    try {
+    if (!forceRefresh) try {
       const { data: cached } = await adminClient
         .from('stream_url_cache')
         .select('audio_url, title, artist, thumbnail, duration, expires_at')
