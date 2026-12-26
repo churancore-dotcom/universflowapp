@@ -91,7 +91,7 @@ const Library = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const queryClient = useQueryClient();
-  const { playSong, currentSong } = usePlayer();
+  const { playSong, currentSong, isPlaying } = usePlayer();
   const { downloads, removeSong, getDownloadedUrl, totalStorageUsed, clearAllDownloads } = useDownloads();
   const requestedTab = searchParams.get('tab');
   const [activeTab, setActiveTab] = useState(isOffline ? 'downloads' : (requestedTab || 'liked'));
