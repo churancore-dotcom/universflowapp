@@ -52,4 +52,11 @@ describe('song radio source choice', () => {
     invoke.mockResolvedValue({ data: null, error: new Error('Unavailable') });
     await expect(fetchSongMix(seed)).rejects.toThrow('Unavailable');
   });
+  it('pauses song matching after YouTube refuses the server instead of asking again for every seed', async () => {
+    invoke.mockResolvedValue({ data: { success: false, unavailable: true, results: [] }, error: null });
+    const unmatched = { title: 'Seed Song', artist: 'Seed Artist' };
+    expect(await fetchSongMix(unmatched)).toEqual([]);
+    expect(await fetchSongMix(unmatched)).toEqual([]);
+    expect(invoke).toHaveBeenCalledTimes(1);
+  });
 });

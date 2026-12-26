@@ -180,8 +180,11 @@ Deno.serve(async (req) => {
     if (!r.ok) {
       const txt = await r.text().catch(() => '');
       console.error('Innertube non-OK:', r.status, txt.slice(0, 200));
-      return new Response(JSON.stringify({ success: false, error: 'Innertube search failed', status: r.status }),
-        { status: 502, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+      // YouTube refusing the shared server address is an expected, temporary
+      // state, not a crash: answer normally with no matches so callers fall
+      // back quietly and back off instead of surfacing an app error.
+      return new Response(JSON.stringify({ success: false, unavailable: true, results: [], error: 'Innertube search failed', status: r.status }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
     }
     const data = await r.json();
 

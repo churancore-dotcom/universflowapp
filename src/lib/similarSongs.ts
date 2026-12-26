@@ -50,6 +50,9 @@ export function filterSimilar(
   return diversifyByArtist(out, 2).slice(0, limit);
 }
 
+const SEARCH_BLOCK_PAUSE_MS = 2 * 60_000;
+let searchBlockedUntil = 0;
+
 /**
  * YouTube Music "up next" mix for a song: different songs with a similar sound.
  * Songs without a YouTube id are first matched to YouTube's top result.
@@ -58,8 +61,12 @@ export async function fetchSongMix(song: { title: string; artist: string; videoI
   const { supabase } = await import('@/integrations/supabase/client');
   let videoId = song.videoId;
   if (!videoId) {
+    // While YouTube refuses the shared server address, repeating the lookup
+    // for every seed only prolongs the block: pause it and report no match.
+    if (Date.now() < searchBlockedUntil) return [];
     const { data, error } = await supabase.functions.invoke('yt-innertube-search', { body: { query: `${song.title} ${song.artist}`, limit: 3 } });
     if (error) throw error;
+    if (data?.unavailable) { searchBlockedUntil = Date.now() + SEARCH_BLOCK_PAUSE_MS; return []; }
     videoId = (data?.results ?? []).find((r: SimilarTrack) => r?.videoId)?.videoId;
   }
   if (!videoId) return [];
