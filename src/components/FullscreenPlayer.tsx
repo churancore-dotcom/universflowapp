@@ -518,7 +518,7 @@ const FullscreenPlayer = memo(function FullscreenPlayer() {
                 <motion.button 
                   className="w-[74px] h-[74px] rounded-full bg-primary flex items-center justify-center shadow-xl ring-2 ring-primary/30"
                   onClick={() => { togglePlay(); }}
-                  whileTap={{ scale: 0.9 }}
+                  whileTap={reduceMotion ? undefined : { scale: 0.9 }}
                   aria-label={isPlaying ? 'Pause' : 'Play'}
                 >
                   <AnimatePresence mode="wait" initial={false}>

@@ -54,7 +54,7 @@ const LikeButton = memo(({ songId, song, size = 'md', className = '' }: LikeButt
         else setDip((previous) => ({ songId, event: previous.event + 1 }));
         toggleLike();
       }}
-      whileTap={{ scale: 0.9 }}
+      whileTap={reduceMotion ? undefined : { scale: 0.9 }}
       transition={iosBounce}
       disabled={isLoading}
     >

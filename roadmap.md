@@ -235,3 +235,9 @@
 - [ ] Songs with genuinely unavailable sources cannot be guaranteed playable; real-device reports after the update are needed to identify any remaining failures.
 
 - [x] Explain web embedded-player fallback; user explicitly chose to keep it on the website.
+
+## Open UI — selected music interactions
+- [x] Adapt Apple Music play/pause cover press and springy icon transition (Open UI 1397339491).
+- [x] Enhance the existing like splash with a rose ring and un-like dip (Open UI 1352194170).
+- [x] Browser: cover repeatedly settles at paused/playing sizes without page errors; like ring appeared; test like removed.
+- [ ] Check the two animations on a physical Android phone with the next APK.
