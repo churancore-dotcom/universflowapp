@@ -494,6 +494,15 @@ class ExoPlayerPlugin : Plugin() {
                     stopProgress()
                     player.stop()
                     player.clearMediaItems()
+                    // The service may have been recreated since the buttons
+                    // were last pressed; every start carries their real state.
+                    if (call.hasOption("shuffle") || call.hasOption("repeat")) {
+                        service()?.setMiniPlayerState(
+                            null,
+                            if (call.hasOption("shuffle")) call.getBoolean("shuffle") else null,
+                            call.getString("repeat"),
+                        )
+                    }
                     // Start the first track immediately. Resolution happens
                     // inside the native ResolvingDataSource.
                     player.playWhenReady = true
@@ -813,16 +822,16 @@ class ExoPlayerPlugin : Plugin() {
         runOnMain {
             service()?.cancelOverlap()
             val p = service()?.player
-            // Past 3 s Previous restarts the song; otherwise step back a track
-            // (or let the app step back through its own full queue).
-            val restarted = (p?.currentPosition ?: 0L) > 3000L
-            val advanced = !restarted && p?.hasPreviousMediaItem() == true
-            if (advanced) p?.seekToPreviousMediaItem() else if (restarted) p?.seekTo(0L)
-            if (advanced || restarted) {
+            // Previous always steps back a track. With nothing before it the
+            // app decides (its own queue, or restarting the song).
+            val advanced = p?.hasPreviousMediaItem() == true
+            if (advanced) {
+                isStartingUp = true
+                p?.seekToPreviousMediaItem()
                 p?.playWhenReady = true
                 p?.play()
             }
-            call.resolve(JSObject().put("advanced", advanced).put("restarted", restarted))
+            call.resolve(JSObject().put("advanced", advanced).put("restarted", false))
         }
     }
 

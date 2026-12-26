@@ -10,9 +10,18 @@ export function showsPlayIntent(state: NativePhase): boolean {
   return state === 'playing' || state === 'starting' || state === 'buffering';
 }
 
-/** Media3's MEDIA_ITEM_TRANSITION_REASON_REPEAT. */
+/** Media3's MEDIA_ITEM_TRANSITION_REASON_REPEAT (0). */
 export function isNativeRepeatTransition(reason?: number): boolean {
-  return reason === 2;
+  return reason === 0;
+}
+
+/**
+ * Media3's MEDIA_ITEM_TRANSITION_REASON_AUTO (1): the song finished by itself.
+ * Manual next/previous arrive as SEEK (2) and must never count as a completed
+ * song (ad breaks pause playback).
+ */
+export function isNativeAutoTransition(reason?: number): boolean {
+  return reason === 1;
 }
 
 export type PendingNativeSeek = { time: number; at: number; identity: string | null };

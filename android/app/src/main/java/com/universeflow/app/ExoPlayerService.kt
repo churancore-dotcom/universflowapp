@@ -623,7 +623,12 @@ class ExoPlayerService : MediaSessionService() {
                 NativeMediaEvents.emit(NativeMediaEvents.ACTION_PREVIOUS)
                 return true
             }
-            override fun seekToPrevious() { if (!handOff()) super.seekToPrevious() }
+            // Lock-screen Previous matches the in-app button: the song before,
+            // not a restart, whenever one exists.
+            override fun seekToPrevious() {
+                if (exo.hasPreviousMediaItem()) exo.seekToPreviousMediaItem()
+                else if (!handOff()) super.seekToPrevious()
+            }
             override fun seekToPreviousMediaItem() { if (!handOff()) super.seekToPreviousMediaItem() }
             override fun isCommandAvailable(command: Int): Boolean =
                 command == Player.COMMAND_SEEK_TO_PREVIOUS ||

@@ -84,3 +84,19 @@ export const resolveNativeQueueSync = <T extends QueueSongIdentity>(
     ? { songs, currentIndex }
     : { songs: [currentSong], currentIndex: 0 };
 };
+
+/**
+ * Where Previous goes: always the song before, never a restart while one
+ * exists. `null` means there is nothing before, so the current song restarts.
+ * In shuffle the song before is only known to the player that shuffled.
+ */
+export const previousQueueIndex = (
+  index: number,
+  length: number,
+  shuffle: boolean,
+  repeat: 'off' | 'all' | 'one',
+): number | null => {
+  if (length <= 1 || shuffle) return null;
+  if (index > 0) return Math.min(index, length) - 1;
+  return repeat === 'all' ? length - 1 : null;
+};

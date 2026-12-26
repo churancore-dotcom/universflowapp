@@ -93,7 +93,7 @@ export interface NativeQueueTrack {
 
 interface ExoPlayerPluginShape {
   play: (opts: { id?: string; url: string; title: string; artist: string; artworkUrl?: string }) => Promise<void>;
-  playQueue: (opts: { tracks: NativeQueueTrack[]; startIndex: number }) => Promise<void>;
+  playQueue: (opts: { tracks: NativeQueueTrack[]; startIndex: number; shuffle?: boolean; repeat?: 'off' | 'all' | 'one' }) => Promise<void>;
   syncQueue: (opts: { tracks: NativeQueueTrack[]; currentIndex: number }) => Promise<void>;
   preloadQueue: (opts: { tracks: NativeQueueTrack[]; limit?: number }) => Promise<void>;
   configureTransitions: (opts: { crossfade: boolean; duration: number; curve: string; gaplessPro: boolean; gapless: boolean }) => Promise<void>;

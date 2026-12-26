@@ -13,7 +13,7 @@ import { getRuntimePremium, subscribeRuntimePremium } from '@/lib/premiumState';
 import { noteSongCompleted, primeAdEngine, resetAdCounter } from '@/lib/adEngine';
 import { initNativeBridge } from '@/services/NativeBridge';
 import { Capacitor } from '@capacitor/core';
-import { confirmsNativeStart, isNativeRepeatTransition, NativeListenerHandles, NativeRecoveryStability, nativeSeekProgressAction, showsPlayIntent } from '@/lib/nativePlaybackPhase';
+import { confirmsNativeStart, isNativeAutoTransition, isNativeRepeatTransition, NativeListenerHandles, NativeRecoveryStability, nativeSeekProgressAction, showsPlayIntent } from '@/lib/nativePlaybackPhase';
 import { isNativePlayerAvailable, ExoPlayerPlugin, resolveNativeMetadataStream, type ExoPlaybackProgress, type ExoPlaybackState, type ExoPlaybackError, type ExoMediaItemTransition, type ExoPlaybackHealth, type NativeQueueTrack, setNativeMiniPlayerState, setNativePlaybackSpeed, setNativeSkipSilence, setNativeBitPerfect, onNativeMediaButton } from '@/lib/nativePlayer';
 import { readLocalRecent } from '@/lib/localRecentlyPlayed';
 import { prewarmSongs } from '@/lib/instantPlay';
@@ -21,7 +21,7 @@ import { isAiGeneratedTrack } from '@/lib/aiSlopFilter';
 import { markAudible, markPlayStage, startPlayTrace } from '@/lib/playTrace';
 import { insertPlayNext } from '@/lib/queueManagement';
 import { RadioHistory, radioSeeds, remapHeardIndices, unplayedShuffleIndices } from '@/lib/songRadioQueue';
-import { dedupePlayerQueue, findNativeQueueIndex, getNativeQueueMediaId, getQueueFingerprint, resolveNativeQueueSync } from '@/lib/playerQueue';
+import { dedupePlayerQueue, findNativeQueueIndex, getNativeQueueMediaId, getQueueFingerprint, previousQueueIndex, resolveNativeQueueSync } from '@/lib/playerQueue';
 import { applyStemMix } from '@/hooks/useStemLab';
 import { getRemixForSong, loadMix } from '@/lib/stemLab';
 import { detectCountrySilently } from '@/lib/geoCountry';
@@ -2002,7 +2002,7 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
         if (canStartNativeQueue) {
           const nativeTracks = buildNativeQueuePayload(songQueue, index);
-          await ExoPlayerPlugin.playQueue({ tracks: nativeTracks, startIndex: index });
+          await ExoPlayerPlugin.playQueue({ tracks: nativeTracks, startIndex: index, shuffle: shuffleRef.current, repeat: repeatRef.current });
         } else {
           const playUrl = await resolveNativePlaybackUrl(resolvedSong);
           if (mySeq !== playRequestSeqRef.current || activeSongIdentityRef.current !== intendedIdentity) return;
@@ -2708,7 +2708,9 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           const adBoundary = `${currentIdentity}>${getSongIdentity(nextSong)}`;
           const shouldCountBoundary = lastAdBoundaryRef.current !== adBoundary;
           if (shouldCountBoundary) lastAdBoundaryRef.current = adBoundary;
-          if (shouldCountBoundary && Date.now() >= adCooldownUntilRef.current && !isAppHiddenForAds() && noteSongCompleted()) {
+          // Only a song that finished by itself is a completed song. A manual
+          // next/previous must never pause for an ad break.
+          if (isNativeAutoTransition(data.reason) && shouldCountBoundary && Date.now() >= adCooldownUntilRef.current && !isAppHiddenForAds() && noteSongCompleted()) {
             void ExoPlayerPlugin.pause().catch(() => undefined);
             nativeUserPausedRef.current = true;
             wasPlayingRef.current = false;
@@ -2720,6 +2722,9 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           }
           pendingSeekRef.current = null;
           nativeRecoveryStabilityRef.current.reset();
+          // The phone shuffles on its own; remember what it already played so
+          // app-side picks (end of queue, recovery) never replay it.
+          if (shuffleRef.current) shuffleHistoryRef.current.add(currentIndexRef.current);
           activeSongIdentityRef.current = getSongIdentity(nextSong);
           currentSongRef.current = nextSong;
           currentIndexRef.current = nextIdx;
@@ -3100,7 +3105,7 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         );
 
         if (canStartNativeQueue) {
-          await ExoPlayerPlugin.playQueue({ tracks: buildNativeQueuePayload(nativeQueue, nativeIndex), startIndex: nativeIndex });
+          await ExoPlayerPlugin.playQueue({ tracks: buildNativeQueuePayload(nativeQueue, nativeIndex), startIndex: nativeIndex, shuffle: shuffleRef.current, repeat: repeatRef.current });
           if (mySeq !== playRequestSeqRef.current || activeSongIdentityRef.current !== intendedIdentity) return;
           schedulePlayRecord(song, recentlyPlayedTimerRef);
           queueRef.current = nativeQueue;
@@ -3471,6 +3476,18 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     nativeRecoveryStabilityRef.current.reset();
   }, [teardownYouTubePlayback, markIntentionalPause, clearNativeStartupTimer]);
 
+  // Next/Previous start playback on the phone even from pause. Without this the
+  // app kept ignoring the phone's progress and showed "paused" over live audio.
+  const confirmNativeSkip = useCallback(() => {
+    nativeUserPausedRef.current = false;
+    intentionalPauseRef.current = false;
+    nativeLastPlayIntentAtRef.current = Date.now();
+    pendingSeekRef.current = null;
+    wasPlayingRef.current = true;
+    setIsPlaying(true);
+    setProgress(0);
+  }, []);
+
   const nextSong = useCallback(async () => {
     if (queue.length === 0) return;
     // A staged ad owns the between-track transition. Ignore hardware/media
@@ -3520,7 +3537,7 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     if (isNativePlayerAvailable()) {
       try {
         const result = await ExoPlayerPlugin.skipToNext();
-        if (result.advanced) return;
+        if (result.advanced) { confirmNativeSkip(); return; }
       } catch { /* rebuild the queue below */ }
     }
 
@@ -3538,7 +3555,9 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       }
       toast.info('No new related songs available right now');
     }
-  }, [queue, currentIndex, shuffle, repeat, showPrerollAd, currentSong, getNextIndex, playSongAtIndex, extendQueueWithMix]);
+  }, [queue, currentIndex, shuffle, repeat, showPrerollAd, currentSong, getNextIndex, playSongAtIndex, extendQueueWithMix, confirmNativeSkip]);
+
+  const seekRef = useRef<((time: number) => void) | null>(null);
 
   const prevSong = useCallback(async () => {
     if (queue.length === 0) return;
@@ -3557,26 +3576,35 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
 
 
+    // Previous always goes to the song before. It only restarts the current
+    // song when there is nothing before it.
+    const restart = () => {
+      if (isNativePlayerAvailable()) {
+        seekRef.current?.(0);
+        void ExoPlayerPlugin.resume().catch(() => undefined);
+        confirmNativeSkip();
+      } else if (audioRef.current) {
+        audioRef.current.currentTime = 0;
+        setProgress(0);
+      }
+    };
+
     if (isNativePlayerAvailable()) {
       try {
         const r = await ExoPlayerPlugin.skipToPrevious();
-        if (r?.advanced || r?.restarted || currentIndex <= 0) return;
-        // The native list starts where playback began; step back via the app queue.
-        playSongAtIndex(currentIndex - 1, queue);
-        return;
-      } catch { /* use the web queue fallback below */ }
+        if (r?.advanced) { confirmNativeSkip(); return; }
+      } catch { /* use the app queue below */ }
+      // The phone had nothing before this song; step back through the app queue.
+      const idx = currentIndexRef.current;
+      const q = queueRef.current;
+      const prevIdx = previousQueueIndex(idx, q.length, shuffleRef.current, repeatRef.current);
+      if (prevIdx === null) restart(); else playSongAtIndex(prevIdx, q);
+      return;
     }
 
-    // If more than 3 seconds in, restart current song
-    if (!isNativePlayerAvailable() && audioRef.current && audioRef.current.currentTime > 3) {
-      audioRef.current.currentTime = 0;
-      setProgress(0);
-    } else {
-      // Go to previous song
-      const prevIdx = currentIndex === 0 ? queue.length - 1 : currentIndex - 1;
-      playSongAtIndex(prevIdx, queue);
-    }
-  }, [queue, currentIndex, showPrerollAd, playSongAtIndex]);
+    const prevIdx = previousQueueIndex(currentIndex, queue.length, false, repeat);
+    if (prevIdx === null) restart(); else playSongAtIndex(prevIdx, queue);
+  }, [queue, currentIndex, repeat, showPrerollAd, playSongAtIndex, confirmNativeSkip]);
 
   const prevSongRef = useRef<(() => Promise<void>) | null>(null);
   prevSongRef.current = prevSong;
@@ -3609,6 +3637,8 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
   }, []);
 
+
+  seekRef.current = seek;
 
   // Sync volume to YT player when it changes
   useEffect(() => {

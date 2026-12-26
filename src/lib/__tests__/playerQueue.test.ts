@@ -49,3 +49,21 @@ describe('song version handling', () => {
     expect(dedupePlayerQueue(versions).map((t) => t.id)).toEqual(['a', 'b', 'c', 'd']);
   });
 });
+
+describe('previous button', () => {
+  it('always goes to the song before instead of restarting', async () => {
+    const { previousQueueIndex } = await import('../playerQueue');
+    expect(previousQueueIndex(3, 10, false, 'off')).toBe(2);
+    expect(previousQueueIndex(1, 2, false, 'one')).toBe(0);
+  });
+
+  it('restarts only when nothing is before the current song', async () => {
+    const { previousQueueIndex } = await import('../playerQueue');
+    expect(previousQueueIndex(0, 10, false, 'off')).toBeNull();
+    expect(previousQueueIndex(0, 1, false, 'all')).toBeNull();
+    // Repeat all wraps to the end of the queue.
+    expect(previousQueueIndex(0, 10, false, 'all')).toBe(9);
+    // In shuffle only the phone knows the song before.
+    expect(previousQueueIndex(4, 10, true, 'off')).toBeNull();
+  });
+});

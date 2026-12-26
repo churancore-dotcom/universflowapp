@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { confirmsNativeStart, isNativeRepeatTransition, NativeListenerHandles, NativeRecoveryStability, nativeSeekProgressAction, showsPlayIntent } from './nativePlaybackPhase';
+import { confirmsNativeStart, isNativeAutoTransition, isNativeRepeatTransition, NativeListenerHandles, NativeRecoveryStability, nativeSeekProgressAction, showsPlayIntent } from './nativePlaybackPhase';
 
 describe('native starting vs playing', () => {
   it('starting shows intent but does not confirm audio', () => {
@@ -13,8 +13,12 @@ describe('native starting vs playing', () => {
   });
 
   it('recognizes only the native repeat transition reason', () => {
-    expect(isNativeRepeatTransition(2)).toBe(true);
-    expect(isNativeRepeatTransition(0)).toBe(false);
+    expect(isNativeRepeatTransition(0)).toBe(true);
+    expect(isNativeRepeatTransition(2)).toBe(false);
+    // Only a song that ended by itself counts as completed; manual skips don't.
+    expect(isNativeAutoTransition(1)).toBe(true);
+    expect(isNativeAutoTransition(2)).toBe(false);
+    expect(isNativeAutoTransition(undefined)).toBe(false);
     expect(isNativeRepeatTransition(undefined)).toBe(false);
   });
 
