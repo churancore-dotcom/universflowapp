@@ -5,6 +5,7 @@ import { Song, usePlayer } from '@/contexts/PlayerContext';
 import { useDownloads } from '@/contexts/DownloadContext';
 import OptimizedImage from './OptimizedImage';
 import LikeButton from './LikeButton';
+import { SwipeSongRow } from './SwipeSongRow';
 
 interface AllSongsSectionProps {
   songs: Song[];
@@ -35,11 +36,12 @@ const SongRow = memo(({ song, index, songs }: { song: Song; index: number; songs
   };
 
   return (
+    <SwipeSongRow song={song} className="rounded-[28px]">
     <div
       onClick={handleClick}
       className={`flex items-center gap-3.5 px-3 py-3 rounded-[28px] transition-all cursor-pointer neu-press ${
         isCurrentSong
-          ? 'bg-primary/[0.08] ring-1 ring-primary/20'
+          ? `bg-primary/[0.08] ${isPlaying ? 'uf-beam' : 'ring-1 ring-primary/20'}`
           : ''
       }`}
     >
@@ -102,6 +104,7 @@ const SongRow = memo(({ song, index, songs }: { song: Song; index: number; songs
         <LikeButton songId={song.id} size="sm" className="w-9 h-9" />
       </div>
     </div>
+    </SwipeSongRow>
   );
 });
 

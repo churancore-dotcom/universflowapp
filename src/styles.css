@@ -2043,3 +2043,35 @@ html.ios-glass-lite input, html.ios-glass-lite [role="dialog"] { backdrop-filter
   .uf-skeleton-screen, .uf-skeleton::before { animation: none !important; }
   .uf-skeleton::before { display: none; }
 }
+
+/* Flow touches: rose beam around the song that is playing, gliding long titles,
+   and a liquid slider thumb. All of them stand still for reduced motion. */
+@property --uf-beam-angle { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+@keyframes uf-beam-spin { to { --uf-beam-angle: 360deg; } }
+.uf-beam { position: relative; }
+.uf-beam::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  border-radius: inherit;
+  padding: 1.5px;
+  pointer-events: none;
+  background: conic-gradient(from var(--uf-beam-angle), transparent 0deg, transparent 250deg, hsl(var(--primary) / 0.35) 300deg, hsl(var(--primary)) 345deg, oklch(1 0 0 / 0.9) 356deg, transparent 360deg);
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  animation: uf-beam-spin 3.2s linear infinite;
+}
+@keyframes uf-marquee-run {
+  0%, 18% { transform: translateX(0); }
+  100% { transform: translateX(var(--uf-marquee-travel)); }
+}
+.uf-marquee { animation: uf-marquee-run 9s linear infinite; will-change: transform; }
+.uf-marquee-mask { mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 18px), transparent 100%); }
+.uf-slider-thumb { transition: scale 420ms cubic-bezier(0.3, 1.9, 0.5, 1); }
+.uf-slider-thumb[data-stretching] { transition: scale 70ms linear; }
+@media (prefers-reduced-motion: reduce) {
+  .uf-beam::after { animation: none; background: hsl(var(--primary) / 0.55); }
+  .uf-marquee { animation: none; }
+  .uf-slider-thumb { transition: none; scale: 1 !important; }
+}

@@ -12,6 +12,7 @@ import BottomNav from '@/components/BottomNav';
 import CreatePlaylistModal from '@/components/CreatePlaylistModal';
 
 // FollowedArtistSongsSection intentionally not imported — removed from Liked tab.
+import { SwipeSongRow } from '@/components/SwipeSongRow';
 import LikeButton from '@/components/LikeButton';
 import DownloadButton from '@/components/DownloadButton';
 import { TabTransition } from '@/components/PageTransition';
@@ -175,8 +176,9 @@ const Library = () => {
   const SongRow = ({ song, index }: { song: Song; index: number }) => {
     const isActive = currentSong?.id === song.id;
     return (
+      <SwipeSongRow song={song} className="rounded-xl">
       <motion.div
-        className="flex items-center gap-2.5 p-2.5 rounded-xl"
+        className={`flex items-center gap-2.5 p-2.5 rounded-xl ${isActive && isPlaying ? 'uf-beam' : ''}`}
         initial={{ opacity: 0, x: -10 }}
         animate={{ opacity: 1, x: 0 }}
         transition={{ delay: index * 0.03 }}
@@ -222,6 +224,7 @@ const Library = () => {
           )}
         </div>
       </motion.div>
+      </SwipeSongRow>
     );
   };
 

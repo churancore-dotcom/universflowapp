@@ -11,6 +11,7 @@ import { useMoments } from '@/hooks/useMoments';
 import { useNavigate } from '@/lib/router-compat';
 import { Slider } from '@/components/ui/slider';
 import { WaveSeekBar } from '@/components/WaveSeekBar';
+import { RollingTime } from './RollingTime';
 import LikeButton from './LikeButton';
 
 import DownloadButton from './DownloadButton';
@@ -489,8 +490,8 @@ const FullscreenPlayer = memo(function FullscreenPlayer() {
                   playing={isPlaying}
                 />
                 <div className="flex justify-between mt-1.5 text-[11px] font-semibold text-muted-foreground tabular-nums">
-                  <span>{formatTime(safeProgress)}</span>
-                  <span>-{formatTime(Math.max(0, timeRemaining))}</span>
+                  <RollingTime value={formatTime(safeProgress)} />
+                  <RollingTime value={`-${formatTime(Math.max(0, timeRemaining))}`} />
                 </div>
               </div>
 

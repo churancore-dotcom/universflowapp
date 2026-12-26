@@ -4,6 +4,7 @@ import { motion, PanInfo } from 'framer-motion';
 // to prevent flicker on route changes. Do not re-mount it inside individual pages.
 import { Play, Pause, SkipForward, SkipBack, X } from 'lucide-react';
 import { usePlayer } from '@/contexts/PlayerContext';
+import { Marquee } from './Marquee';
 import { usePlayerProgress } from '@/lib/playerProgressStore';
 import { isLockscreenOpen, subscribeLockscreen } from '@/lib/lockscreenState';
 import { getEQPresetLabel, useEQSettings } from '@/lib/eqSettings';
@@ -184,9 +185,8 @@ const MiniPlayer = memo(function MiniPlayer() {
                   >
                     {currentSong.title}
                   </p>
-                  <p className="text-[12px] text-muted-foreground truncate mt-0.5 pr-1">
-                    {currentSong.artist} · EQ {eqLabel.toUpperCase()}
-                  </p>
+                  <Marquee className="text-[12px] text-muted-foreground mt-0.5 pr-1"
+                    text={`${currentSong.artist} · EQ ${eqLabel.toUpperCase()}`} />
               </motion.div>
             </div>
 

@@ -63,7 +63,7 @@ const SongCard = memo(({ song, index = 0, sectionSongs }: SongCardProps) => {
     >
       {/* Album Art Container */}
       <motion.div
-        className="relative aspect-square rounded-3xl overflow-hidden cursor-pointer"
+        className={`relative aspect-square rounded-3xl overflow-hidden cursor-pointer ${isCurrentSong && isPlaying ? 'uf-beam' : ''}`}
         onClick={handleClick}
         {...prewarmIntentProps(song)}
         whileTap={{ scale: 0.95 }}
